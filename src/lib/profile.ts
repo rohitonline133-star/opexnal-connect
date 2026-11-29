@@ -37,11 +37,7 @@ export async function getProfileById(id: string): Promise<Profile | null> {
 export async function getProfileByUsername(username: string): Promise<Profile | null> {
   const clean = username.trim().toLowerCase();
   if (!clean) return null;
-  try {
-    return await fetchApiProfile(`/api/v1/users/${encodeURIComponent(clean)}`);
-  } catch {
-    return null;
-  }
+  return fetchApiProfile(`/api/v1/users/${encodeURIComponent(clean)}`);
 }
 
 /** Resolve first-party avatar paths to a short-lived URL. */
