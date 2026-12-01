@@ -98,7 +98,7 @@ function ResetPasswordPage() {
       <div className="mb-4">
         <Link
           to="/auth/login"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#262626] transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Login</span>
@@ -106,13 +106,13 @@ function ResetPasswordPage() {
       </div>
 
       <div className="text-center mb-6">
-        <div className="w-12 h-12 rounded-full bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center justify-center mx-auto mb-3 text-[#8B5CF6]">
+        <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center mx-auto mb-3 text-[#0866ff]">
           <Lock className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-bold text-white mb-1">
+        <h2 className="text-2xl font-bold text-[#262626] mb-1">
           {isSuccess ? "Password Reset Complete!" : "Create New Password"}
         </h2>
-        <p className="text-xs text-gray-400 font-medium">
+        <p className="text-xs text-[#737373] font-medium">
           {isSuccess
             ? "Your account credentials have been updated and all active sessions refreshed."
             : "Your new password must be 12–128 characters and include lowercase, uppercase, numbers, and symbols."}
@@ -122,9 +122,9 @@ function ResetPasswordPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="w-full mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-start gap-2 animate-in fade-in duration-200"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
           <span className="flex-1 leading-relaxed">{errorMessage}</span>
         </div>
       )}
@@ -132,7 +132,7 @@ function ResetPasswordPage() {
       {isSuccess ? (
         <div className="w-full space-y-4 text-center py-2">
           <div className="p-4 bg-emerald-950/40 border border-emerald-800/60 rounded-xl text-emerald-200 text-xs space-y-2 text-left">
-            <div className="flex items-center gap-2 text-emerald-400 font-semibold">
+            <div className="flex items-center gap-2 text-emerald-700 font-semibold">
               <ShieldCheck className="w-4 h-4" />
               <span>Security Hardened</span>
             </div>
@@ -144,7 +144,7 @@ function ResetPasswordPage() {
           <button
             type="button"
             onClick={() => navigate({ to: "/auth/login", replace: true })}
-            className="w-full h-11 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-white font-semibold text-sm rounded-xl transition shadow-lg"
+            className="w-full h-11 bg-[#0866ff] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg"
           >
             Log In with New Password
           </button>
@@ -153,7 +153,7 @@ function ResetPasswordPage() {
         <form onSubmit={handleReset} className="w-full space-y-3.5">
           {/* Reset Code or Token */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <KeyRound size={18} />
             </span>
             <input
@@ -163,13 +163,13 @@ function ResetPasswordPage() {
               onChange={(e) => setCodeOrToken(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition font-mono"
+              className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition font-mono"
             />
           </div>
 
           {/* New Password */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <Lock size={18} />
             </span>
             <input
@@ -179,12 +179,12 @@ function ResetPasswordPage() {
               onChange={(e) => setNewPassword(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-11 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition disabled:opacity-50"
+              className="w-full h-11 pl-11 pr-11 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 text-gray-400 hover:text-white transition"
+              className="absolute right-4 text-[#737373] hover:text-[#262626] transition"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -193,16 +193,16 @@ function ResetPasswordPage() {
 
           {/* Strength Bar */}
           {newPassword.length > 0 && (
-            <div className="space-y-1.5 p-2.5 bg-[#121212] border border-[#222222] rounded-xl">
+            <div className="space-y-1.5 p-2.5 bg-white border border-[#dbdbdb] rounded-xl">
               <div className="flex justify-between items-center text-[11px]">
-                <span className="text-gray-400">Strength:</span>
+                <span className="text-[#737373]">Strength:</span>
                 <span
                   className={`font-semibold ${
                     passwordEval.score >= 80
-                      ? "text-emerald-400"
+                      ? "text-emerald-700"
                       : passwordEval.score >= 50
                         ? "text-amber-400"
-                        : "text-rose-400"
+                        : "text-rose-600"
                   }`}
                 >
                   {passwordEval.label}
@@ -225,7 +225,7 @@ function ResetPasswordPage() {
 
           {/* Confirm Password */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <Lock size={18} />
             </span>
             <input
@@ -235,14 +235,14 @@ function ResetPasswordPage() {
               onChange={(e) => setConfirmPassword(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition disabled:opacity-50"
+              className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 mt-2 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:from-[#6D28D9] hover:to-[#7E22CE] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 mt-2 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>Reset Password & Secure Account</span>
