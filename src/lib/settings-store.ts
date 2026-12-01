@@ -294,7 +294,8 @@ export const DEFAULT_SETTINGS: OpexnalSettings = {
     {
       id: "qr_2",
       shortcut: "gear",
-      message: "I shoot with Sony A7IV + 35mm f/1.4 GM and edit in DaVinci Resolve & Opexnal AI!",
+      message:
+        "I shoot with Sony A7IV + 35mm f/1.4 GM and edit in DaVinci Resolve & Opexnal AI Studio!",
     },
   ],
   faqAutomationEnabled: true,
@@ -450,7 +451,7 @@ export const DEFAULT_SETTINGS: OpexnalSettings = {
     {
       id: "del_story_2",
       type: "story",
-      title: "Behind the scenes in workspace",
+      title: "Behind the scenes in studio",
       deletedAt: "2026-03-02T15:00:00Z",
       daysRemaining: 28,
       thumbnailUrl:
@@ -473,44 +474,103 @@ export const DEFAULT_SETTINGS: OpexnalSettings = {
 };
 
 const STORAGE_KEY = "opexnal_master_settings_v3";
+const AUTH_SESSION_KEY = "opexnal_auth_session";
+
+/** Pure validation helper so account-partition rules can be covered by unit tests. */
+export function isUsableSettingsSession(
+  value: unknown,
+  now = Date.now(),
+): value is { token: string; userId: string; user: { id: string }; expiresAt: number } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const session = value as Record<string, unknown>;
+  const user = session["user"];
+  return (
+    typeof session["token"] === "string" &&
+    session["token"].length > 0 &&
+    !session["token"].startsWith("opexnal_demo_") &&
+    !session["token"].startsWith("opexnal_jwt_") &&
+    typeof session["userId"] === "string" &&
+    session["userId"].length > 0 &&
+    !!user &&
+    typeof user === "object" &&
+    !Array.isArray(user) &&
+    (user as Record<string, unknown>)["id"] === session["userId"] &&
+    typeof session["expiresAt"] === "number" &&
+    Number.isFinite(session["expiresAt"]) &&
+    session["expiresAt"] > now
+  );
+}
+
+export function getSettingsStorageKey(userId?: string): string {
+  return userId ? `${STORAGE_KEY}_${encodeURIComponent(userId)}` : STORAGE_KEY;
+}
 
 /**
- * Retrieves the unified settings object with deep merge and Supabase profile synchronization.
+ * Resolve the currently stored app session only for client-side storage partitioning.
+ * This value is NOT an authorization credential; server writes still require Supabase auth/RLS.
+ */
+function getActiveStorageUserId(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(AUTH_SESSION_KEY);
+    if (!raw) return undefined;
+    const session: unknown = JSON.parse(raw);
+    if (!isUsableSettingsSession(session)) return undefined;
+    return session["userId"];
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Retrieves settings from the active account's isolated local storage partition.
+ * Authenticated accounts never fall back to the legacy global key: doing so can expose
+ * another account's preferences and private lists.
  */
 export function getStoredSettings(userId?: string): OpexnalSettings {
   if (typeof window === "undefined") return DEFAULT_SETTINGS;
   try {
-    const key = userId ? `${STORAGE_KEY}_${userId}` : STORAGE_KEY;
-    const raw = localStorage.getItem(key) || localStorage.getItem(STORAGE_KEY);
+    const activeUserId = getActiveStorageUserId();
+    // A caller cannot select another account's local namespace by supplying an arbitrary ID.
+    if (userId && userId !== activeUserId) return DEFAULT_SETTINGS;
+    const ownerId = activeUserId;
+    const raw = localStorage.getItem(getSettingsStorageKey(ownerId));
     if (!raw) return DEFAULT_SETTINGS;
-    const parsed = JSON.parse(raw);
-    return { ...DEFAULT_SETTINGS, ...parsed };
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return DEFAULT_SETTINGS;
+    return { ...DEFAULT_SETTINGS, ...(parsed as Partial<OpexnalSettings>) };
   } catch {
     return DEFAULT_SETTINGS;
   }
 }
 
 /**
- * Saves updated settings, updates local storage, and syncs profile columns with Supabase when logged in.
+ * Saves settings to the active account's isolated local partition. A caller-supplied userId
+ * is used only as a storage namespace; Supabase profile writes are scoped exclusively to
+ * the authenticated Supabase user and remain subject to database RLS.
  */
 export async function saveSettings(
   patch: Partial<OpexnalSettings>,
   userId?: string,
 ): Promise<OpexnalSettings> {
-  const current = getStoredSettings();
+  const activeUserId = getActiveStorageUserId();
+  // Reject stale or caller-controlled IDs instead of writing to an unintended account.
+  if (userId && userId !== activeUserId) return getStoredSettings(activeUserId);
+  const ownerId = activeUserId;
+  const current = getStoredSettings(ownerId);
   const updated: OpexnalSettings = { ...current, ...patch };
 
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      localStorage.setItem(getSettingsStorageKey(ownerId), JSON.stringify(updated));
     } catch {
-      // ignore storage quota error
+      // Do not silently move account data into a shared/global key on storage failure.
     }
   }
 
-  // Synchronize applicable privacy & profile columns with Supabase if userId is authenticated
+  // Only the authenticated Supabase identity may determine the remote profile row.
   const { data: authData } = await supabase.auth.getUser();
-  const effectiveUserId = authData?.user?.id || userId;
+  const effectiveUserId = authData?.user?.id;
 
   if (effectiveUserId) {
     try {
@@ -575,17 +635,6 @@ export interface SearchableSettingItem {
 }
 
 export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
-  {
-    id: "opexnal_colour",
-    categoryNumber: 0,
-    categoryTitle: "Personalization",
-    title: "Opexnal Colour Official",
-    titleGu: "Opexnal Colour Official",
-    description: "Opexnal Colour Official themes, theme engine and appearance controls",
-    descriptionGu: "એપના રંગો અને દેખાવ કસ્ટમાઇઝ કરો",
-    keywords: ["colour", "color", "theme", "themes", "appearance", "palette", "રંગ", "થીમ"],
-    route: "/settings/colour",
-  },
   // 1. Your Account
   {
     id: "edit_profile",
@@ -694,8 +743,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     title: "Password and security",
     titleGu: "પાસવર્ડ અને સુરક્ષા (Password and security)",
     description: "Change password, TOTP two-factor authentication, security alerts & sessions",
-    descriptionGu:
-      "પાસવર્ડ બદલવો, 2FA સુરક્ષા, સેવ્ડ લોગિન, કયા ડિવાઇસમાં લોગિન છે અને સિક્યોરિટી ચેક",
+    descriptionGu: "પાસવર્ડ બદલવો, 2FA સુરક્ષા, સેવ્ડ લોગિન, કયા ડિવાઇસમાં લોગિન છે અને સિક્યોરિટી ચેક",
     keywords: [
       "password",
       "security",
@@ -722,8 +770,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     title: "Personal details & ad preferences",
     titleGu: "એડ પ્રેફરન્સ (Ad preferences)",
     description: "Data usage, creator partner ads, personalized ads & topic controls",
-    descriptionGu:
-      "એડ ટોપિક્સ (કઈ જાહેરાતો જોવી), એડ સેટિંગ્સ (ટાર્ગેટેડ એડ્સ) અને પાર્ટનર એક્ટિવિટી",
+    descriptionGu: "એડ ટોપિક્સ (કઈ જાહેરાતો જોવી), એડ સેટિંગ્સ (ટાર્ગેટેડ એડ્સ) અને પાર્ટનર એક્ટિવિટી",
     keywords: [
       "ads",
       "advertising",
@@ -869,23 +916,24 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
 
   // 4. Your Insights & Tools
   {
-    id: "ai_workspace",
+    id: "ai_studio",
     categoryNumber: 4,
     categoryTitle: "Your insights & tools",
-    title: "Opexnal AI",
-    titleGu: "Opexnal AI વર્કસ્પેસ",
+    title: "Opexnal AI Studio",
+    titleGu: "Opexnal AI સ્ટુડિયો",
     description: "Multimodal generative AI tools, viral captions, hooks & hashtag co-pilot",
     descriptionGu: "મલ્ટિમોડલ AI ટૂલ્સ, વાયરલ કેપ્શન્સ, હુક્સ અને હેશટેગ કો-પાઇલટ",
     keywords: [
       "ai",
-      "official",
+      "studio",
       "generative",
       "captions",
       "hashtags",
       "hooks",
+      "gemini",
       "assistant",
       "એઆઈ",
-      "વર્કસ્પેસ",
+      "સ્ટુડિયો",
       "કેપ્શન",
     ],
     route: "/ai",
@@ -1343,8 +1391,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     title: "Accessibility & captions",
     titleGu: "એક્સેસિબિલિટી અને કેપ્શન્સ (Accessibility & captions)",
     description: "Auto-generated subtitles, high-contrast visibility & screen reader support",
-    descriptionGu:
-      "Captions (ઓટોમેટિક સબટાઇટલ્સ), Alt text (ફોટો ડિસ્ક્રિપ્શન) અને હાઇ કોન્ટ્રાસ્ટ",
+    descriptionGu: "Captions (ઓટોમેટિક સબટાઇટલ્સ), Alt text (ફોટો ડિસ્ક્રિપ્શન) અને હાઇ કોન્ટ્રાસ્ટ",
     keywords: [
       "accessibility",
       "captions",
@@ -1365,8 +1412,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     titleGu: "ભાષા (Language)",
     description:
       "Display language (English, Gujarati, Hindi, Hinglish, Spanish) & auto-translations",
-    descriptionGu:
-      "એપની ભાષા (Gujarati / ગુજરાતી, Hindi / हिंदी, English વગેરે) અને ઓટો-ટ્રાન્સલેશન",
+    descriptionGu: "એપની ભાષા (Gujarati / ગુજરાતી, Hindi / हिंदी, English વગેરે) અને ઓટો-ટ્રાન્સલેશન",
     keywords: [
       "language",
       "region",
@@ -1603,9 +1649,9 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     categoryTitle: "Also from Opexnal",
     title: "Opexnal AI Suite",
     titleGu: "Opexnal AI સ્યુટ",
-    description: "Multimodal generative AI creator engine and smart content tools",
-    descriptionGu: "મલ્ટિમોડલ જનરેટિવ AI ક્રિએટર એન્જિન અને સ્માર્ટ કન્ટેન્ટ વર્કસ્પેસ",
-    keywords: ["ai suite", "generative ai", "creator suite", "tools", "એઆઈ સ્યુટ"],
+    description: "Multimodal generative AI creator engine and smart content studio",
+    descriptionGu: "મલ્ટિમોડલ જનરેટિવ AI ક્રિએટર એન્જિન અને સ્માર્ટ કન્ટેન્ટ સ્ટુડિયો",
+    keywords: ["ai suite", "gemini", "generative ai", "creator suite", "tools", "એઆઈ સ્યુટ"],
     route: "/ai",
   },
   {
@@ -1616,34 +1662,18 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     titleGu: "Opexnal મેસેન્જર",
     description: "Direct encrypted chat, voice notes & real-time messaging",
     descriptionGu: "ડાયરેક્ટ એન્ક્રિપ્ટેડ ચેટ, વૉઇસ નોટ્સ અને રીઅલ-ટાઇમ મેસેજિંગ",
-    keywords: [
-      "messenger",
-      "chat",
-      "direct messaging",
-      "inbox",
-      "conversations",
-      "મેસેન્જર",
-      "ચેટિંગ",
-    ],
+    keywords: ["messenger", "chat", "direct messaging", "inbox", "conversations", "મેસેન્જર", "ચેટિંગ"],
     route: "/messages",
   },
   {
     id: "creator_web",
     categoryNumber: 13,
     categoryTitle: "Also from Opexnal",
-    title: "Opexnal Web",
-    titleGu: "Opexnal વેબ વર્કસ્પેસ",
+    title: "Opexnal Studio for Web",
+    titleGu: "Opexnal વેબ સ્ટુડિયો",
     description: "Desktop publishing suite, post scheduling, bulk uploads & analytics",
     descriptionGu: "ડેસ્કટોપ પબ્લિશિંગ, પોસ્ટ શેડ્યૂલિંગ, બલ્ક અપલોડ્સ અને એનાલિટિક્સ",
-    keywords: [
-      "official",
-      "web",
-      "desktop",
-      "scheduling",
-      "bulk upload",
-      "publishing",
-      "વેબ વર્કસ્પેસ",
-    ],
+    keywords: ["studio", "web", "desktop", "scheduling", "bulk upload", "publishing", "વેબ સ્ટુડિયો"],
     dialog: "creator_web",
   },
 
