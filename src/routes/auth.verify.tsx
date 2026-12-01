@@ -130,7 +130,7 @@ function VerifyPage() {
       <div className="mb-4">
         <Link
           to="/auth/login"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#262626] transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Login</span>
@@ -138,13 +138,13 @@ function VerifyPage() {
       </div>
 
       <div className="text-center mb-6">
-        <div className="w-12 h-12 rounded-full bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center justify-center mx-auto mb-3 text-[#8B5CF6]">
+        <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center mx-auto mb-3 text-[#0866ff]">
           {type === "phone" ? <Phone className="w-6 h-6" /> : <Mail className="w-6 h-6" />}
         </div>
-        <h2 className="text-2xl font-bold text-white mb-1">
+        <h2 className="text-2xl font-bold text-[#262626] mb-1">
           {verified ? "Contact Verified!" : "Two-Step Verification"}
         </h2>
-        <p className="text-xs text-gray-400 font-medium">
+        <p className="text-xs text-[#737373] font-medium">
           {verified
             ? "Your contact method is securely confirmed."
             : `Enter the code sent to ${contact || "your registered contact"}`}
@@ -154,22 +154,22 @@ function VerifyPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="w-full mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-start gap-2 animate-in fade-in duration-200"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
           <span className="flex-1 leading-relaxed">{errorMessage}</span>
         </div>
       )}
 
       {verified ? (
         <div className="text-center py-6 space-y-4">
-          <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto animate-bounce" />
-          <p className="text-sm font-semibold text-white">Redirecting you to Opexnal...</p>
+          <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto animate-bounce" />
+          <p className="text-sm font-semibold text-[#262626]">Redirecting you to Opexnal...</p>
         </div>
       ) : (
         <form onSubmit={handleVerify} className="w-full space-y-4">
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <KeyRound size={18} />
             </span>
             <input
@@ -184,14 +184,14 @@ function VerifyPage() {
               disabled={loading}
               autoFocus
               required
-              className="w-full h-12 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition font-mono tracking-widest text-center"
+              className="w-full h-12 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition font-mono tracking-widest text-center"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:from-[#6D28D9] hover:to-[#7E22CE] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify Code"}
           </button>
@@ -201,7 +201,7 @@ function VerifyPage() {
               type="button"
               onClick={handleResend}
               disabled={cooldown > 0 || loading}
-              className="text-[#8B5CF6] font-semibold hover:underline disabled:text-gray-500 disabled:no-underline"
+              className="text-[#0866ff] font-semibold hover:underline disabled:text-[#737373] disabled:no-underline"
             >
               {cooldown > 0 ? `Resend code (${cooldown}s)` : "Resend code"}
             </button>
@@ -213,7 +213,7 @@ function VerifyPage() {
                 setType(next);
                 setContact("");
               }}
-              className="text-gray-400 hover:text-white"
+              className="text-[#737373] hover:text-[#262626]"
             >
               Change to {type === "email" ? "Phone" : "Email"}
             </button>
