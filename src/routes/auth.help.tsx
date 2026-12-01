@@ -53,7 +53,7 @@ function AccountHelpPage() {
           to="/auth/recovery"
           className="flex items-start gap-3 rounded-xl border border-[#dbdbdb] bg-white/[0.03] p-3 transition hover:border-violet-400/40 hover:bg-white/[0.06]"
         >
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-[#262626]">My account may be hacked</span>
             <span className="mt-0.5 block text-xs leading-relaxed text-[#737373]">
@@ -81,7 +81,7 @@ function AccountHelpPage() {
           to="/auth/recovery"
           className="flex items-start gap-3 rounded-xl border border-[#dbdbdb] bg-white/[0.03] p-3 transition hover:border-violet-400/40 hover:bg-white/[0.06]"
         >
-          <Search className="mt-0.5 h-5 w-5 shrink-0 text-emerald-300" />
+          <Search className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-[#262626]">
               Find or track my recovery request
@@ -135,7 +135,7 @@ function AccountHelpPage() {
           to="/auth/recovery-support"
           className="flex items-start gap-3 rounded-xl border border-[#dbdbdb] bg-white/[0.03] p-3 transition hover:border-violet-400/40 hover:bg-white/[0.06]"
         >
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-300" />
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
           <span className="min-w-0">
             <span className="block text-sm font-semibold text-[#262626]">Request account support</span>
             <span className="mt-0.5 block text-xs leading-relaxed text-[#737373]">
@@ -146,7 +146,7 @@ function AccountHelpPage() {
       </nav>
 
       <aside className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3 text-xs leading-relaxed text-amber-100/90">
-        <div className="mb-1 flex items-center gap-2 font-semibold text-amber-200">
+        <div className="mb-1 flex items-center gap-2 font-semibold text-amber-800">
           <LockKeyhole className="h-4 w-4" />
           Protect your account
         </div>
