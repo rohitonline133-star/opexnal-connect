@@ -29,7 +29,7 @@ function LoginPage() {
     try {
       const raw = localStorage.getItem("opexnal_saved_profiles");
       const parsed: unknown = raw ? JSON.parse(raw) : [];
-      if (Array.isArray(parsed)) setSavedProfiles(parsed.filter((item) => item && typeof item.username === "string" && typeof item.displayName === "string").slice(0, 5));
+      if (Array.isArray(parsed)) setSavedProfiles(parsed.filter((item: unknown): item is { username: string; displayName: string } => Boolean(item && typeof item === "object" && "username" in item && typeof item.username === "string" && "displayName" in item && typeof item.displayName === "string")).slice(0, 5));
     } catch { setSavedProfiles([]); }
   }, []);
   const [password, setPassword] = useState("");
