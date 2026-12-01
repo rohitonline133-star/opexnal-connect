@@ -469,7 +469,7 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
 });
 
 app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
-  if (!emailTransport || !publicWebUrl || otpPepper.length < 32) {
+  if (!emailTransport || otpPepper.length < 32) {
     return res.status(503).json({
       error: "Email verification is not securely configured. No account was created.",
     });
