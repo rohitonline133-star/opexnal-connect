@@ -48,9 +48,20 @@ function SignupPage() {
         apiUrl(`/api/v1/auth/username-availability?username=${encodeURIComponent(value)}`),
         { cache: "no-store", headers: { Accept: "application/json" } },
       );
-      if (!(response.headers.get("content-type") || "").toLowerCase().includes("application/json")) return null;
+      if (
+        !(response.headers.get("content-type") || "")
+          .toLowerCase()
+          .includes("application/json")
+      ) {
+        return null;
+      }
       const payload = (await response.json().catch(() => null)) as
-        | { available?: boolean; data?: { available?: boolean }; error?: string; message?: string }
+        | {
+            available?: boolean;
+            data?: { available?: boolean };
+            error?: string;
+            message?: string;
+          }
         | null;
       if (!response.ok) {
         setErrorMessage(
@@ -75,24 +86,42 @@ function SignupPage() {
     const sequence = ++usernameCheckSequence.current;
     setErrorMessage(null);
     setUsernameSuggestions([]);
-    if (clean.length < 3) { setUsernameStatus("idle"); return; }
+    if (clean.length < 3) {
+      setUsernameStatus("idle");
+      return;
+    }
     setUsernameStatus("checking");
     const available = await fetchUsernameAvailability(clean);
     if (sequence !== usernameCheckSequence.current) return;
     if (available === null) {
       setUsernameStatus("idle");
-      setErrorMessage((current) => current || "Opexnal username service did not return a valid JSON availability result. Please retry or check the API deployment.");
+      setErrorMessage(
+        (current) =>
+          current ||
+          "Opexnal username service did not return a valid JSON availability result. Please retry or check the API deployment.",
+      );
       return;
     }
     setUsernameStatus(available ? "available" : "taken");
     if (!available) {
-      const candidates = [clean + "_", clean + ".official", clean + "2026", "the_" + clean]
-        .filter((candidate) => candidate.length <= 30 && candidate !== clean);
-      const results = await Promise.all(candidates.map(async (candidate) => ({
-        username: candidate, available: await fetchUsernameAvailability(candidate),
-      })));
+      const candidates = [
+        clean + "_",
+        clean + ".official",
+        clean + "2026",
+        "the_" + clean,
+      ].filter((candidate) => candidate.length <= 30 && candidate !== clean);
+      const results = await Promise.all(
+        candidates.map(async (candidate) => ({
+          username: candidate,
+          available: await fetchUsernameAvailability(candidate),
+        })),
+      );
       if (sequence === usernameCheckSequence.current) {
-        setUsernameSuggestions(results.filter((item) => item.available === true).map((item) => item.username));
+        setUsernameSuggestions(
+          results
+            .filter((item) => item.available === true)
+            .map((item) => item.username),
+        );
       }
     }
   };
@@ -446,12 +475,22 @@ function SignupPage() {
                   className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 pr-12 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
                 />
                 <span className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
-                  {usernameStatus === "checking" && <Loader2 className="h-5 w-5 animate-spin text-[#737373]" />}
-                  {usernameStatus === "available" && <CheckCircle2 className="h-5 w-5 text-emerald-700" />}
-                  {usernameStatus === "taken" && <XCircle className="h-5 w-5 text-red-600" />}
+                  {usernameStatus === "checking" && (
+                    <Loader2 className="h-5 w-5 animate-spin text-[#737373]" />
+                  )}
+                  {usernameStatus === "available" && (
+                    <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+                  )}
+                  {usernameStatus === "taken" && (
+                    <XCircle className="h-5 w-5 text-red-600" />
+                  )}
                   {username.length > 0 && (
-                    <button type="button" aria-label="Clear username" onClick={() => void checkUsername("")}
-                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#737373] hover:bg-[#f2f2f2]">
+                    <button
+                      type="button"
+                      aria-label="Clear username"
+                      onClick={() => void checkUsername("")}
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#737373] hover:bg-[#f2f2f2]"
+                    >
                       <XCircle className="h-4 w-4" />
                     </button>
                   )}
