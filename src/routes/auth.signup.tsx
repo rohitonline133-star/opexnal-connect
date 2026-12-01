@@ -53,14 +53,12 @@ function SignupPage() {
       ) {
         return null;
       }
-      const payload = (await response.json().catch(() => null)) as
-        | {
-            available?: boolean;
-            data?: { available?: boolean };
-            error?: string;
-            message?: string;
-          }
-        | null;
+      const payload = (await response.json().catch(() => null)) as {
+        available?: boolean;
+        data?: { available?: boolean };
+        error?: string;
+        message?: string;
+      } | null;
       if (!response.ok) {
         setErrorMessage(
           payload?.error ||
