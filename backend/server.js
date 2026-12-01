@@ -9,6 +9,7 @@ import {
   randomUUID,
   scrypt as scryptCallback,
   randomBytes,
+  randomInt,
   timingSafeEqual,
 } from "node:crypto";
 import { promisify } from "node:util";
@@ -40,6 +41,7 @@ const smtpHost = process.env.SMTP_HOST || "";
 const smtpUser = process.env.SMTP_USER || "";
 const smtpPass = process.env.SMTP_PASS || "";
 const smtpFrom = process.env.SMTP_FROM || "";
+const otpPepper = process.env.OTP_PEPPER || "";
 const publicWebUrl = process.env.PUBLIC_WEB_URL || "";
 const emailTransport =
   smtpHost && smtpUser && smtpPass && smtpFrom
@@ -465,9 +467,9 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
 });
 
 app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
-  if (!emailTransport || !publicWebUrl) {
+  if (!emailTransport || !publicWebUrl || otpPepper.length < 32) {
     return res.status(503).json({
-      error: "Email verification delivery is not configured. No account was created.",
+      error: "Email verification is not securely configured. No account was created.",
     });
   }
   const { username, email, password, displayName, dateOfBirth } = req.body || {};
@@ -513,27 +515,26 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
       ],
     );
     const user = result.rows[0];
-    const rawToken = randomBytes(32).toString("base64url");
-    const tokenHash = createHash("sha256").update(rawToken).digest("hex");
+    const otp = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const otpHash = createHmac("sha256", otpPepper).update(user.id + ":" + otp).digest("hex");
+    await client.query("UPDATE email_signup_otps SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [user.id]);
     await client.query(
-      "INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '30 minutes')",
-      [randomUUID(), user.id, tokenHash],
+      "INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')",
+      [randomUUID(), user.id, otpHash],
     );
-
-    const verificationUrl = new URL("/api/v1/auth/verify-email", publicWebUrl);
-    verificationUrl.searchParams.set("token", rawToken);
     await emailTransport.sendMail({
       from: smtpFrom,
       to: user.email,
-      subject: "Verify your Opexnal email",
-      text: `Verify your Opexnal account within 30 minutes: ${verificationUrl.toString()}\nIf you did not request this account, ignore this message.`,
-      html: `<p>Verify your Opexnal account within 30 minutes:</p><p><a href="${verificationUrl.toString()}">Verify email</a></p><p>If you did not request this account, ignore this message.</p>`,
+      subject: "Your Opexnal verification code",
+      text: "Your Opexnal verification code is " + otp + ". It expires in 5 minutes and can be used once. If you did not request this code, ignore this message.",
+      html: "<p>Your Opexnal verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:8px\">" + otp + "</p><p>This code expires in 5 minutes and can be used once.</p><p>If you did not request this code, ignore this message.</p>",
     });
     await client.query("COMMIT");
     return res.status(201).json({
       user: publicUser(user),
       emailVerificationRequired: true,
-      message: "Account created. Check your email to verify it before signing in.",
+      verificationMethod: "email_otp",
+      message: "Account created. Enter the 6-digit code sent to your email.",
     });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -546,6 +547,44 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   }
 });
 
+app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) => {
+  if (otpPepper.length < 32) return res.status(503).json({ error: "Email verification is not securely configured." });
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const code = typeof req.body?.code === "string" ? req.body.code : "";
+  if (!validEmail(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the email address and 6-digit verification code." });
+  if (!rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000) || !rateLimit("signup-otp-email:" + createHmac("sha256", otpPepper).update(email).digest("hex"), 5, 10 * 60_000)) {
+    return res.status(429).json({ error: "Too many verification attempts. Try again later." });
+  }
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const result = await client.query(
+      "SELECT o.id,o.user_id,o.otp_hash,o.attempts FROM email_signup_otps o JOIN users u ON u.id=o.user_id WHERE u.email=$1 AND o.used_at IS NULL AND o.expires_at>NOW() AND u.email_verified=FALSE ORDER BY o.created_at DESC LIMIT 1 FOR UPDATE OF o",
+      [email],
+    );
+    if (!result.rowCount || Number(result.rows[0].attempts) >= 3) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({ error: "Invalid or expired verification code." });
+    }
+    const record = result.rows[0];
+    const supplied = createHmac("sha256", otpPepper).update(record.user_id + ":" + code).digest();
+    const stored = Buffer.from(record.otp_hash, "hex");
+    const valid = stored.length === supplied.length && timingSafeEqual(stored, supplied);
+    if (!valid) {
+      await client.query("UPDATE email_signup_otps SET attempts=attempts+1, used_at=CASE WHEN attempts+1>=3 THEN NOW() ELSE used_at END WHERE id=$1", [record.id]);
+      await client.query("COMMIT");
+      return res.status(400).json({ error: "Invalid or expired verification code." });
+    }
+    await client.query("UPDATE email_signup_otps SET used_at=NOW() WHERE id=$1", [record.id]);
+    await client.query("UPDATE users SET email_verified=TRUE, updated_at=NOW() WHERE id=$1", [record.user_id]);
+    await client.query("UPDATE email_verification_tokens SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [record.user_id]);
+    await client.query("COMMIT");
+    return res.json({ success: true, message: "Email verified. You can now log in." });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    return next(error);
+  } finally { client.release(); }
+});
 app.get("/api/v1/auth/verify-email", dbRequired, async (req, res, next) => {
   const rawToken = typeof req.query.token === "string" ? req.query.token : "";
   if (!/^[A-Za-z0-9_-]{40,60}$/.test(rawToken)) {
