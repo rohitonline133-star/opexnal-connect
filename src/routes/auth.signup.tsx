@@ -103,7 +103,8 @@ function SignupPage() {
     if (!validateStep()) return;
     if (step === "terms") { await createAccount(); return; }
     const index = steps.indexOf(step);
-    setStep(steps[index + 1]);
+    const nextStep = steps[index + 1];
+    if (nextStep) setStep(nextStep);
   };
   const goBack = () => {
     setErrorMessage(null);
