@@ -39,6 +39,11 @@ function DiscoverPeoplePage() {
 
   useEffect(() => { if (session?.token) void loadProfiles(); }, [session?.token]);
 
+  const finish = () => {
+    try { if (session?.userId) localStorage.setItem("opexnal_onboarding_done:" + session.userId, "1"); } catch { /* Optional onboarding preference. */ }
+    navigate({ to: "/home", replace: true });
+  };
+
   const follow = async (profile: Profile) => {
     if (!session?.token) return;
     setFollowing((old) => ({ ...old, [profile.id]: "loading" }));
@@ -88,7 +93,7 @@ function DiscoverPeoplePage() {
           {profiles.length === 0 && !error && <p className="py-8 text-center text-sm text-[#737373]">No suggestions yet.</p>}
         </div>
       )}
-      <button type="button" onClick={() => navigate({ to: "/home", replace: true })} className="mt-7 h-12 w-full rounded-full bg-[#0866ff] text-sm font-semibold text-white">Finish</button>
+      <button type="button" onClick={finish} className="mt-7 h-12 w-full rounded-full bg-[#0866ff] text-sm font-semibold text-white">Finish</button>
       <button type="button" onClick={() => navigate({ to: "/home", replace: true })} className="mt-3 w-full text-center text-sm text-[#737373]">Skip</button>
     </section>
   );
