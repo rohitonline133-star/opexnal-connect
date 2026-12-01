@@ -153,6 +153,22 @@ function SignupPage() {
       setErrorMessage(message); toast.error(message);
     } finally { setLoading(false); }
   };
+  const resendEmailCode = async () => {
+    setLoading(true); setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/resend-signup-otp"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const payload = await response.json().catch(() => ({})) as { success?: boolean; message?: string; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "Could not resend the code.");
+      setVerificationCode("");
+      toast.success(payload.message || "If your account is awaiting verification, a new code will be sent.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not resend the code.";
+      setErrorMessage(message); toast.error(message);
+    } finally { setLoading(false); }
+  };
   const titles: Record<SignupStep, string> = {
     email: "Enter your email", name: "What's your name?", username: "Create a username",
     birthday: "What's your date of birth?", password: "Create a password",
@@ -207,6 +223,10 @@ function SignupPage() {
               <button type="button" onClick={() => void verifyEmailCode()} disabled={loading || verificationCode.length !== 6}
                 className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify code
+              </button>
+              <button type="button" onClick={() => void resendEmailCode()} disabled={loading}
+                className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50">
+                Resend code
               </button>
             </>
           )}
