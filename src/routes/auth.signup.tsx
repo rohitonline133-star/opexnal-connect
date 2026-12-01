@@ -217,7 +217,7 @@ function SignupPage() {
       <div className="mb-4">
         <Link
           to="/auth/login"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#262626] transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Login</span>
@@ -225,10 +225,10 @@ function SignupPage() {
       </div>
 
       <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-white mb-1">
+        <h2 className="text-2xl font-bold text-[#262626] mb-1">
           {step === "welcome" ? "Check your email" : "Create your account"}
         </h2>
-        <p className="text-xs text-gray-400 font-medium">
+        <p className="text-xs text-[#737373] font-medium">
           {step === "welcome"
             ? "Your account was created. Open the verification link sent to your email before signing in."
             : "Create your profile and start connecting with people on Opexnal"}
@@ -238,7 +238,7 @@ function SignupPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-[14px] text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
         >
           <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
           <span className="flex-1 leading-relaxed">{errorMessage}</span>
@@ -250,7 +250,7 @@ function SignupPage() {
         <form onSubmit={handleInitialSubmit} className="w-full space-y-3">
           {/* Email address */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <Mail size={18} />
             </span>
             <input
@@ -265,13 +265,13 @@ function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-[14px] text-[15px] text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
           </div>
 
           {/* Full Name */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <User size={18} />
             </span>
             <input
@@ -283,13 +283,13 @@ function SignupPage() {
               onChange={(e) => setFullName(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-[14px] text-[15px] text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
           </div>
 
           {/* Username & Availability Check */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400 text-sm font-semibold">@</span>
+            <span className="absolute left-4 text-[#737373] text-sm font-semibold">@</span>
             <input
               type="text"
               inputMode="text"
@@ -303,32 +303,32 @@ function SignupPage() {
               onChange={(e) => checkUsername(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-9 pr-10 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="w-full h-11 pl-9 pr-10 bg-white border border-[#dbdbdb] rounded-[14px] text-[15px] text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
             <div className="absolute right-3">
               {usernameStatus === "checking" && (
-                <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
+                <Loader2 className="w-4 h-4 animate-spin text-[#737373]" />
               )}
               {usernameStatus === "available" && (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <CheckCircle2 className="w-4 h-4 text-emerald-700" />
               )}
-              {usernameStatus === "taken" && <XCircle className="w-4 h-4 text-rose-400" />}
+              {usernameStatus === "taken" && <XCircle className="w-4 h-4 text-rose-600" />}
             </div>
           </div>
           {usernameStatus === "available" && (
-            <p className="text-[11px] text-emerald-400 pl-1 font-medium">
+            <p className="text-[11px] text-emerald-700 pl-1 font-medium">
               @{username} is available!
             </p>
           )}
           {usernameStatus === "taken" && (
-            <p className="text-[11px] text-rose-400 pl-1 font-medium">
+            <p className="text-[11px] text-rose-600 pl-1 font-medium">
               @{username} is already taken.
             </p>
           )}
 
           {/* Birthday / Age verification */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <Calendar size={18} />
             </span>
             <input
@@ -338,17 +338,17 @@ function SignupPage() {
               onChange={(e) => setBirthday(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-[14px] text-[15px] text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
           </div>
-          <p className="text-[10px] text-gray-400 pl-1">
+          <p className="text-[10px] text-[#737373] pl-1">
             Birthday is required for age compliance (13+) and will not be shown publicly without
             your permission.
           </p>
 
           {/* Password with Strength Indicator */}
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <Lock size={18} />
             </span>
             <input
@@ -360,12 +360,12 @@ function SignupPage() {
               onChange={(e) => setPassword(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-11 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="w-full h-11 pl-11 pr-11 bg-white border border-[#dbdbdb] rounded-[14px] text-[15px] text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 text-gray-400 hover:text-white transition"
+              className="absolute right-4 text-[#737373] hover:text-[#262626] transition"
               aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -374,22 +374,22 @@ function SignupPage() {
 
           {/* Password Strength Meter */}
           {password.length > 0 && (
-            <div className="space-y-1.5 p-2.5 bg-[#121212] border border-[#222222] rounded-xl">
+            <div className="space-y-1.5 p-2.5 bg-white border border-[#dbdbdb] rounded-[14px]">
               <div className="flex justify-between items-center text-[11px]">
-                <span className="text-gray-400">Password Strength:</span>
+                <span className="text-[#737373]">Password Strength:</span>
                 <span
                   className={`font-semibold ${
                     passwordEval.score >= 80
-                      ? "text-emerald-400"
+                      ? "text-emerald-700"
                       : passwordEval.score >= 50
                         ? "text-amber-400"
-                        : "text-rose-400"
+                        : "text-rose-600"
                   }`}
                 >
                   {passwordEval.label} ({passwordEval.score}%)
                 </span>
               </div>
-              <div className="w-full h-1.5 bg-[#262626] rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#e5e5e5] rounded-full overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
                     passwordEval.score >= 80
@@ -402,7 +402,7 @@ function SignupPage() {
                 />
               </div>
               {passwordEval.errors.length > 0 && (
-                <p className="text-[10px] text-rose-400">{passwordEval.errors[0]}</p>
+                <p className="text-[10px] text-rose-600">{passwordEval.errors[0]}</p>
               )}
             </div>
           )}
@@ -414,15 +414,15 @@ function SignupPage() {
               id="agree-terms"
               checked={agreeTerms}
               onChange={(e) => setAgreeTerms(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded border-[#333] text-pink-400 focus:ring-[#8B5CF6] accent-[#8B5CF6]"
+              className="mt-0.5 w-4 h-4 rounded border-[#333] text-[#0866ff] focus:ring-[#0866ff] accent-[#0866ff]"
             />
-            <label htmlFor="agree-terms" className="text-[11px] text-gray-400 leading-tight">
+            <label htmlFor="agree-terms" className="text-[11px] text-[#737373] leading-tight">
               I agree to Opexnal's{" "}
-              <Link to="/help" className="text-pink-400 hover:underline">
+              <Link to="/help" className="text-[#0866ff] hover:underline">
                 Terms of Service
               </Link>
               ,{" "}
-              <Link to="/help" className="text-pink-400 hover:underline">
+              <Link to="/help" className="text-[#0866ff] hover:underline">
                 Privacy Policy
               </Link>{" "}
               and confirm I am 13 years of age or older.
@@ -432,7 +432,7 @@ function SignupPage() {
           <button
             type="submit"
             disabled={loading || usernameStatus === "checking"}
-            className="w-full h-11 mt-3 bg-gradient-to-r from-fuchsia-600 via-pink-600 to-orange-500 hover:from-fuchsia-500 hover:via-pink-500 hover:to-orange-400 text-white font-semibold text-sm rounded-xl transition-all shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 mt-3 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-[14px] transition-all shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>Create Account</span>
@@ -443,12 +443,12 @@ function SignupPage() {
       {/* STEP 3: WELCOME FLOW */}
       {step === "welcome" && (
         <div className="w-full space-y-5 text-center py-4">
-          <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
+          <div className="w-16 h-16 rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center mx-auto text-emerald-700">
             <CheckCircle2 className="w-8 h-8" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">Welcome, {fullName}!</h3>
-            <p className="text-xs text-gray-400 mt-1">
+            <h3 className="text-lg font-bold text-[#262626]">Welcome, {fullName}!</h3>
+            <p className="text-xs text-[#737373] mt-1">
               Your account is pending email verification. Open the verification link sent to your
               email before signing in.
             </p>
@@ -463,7 +463,7 @@ function SignupPage() {
                 replace: true,
               })
             }
-            className="w-full h-11 bg-gradient-to-r from-fuchsia-600 via-pink-600 to-orange-500 text-white font-semibold text-sm rounded-xl transition shadow-lg"
+            className="w-full h-11 bg-[#0866ff] text-[#262626] font-semibold text-sm rounded-[14px] transition shadow-lg"
           >
             Continue to Log In
           </button>
@@ -472,12 +472,12 @@ function SignupPage() {
 
       {step === "details" && (
         <div className="mt-6 text-center">
-          <p className="text-xs text-gray-400 font-medium">
+          <p className="text-xs text-[#737373] font-medium">
             Already have an account?{" "}
             <Link
               to="/auth/login"
               search={{ redirect: search.redirect }}
-              className="text-pink-400 font-semibold hover:underline ml-1"
+              className="text-[#0866ff] font-semibold hover:underline ml-1"
             >
               Log In
             </Link>
