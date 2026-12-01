@@ -71,7 +71,12 @@ function PublicProfile() {
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [aboutDialogOpen, setAboutDialogOpen] = useState(false);
 
-  const { data: profile, isLoading } = useQuery<Profile | null>({
+  const {
+    data: profile,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Profile | null>({
     queryKey: ["profile-by-username", username],
     queryFn: () => getProfileByUsername(username),
   });
@@ -254,6 +259,16 @@ function PublicProfile() {
       {isLoading ? (
         <div className="flex justify-center py-20">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
+        </div>
+      ) : isError ? (
+        <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-6">
+          <p role="alert" className="max-w-md text-center text-sm text-muted-foreground">
+            Opexnal could not load this profile from the account service. This may be a connection
+            or server problem; it does not mean the account is missing.
+          </p>
+          <Button type="button" variant="outline" onClick={() => void refetch()}>
+            Retry
+          </Button>
         </div>
       ) : !profile ? (
         <p className="px-6 py-24 text-center text-sm text-muted-foreground">

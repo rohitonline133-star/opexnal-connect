@@ -136,7 +136,7 @@ function TwoFactorPage() {
       <div className="mb-4">
         <Link
           to="/settings/security"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#262626] transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Security Settings</span>
@@ -144,11 +144,11 @@ function TwoFactorPage() {
       </div>
 
       <div className="text-center mb-6">
-        <div className="w-12 h-12 rounded-full bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center justify-center mx-auto mb-3 text-[#8B5CF6]">
+        <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center mx-auto mb-3 text-[#0866ff]">
           <ShieldCheck className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-bold text-white mb-1">Two-Factor Authentication (2FA)</h2>
-        <p className="text-xs text-gray-400 font-medium">
+        <h2 className="text-2xl font-bold text-[#262626] mb-1">Two-Factor Authentication (2FA)</h2>
+        <p className="text-xs text-[#737373] font-medium">
           Add an extra layer of defense to keep unauthorized users out of your account.
         </p>
       </div>
@@ -156,9 +156,9 @@ function TwoFactorPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="w-full mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-start gap-2 animate-in fade-in duration-200"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
           <span className="flex-1 leading-relaxed">{errorMessage}</span>
         </div>
       )}
@@ -166,12 +166,12 @@ function TwoFactorPage() {
       {/* STEP: INTRO */}
       {step === "intro" && (
         <div className="space-y-4">
-          <div className="p-3.5 bg-[#121212] border border-[#262626] rounded-xl space-y-2 text-xs text-gray-300">
-            <div className="flex items-center gap-2 text-white font-semibold">
-              <Smartphone className="w-4 h-4 text-[#8B5CF6]" />
+          <div className="p-3.5 bg-white border border-[#dbdbdb] rounded-xl space-y-2 text-xs text-[#525252]">
+            <div className="flex items-center gap-2 text-[#262626] font-semibold">
+              <Smartphone className="w-4 h-4 text-[#0866ff]" />
               <span>Authenticator App (TOTP) Recommended</span>
             </div>
-            <p className="text-[11px] text-gray-400 leading-relaxed">
+            <p className="text-[11px] text-[#737373] leading-relaxed">
               Use Google Authenticator, Microsoft Authenticator, 1Password, or Authy. This method is
               immune to SIM-swap attacks and works without mobile network reception.
             </p>
@@ -181,7 +181,7 @@ function TwoFactorPage() {
             type="button"
             onClick={startSetup}
             disabled={loading}
-            className="w-full h-11 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:from-[#6D28D9] hover:to-[#7E22CE] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 bg-[#0866ff] hover:bg-[#005ce6] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Set Up Authenticator App"}
           </button>
@@ -199,21 +199,21 @@ function TwoFactorPage() {
           )}
 
           {/* Manual Entry Key */}
-          <div className="p-3 bg-[#121212] border border-[#262626] rounded-xl space-y-1.5 text-xs">
-            <span className="text-[11px] text-gray-400 font-medium">
+          <div className="p-3 bg-white border border-[#dbdbdb] rounded-xl space-y-1.5 text-xs">
+            <span className="text-[11px] text-[#737373] font-medium">
               Or enter key manually in your app:
             </span>
-            <div className="flex items-center justify-between gap-2 bg-black/60 p-2 rounded-lg border border-[#222]">
-              <code className="text-[11px] font-mono text-purple-300 break-all select-all">
+            <div className="flex items-center justify-between gap-2 bg-[#f5f5f5] p-2 rounded-lg border border-[#222]">
+              <code className="text-[11px] font-mono text-[#0866ff] break-all select-all">
                 {secret}
               </code>
               <button
                 type="button"
                 onClick={copySecret}
-                className="p-1.5 hover:bg-[#262626] rounded-md text-gray-400 hover:text-white transition shrink-0"
+                className="p-1.5 hover:bg-[#e5e5e5] rounded-md text-[#737373] hover:text-[#262626] transition shrink-0"
               >
                 {copiedKey ? (
-                  <Check className="w-3.5 h-3.5 text-emerald-400" />
+                  <Check className="w-3.5 h-3.5 text-emerald-700" />
                 ) : (
                   <Copy className="w-3.5 h-3.5" />
                 )}
@@ -224,7 +224,7 @@ function TwoFactorPage() {
           {/* Verification input */}
           <form onSubmit={handleVerify} className="space-y-3">
             <div className="relative flex items-center">
-              <span className="absolute left-4 text-gray-400">
+              <span className="absolute left-4 text-[#737373]">
                 <KeyRound size={18} />
               </span>
               <input
@@ -235,14 +235,14 @@ function TwoFactorPage() {
                 disabled={loading}
                 autoFocus
                 required
-                className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition font-mono tracking-widest text-center"
+                className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition font-mono tracking-widest text-center"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full h-11 bg-[#0866ff] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify Code & Activate"}
             </button>
@@ -253,20 +253,23 @@ function TwoFactorPage() {
       {/* STEP: BACKUP CODES */}
       {step === "backup_codes" && (
         <div className="space-y-4">
-          <div className="p-3.5 bg-amber-950/40 border border-amber-800/60 rounded-xl space-y-1.5 text-xs text-amber-200">
+          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-1.5 text-xs text-amber-800">
             <div className="flex items-center gap-2 font-semibold text-amber-400">
               <AlertTriangle className="w-4 h-4" />
               <span>Save Your Backup Codes</span>
             </div>
-            <p className="text-[11px] text-amber-300/90 leading-relaxed">
+            <p className="text-[11px] text-amber-700/90 leading-relaxed">
               If you lose your phone or authenticator access, each backup code can be used once to
               regain entry to your account.
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-3 bg-[#121212] border border-[#262626] rounded-xl font-mono text-xs text-center text-gray-200">
+          <div className="grid grid-cols-2 gap-2 p-3 bg-white border border-[#dbdbdb] rounded-xl font-mono text-xs text-center text-gray-200">
             {backupCodes.map((code, idx) => (
-              <div key={idx} className="p-2 bg-black/60 rounded-md border border-[#222] select-all">
+              <div
+                key={idx}
+                className="p-2 bg-[#f5f5f5] rounded-md border border-[#222] select-all"
+              >
                 {code}
               </div>
             ))}
@@ -276,7 +279,7 @@ function TwoFactorPage() {
             <button
               type="button"
               onClick={downloadBackupCodes}
-              className="flex-1 h-10 bg-[#262626] hover:bg-[#333333] text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
+              className="flex-1 h-10 bg-[#e5e5e5] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download (.txt)</span>
@@ -287,7 +290,7 @@ function TwoFactorPage() {
                 navigator.clipboard.writeText(backupCodes.join("\n"));
                 toast.success("All backup codes copied");
               }}
-              className="px-4 h-10 bg-[#262626] hover:bg-[#333333] text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
+              className="px-4 h-10 bg-[#e5e5e5] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
             >
               <Copy className="w-3.5 h-3.5" />
               <span>Copy</span>
@@ -297,7 +300,7 @@ function TwoFactorPage() {
           <button
             type="button"
             onClick={() => setStep("completed")}
-            className="w-full h-11 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] text-white font-semibold text-sm rounded-xl transition shadow-lg"
+            className="w-full h-11 bg-[#0866ff] text-white font-semibold text-sm rounded-xl transition shadow-lg"
           >
             I've Saved My Backup Codes
           </button>
@@ -307,10 +310,10 @@ function TwoFactorPage() {
       {/* STEP: COMPLETED */}
       {step === "completed" && (
         <div className="space-y-4 text-center py-4">
-          <CheckCircle2 className="w-12 h-12 text-emerald-400 mx-auto" />
+          <CheckCircle2 className="w-12 h-12 text-emerald-700 mx-auto" />
           <div>
-            <h3 className="text-base font-bold text-white">2FA is Now Active</h3>
-            <p className="text-xs text-gray-400 mt-1">
+            <h3 className="text-base font-bold text-[#262626]">2FA is Now Active</h3>
+            <p className="text-xs text-[#737373] mt-1">
               Your account is now protected against credential stuffing, phishing, and session
               theft.
             </p>
@@ -318,7 +321,7 @@ function TwoFactorPage() {
 
           <Link
             to="/settings/security"
-            className="inline-block w-full h-11 leading-[44px] bg-[#1f1f1f] hover:bg-[#262626] text-white font-semibold text-xs rounded-xl transition"
+            className="inline-block w-full h-11 leading-[44px] bg-[#f5f5f5] hover:bg-[#e5e5e5] text-[#262626] font-semibold text-xs rounded-xl transition"
           >
             Return to Security Settings
           </Link>

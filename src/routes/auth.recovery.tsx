@@ -125,7 +125,7 @@ function AccountRecoveryPage() {
       <div className="mb-4">
         <Link
           to="/auth/login"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#262626] transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Login</span>
@@ -133,18 +133,18 @@ function AccountRecoveryPage() {
       </div>
 
       <div className="text-center mb-6">
-        <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center mx-auto mb-3 text-rose-400">
+        <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/30 flex items-center justify-center mx-auto mb-3 text-rose-600">
           <ShieldAlert className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-bold text-white mb-1">Account Recovery Engine</h2>
-        <p className="text-xs text-gray-400 font-medium">
+        <h2 className="text-2xl font-bold text-[#262626] mb-1">Account Recovery Engine</h2>
+        <p className="text-xs text-[#737373] font-medium">
           Submit a request for a compromised or inaccessible Opexnal account. This form does not
           restore access automatically.
         </p>
       </div>
 
       {/* Tabs: Submit vs Track */}
-      <div className="flex w-full bg-[#121212] border border-[#262626] p-1 rounded-xl mb-4 gap-1">
+      <div className="flex w-full bg-white border border-[#dbdbdb] p-1 rounded-xl mb-4 gap-1">
         <button
           type="button"
           onClick={() => {
@@ -153,8 +153,8 @@ function AccountRecoveryPage() {
           }}
           className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
             tab === "submit"
-              ? "bg-[#262626] text-white shadow-xs"
-              : "text-gray-400 hover:text-white"
+              ? "bg-[#e5e5e5] text-[#262626] shadow-xs"
+              : "text-[#737373] hover:text-[#262626]"
           }`}
         >
           Submit Request
@@ -166,7 +166,9 @@ function AccountRecoveryPage() {
             setErrorMessage(null);
           }}
           className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-            tab === "track" ? "bg-[#262626] text-white shadow-xs" : "text-gray-400 hover:text-white"
+            tab === "track"
+              ? "bg-[#e5e5e5] text-[#262626] shadow-xs"
+              : "text-[#737373] hover:text-[#262626]"
           }`}
         >
           Track Case Status
@@ -176,9 +178,9 @@ function AccountRecoveryPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="w-full mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-start gap-2 animate-in fade-in duration-200"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
           <span className="flex-1 leading-relaxed">{errorMessage}</span>
         </div>
       )}
@@ -186,18 +188,18 @@ function AccountRecoveryPage() {
       {tab === "submit" ? (
         submittedTicketId ? (
           <div className="space-y-4 text-center py-2">
-            <div className="p-4 bg-emerald-950/50 border border-emerald-800/70 rounded-xl text-emerald-200 text-left space-y-2">
-              <div className="flex items-center gap-2 font-bold text-emerald-300">
+            <div className="p-4 bg-emerald-50 border border-emerald-800/70 rounded-xl text-emerald-800 text-left space-y-2">
+              <div className="flex items-center gap-2 font-bold text-emerald-700">
                 <CheckCircle2 className="w-5 h-5" />
                 <span>Recovery Request Received</span>
               </div>
-              <p className="text-xs text-emerald-200/90 leading-relaxed">
+              <p className="text-xs text-emerald-800/90 leading-relaxed">
                 Your ticket has been generated. Keep your ticket ID safe for tracking:
               </p>
-              <div className="p-2.5 bg-black/60 rounded-lg font-mono text-center text-sm font-semibold tracking-wider text-emerald-400 border border-emerald-900/60">
+              <div className="p-2.5 bg-[#f5f5f5] rounded-lg font-mono text-center text-sm font-semibold tracking-wider text-emerald-700 border border-emerald-900/60">
                 {submittedTicketId}
               </div>
-              <p className="text-[11px] text-gray-400 pt-1 leading-normal">
+              <p className="text-[11px] text-[#737373] pt-1 leading-normal">
                 Your request has been recorded, but it has not yet been reviewed. Keep this tracking
                 ID private. Submitting a request does not restore account access.
               </p>
@@ -209,7 +211,7 @@ function AccountRecoveryPage() {
                 setLookupTicketId(submittedTicketId);
                 setTab("track");
               }}
-              className="w-full h-11 bg-[#1c1c1c] border border-[#2a2a2a] hover:bg-[#252525] text-white font-semibold text-xs rounded-xl transition"
+              className="w-full h-11 bg-[#1c1c1c] border border-[#2a2a2a] hover:bg-[#252525] text-[#262626] font-semibold text-xs rounded-xl transition"
             >
               Track This Request Now
             </button>
@@ -218,7 +220,7 @@ function AccountRecoveryPage() {
           <form onSubmit={handleSubmitRecovery} className="w-full space-y-3.5">
             {/* Identity Input */}
             <div className="relative flex items-center">
-              <span className="absolute left-4 text-gray-400">
+              <span className="absolute left-4 text-[#737373]">
                 <User size={18} />
               </span>
               <input
@@ -228,19 +230,19 @@ function AccountRecoveryPage() {
                 onChange={(e) => setIdentityInput(e.target.value)}
                 disabled={loading}
                 required
-                className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition disabled:opacity-50"
+                className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
               />
             </div>
 
             {/* Reason selector */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-gray-400 pl-1">
+              <label className="text-[11px] font-medium text-[#737373] pl-1">
                 What happened to your account?
               </label>
               <select
                 value={reason}
                 onChange={(e) => setReason(e.target.value as RecoveryReason)}
-                className="w-full h-11 px-3 bg-[#121212] border border-[#262626] rounded-xl text-xs text-white focus:outline-none focus:border-[#8B5CF6]"
+                className="w-full h-11 px-3 bg-white border border-[#dbdbdb] rounded-xl text-xs text-[#262626] focus:outline-none focus:border-[#0866ff]"
               >
                 <option value="account_takeover">
                   My account was hacked / unauthorized password change
@@ -263,7 +265,7 @@ function AccountRecoveryPage() {
 
             {/* Additional details */}
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-gray-400 pl-1">
+              <label className="text-[11px] font-medium text-[#737373] pl-1">
                 Additional context or approximate creation date
               </label>
               <textarea
@@ -273,12 +275,14 @@ function AccountRecoveryPage() {
                 value={additionalDetails}
                 onChange={(e) => setAdditionalDetails(e.target.value)}
                 disabled={loading}
-                className="w-full p-3 bg-[#121212] border border-[#262626] rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition resize-none"
+                className="w-full p-3 bg-white border border-[#dbdbdb] rounded-xl text-xs text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition resize-none"
               />
             </div>
 
-            <div className="p-3 bg-[#121212] border border-[#222222] rounded-xl text-[11px] text-gray-400 space-y-1">
-              <span className="font-semibold text-gray-300">Protect your account information:</span>
+            <div className="p-3 bg-white border border-[#dbdbdb] rounded-xl text-[11px] text-[#737373] space-y-1">
+              <span className="font-semibold text-[#525252]">
+                Protect your account information:
+              </span>
               <p>
                 This form records your account identifier, selected reason, and optional details for
                 support review. Do not include passwords, one-time codes, payment details, or
@@ -290,7 +294,7 @@ function AccountRecoveryPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 bg-gradient-to-r from-rose-600 to-[#7C3AED] hover:from-rose-700 hover:to-[#6D28D9] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full h-11 bg-gradient-to-r from-rose-600 to-[#7C3AED] hover:from-rose-700 hover:to-[#6D28D9] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
               <span>Submit Recovery Request</span>
@@ -302,7 +306,7 @@ function AccountRecoveryPage() {
         <div className="space-y-4">
           <form onSubmit={handleLookupStatus} className="flex gap-2">
             <div className="relative flex-1 flex items-center">
-              <span className="absolute left-3.5 text-gray-400">
+              <span className="absolute left-3.5 text-[#737373]">
                 <Search size={16} />
               </span>
               <input
@@ -312,29 +316,29 @@ function AccountRecoveryPage() {
                 onChange={(e) => setLookupTicketId(e.target.value)}
                 disabled={loading}
                 required
-                className="w-full h-10 pl-9 pr-3 bg-[#121212] border border-[#262626] rounded-xl text-xs text-white font-mono placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6]"
+                className="w-full h-10 pl-9 pr-3 bg-white border border-[#dbdbdb] rounded-xl text-xs text-[#262626] font-mono placeholder-[#737373] focus:outline-none focus:border-[#0866ff]"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="px-4 h-10 bg-[#262626] hover:bg-[#333333] text-white text-xs font-semibold rounded-xl transition shrink-0"
+              className="px-4 h-10 bg-[#e5e5e5] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition shrink-0"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Lookup"}
             </button>
           </form>
 
           {trackedTicket && (
-            <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl space-y-3 animate-in fade-in duration-200">
+            <div className="p-4 bg-white border border-[#dbdbdb] rounded-xl space-y-3 animate-in fade-in duration-200">
               <div className="flex justify-between items-center pb-2 border-b border-[#222]">
                 <div>
-                  <span className="text-[11px] text-gray-400">Case Reference</span>
-                  <p className="font-mono text-xs font-bold text-white">{trackedTicket.id}</p>
+                  <span className="text-[11px] text-[#737373]">Case Reference</span>
+                  <p className="font-mono text-xs font-bold text-[#262626]">{trackedTicket.id}</p>
                 </div>
                 <span
                   className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
                     trackedTicket.status === "resolved"
-                      ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/30"
+                      ? "bg-emerald-500/20 text-emerald-700 border border-emerald-500/30"
                       : "bg-amber-500/20 text-amber-400 border border-amber-500/30"
                   }`}
                 >
@@ -342,20 +346,20 @@ function AccountRecoveryPage() {
                 </span>
               </div>
 
-              <div className="text-xs space-y-1.5 text-gray-300">
+              <div className="text-xs space-y-1.5 text-[#525252]">
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Reason:</span>
+                  <span className="text-[#737373]">Reason:</span>
                   <span className="capitalize">{trackedTicket.reason.replace("_", " ")}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-gray-400">Filed On:</span>
+                  <span className="text-[#737373]">Filed On:</span>
                   <span>{new Date(trackedTicket.createdAt).toLocaleDateString()}</span>
                 </div>
               </div>
 
-              <div className="pt-2 border-t border-[#222] text-[11px] text-gray-400">
+              <div className="pt-2 border-t border-[#222] text-[11px] text-[#737373]">
                 {trackedTicket.status === "manual_review" ? (
-                  <p className="flex items-center gap-1.5 text-amber-300/90">
+                  <p className="flex items-center gap-1.5 text-amber-700/90">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {" "}
@@ -364,14 +368,14 @@ function AccountRecoveryPage() {
                     </span>
                   </p>
                 ) : trackedTicket.status === "received" ? (
-                  <p className="flex items-center gap-1.5 text-amber-300/90">
+                  <p className="flex items-center gap-1.5 text-amber-700/90">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       Your request has been received. It has not been reviewed or approved yet.
                     </span>
                   </p>
                 ) : trackedTicket.status === "resolved" ? (
-                  <p className="flex items-center gap-1.5 text-emerald-300/90">
+                  <p className="flex items-center gap-1.5 text-emerald-700/90">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       The case status is marked resolved. If you still cannot access your account,
@@ -379,7 +383,7 @@ function AccountRecoveryPage() {
                     </span>
                   </p>
                 ) : (
-                  <p className="text-gray-400">
+                  <p className="text-[#737373]">
                     This support request is closed. If you still need help, submit a new request
                     through Opexnal Support.
                   </p>
@@ -392,18 +396,18 @@ function AccountRecoveryPage() {
 
       <nav
         aria-label="Recovery steps"
-        className="mt-5 grid grid-cols-2 gap-2 border-t border-white/10 pt-4 text-xs"
+        className="mt-5 grid grid-cols-2 gap-2 border-t border-[#dbdbdb] pt-4 text-xs"
       >
-        <Link to="/auth/recovery-find-account" className="rounded-lg border p-3 text-gray-300">
+        <Link to="/auth/recovery-find-account" className="rounded-lg border p-3 text-[#525252]">
           Find my account
         </Link>
-        <Link to="/auth/recovery-choose-method" className="rounded-lg border p-3 text-gray-300">
+        <Link to="/auth/recovery-choose-method" className="rounded-lg border p-3 text-[#525252]">
           Choose recovery method
         </Link>
-        <Link to="/auth/recovery-support" className="rounded-lg border p-3 text-gray-300">
+        <Link to="/auth/recovery-support" className="rounded-lg border p-3 text-[#525252]">
           Request support
         </Link>
-        <Link to="/auth/recovery-methods" className="rounded-lg border p-3 text-gray-300">
+        <Link to="/auth/recovery-methods" className="rounded-lg border p-3 text-[#525252]">
           Recovery methods
         </Link>
       </nav>

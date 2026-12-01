@@ -1,23 +1,22 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { User, Lock, Eye, EyeOff, Loader2, AlertCircle, ArrowLeft } from "lucide-react";
+import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
 const loginSearchSchema = z.object({
   redirect: z.string().optional(),
+  identity: z.string().optional(),
 });
-
 function safeRedirect(value?: string): string {
   if (
     !value ||
     !value.startsWith("/") ||
     value.startsWith("//") ||
     value.includes(String.fromCharCode(92))
-  ) {
+  )
     return "/home";
-  }
   try {
     const target = new URL(value, "https://opexnal.invalid");
     return target.origin === "https://opexnal.invalid"
@@ -33,10 +32,7 @@ export const Route = createFileRoute("/auth/login")({
   head: () => ({
     meta: [
       { title: "Log In — Opexnal" },
-      {
-        name: "description",
-        content: "Log in to your Opexnal account to access feeds and messages.",
-      },
+      { name: "description", content: "Log in to your Opexnal account." },
     ],
   }),
   component: LoginPage,
@@ -45,54 +41,93 @@ export const Route = createFileRoute("/auth/login")({
 function LoginPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-
-  const [emailOrUsername, setEmailOrUsername] = useState("");
+  const [identity, setIdentity] = useState(search.identity || "");
+  const [savedProfiles, setSavedProfiles] = useState<
+    Array<{ username: string; displayName: string }>
+  >([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("opexnal_saved_profiles");
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed))
+        setSavedProfiles(
+          parsed
+            .filter((item: unknown): item is { username: string; displayName: string } =>
+              Boolean(
+                item &&
+                typeof item === "object" &&
+                "username" in item &&
+                typeof item.username === "string" &&
+                "displayName" in item &&
+                typeof item.displayName === "string",
+              ),
+            )
+            .slice(0, 5),
+        );
+    } catch {
+      setSavedProfiles([]);
+    }
+  }, []);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-
-    // Email / Username Login Flow
-    const identity = emailOrUsername.trim();
-    if (!identity) {
-      setErrorMessage("Please enter your email or username");
+    if (!identity.trim()) {
+      setErrorMessage("Enter your username or email.");
       return;
     }
     if (!password) {
-      setErrorMessage("Please enter your password");
+      setErrorMessage("Enter your password.");
       return;
     }
-
     setLoading(true);
     try {
       const { data, error } = await authClient.signInWithPassword({
-        email: identity,
+        email: identity.trim(),
         password,
       });
-
       if (error) {
         setErrorMessage(error.message);
         toast.error(error.message);
         return;
       }
-
       if (data?.session) {
-        toast.success("Signed in successfully! Welcome to Opexnal.");
-        navigate({ to: safeRedirect(search.redirect), replace: true });
+        toast.success("Logged in successfully.");
+        try {
+          const current = JSON.parse(localStorage.getItem("opexnal_saved_profiles") || "[]");
+          const next = [
+            {
+              username: data.user.username,
+              displayName: data.user.displayName || data.user.username,
+            },
+            ...current.filter(
+              (item: { username?: string }) => item?.username !== data.user.username,
+            ),
+          ].slice(0, 5);
+          localStorage.setItem("opexnal_saved_profiles", JSON.stringify(next));
+        } catch {
+          /* Saved shortcuts never block sign-in. */
+        }
+        const onboardingKey = "opexnal_onboarding_done:" + data.user.id;
+        const onboardingDone = localStorage.getItem(onboardingKey) === "1";
+        if (!data.user.avatarUrl && !onboardingDone) {
+          navigate({ to: "/auth/add-photo", replace: true });
+        } else {
+          navigate({ to: safeRedirect(search.redirect), replace: true });
+        }
       } else {
         const message = "Sign in could not be completed. Please try again.";
         setErrorMessage(message);
         toast.error(message);
       }
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Authentication error";
-      setErrorMessage(msg);
-      toast.error(msg);
+      const message = err instanceof Error ? err.message : "Authentication error";
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
@@ -100,122 +135,110 @@ function LoginPage() {
 
   return (
     <div className="w-full">
-      {/* Back button */}
-      <div className="mb-4">
-        <Link
-          to="/"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+      <div className="mb-12 flex justify-center">
+        <label className="sr-only" htmlFor="auth-language">
+          Language
+        </label>
+        <select
+          id="auth-language"
+          defaultValue="English (US)"
+          aria-label="Language"
+          className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[15px] text-[#737373] outline-none"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Home</span>
-        </Link>
+          <option>English (US)</option>
+        </select>
       </div>
 
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-white mb-1">Welcome back</h2>
-        <p className="text-xs text-gray-400 font-medium">
-          Sign in to continue to your Opexnal account
-        </p>
+      <div className="mb-16 flex justify-center">
+        <img
+          src="/branding/opexnal-logo.webp"
+          alt="Opexnal"
+          className="h-24 max-w-[220px] object-contain"
+        />
       </div>
 
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-          <span className="flex-1 leading-relaxed">{errorMessage}</span>
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{errorMessage}</span>
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="w-full space-y-3.5">
-        <>
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
-              <User size={18} />
-            </span>
-            <input
-              id="login-identity-input"
-              type="text"
-              placeholder="Email or Username"
-              aria-label="Email or username"
-              autoComplete="username"
-              value={emailOrUsername}
-              onChange={(e) => setEmailOrUsername(e.target.value)}
-              disabled={loading}
-              required
-              className="w-full h-12 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition disabled:opacity-50"
-            />
-          </div>
-
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
-              <Lock size={18} />
-            </span>
-            <input
-              id="login-password-input"
-              type={showPassword ? "text" : "password"}
-              placeholder="Password"
-              aria-label="Password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={loading}
-              required
-              className="w-full h-12 pl-11 pr-11 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition disabled:opacity-50"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 text-gray-400 hover:text-white transition"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-        </>
-
-        {/* Forgot password link */}
-        <div className="flex justify-between items-center text-xs pt-0.5">
-          <Link
-            to="/auth/recovery"
-            className="text-gray-400 hover:text-white hover:underline transition"
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <input
+          id="login-identity-input"
+          type="text"
+          placeholder="Username or email address"
+          aria-label="Username or email address"
+          autoComplete="username"
+          autoCapitalize="none"
+          value={identity}
+          onChange={(e) => setIdentity(e.target.value)}
+          disabled={loading}
+          required
+          className="h-[58px] w-full rounded-[18px] border border-[#dbdbdb] bg-white px-5 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff] disabled:opacity-60"
+        />
+        <div className="relative">
+          <input
+            id="login-password-input"
+            type={showPassword ? "text" : "password"}
+            placeholder="Password"
+            aria-label="Password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            disabled={loading}
+            required
+            className="h-[58px] w-full rounded-[18px] border border-[#dbdbdb] bg-white px-5 pr-14 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#a8a8a8] disabled:opacity-60"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute inset-y-0 right-4 text-sm font-semibold text-[#737373]"
           >
-            Lost Access / Hacked?
-          </Link>
-          <Link to="/auth/forgot-password" className="font-semibold text-pink-400 hover:underline">
-            Forgot Password?
-          </Link>
-          <Link
-            to="/auth/help"
-            className="text-gray-400 hover:text-white hover:underline transition"
-          >
-            Account Help
-          </Link>
+            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+          </button>
         </div>
-
         <button
           id="login-submit-button"
           type="submit"
           disabled={loading}
-          className="w-full h-12 mt-2 bg-gradient-to-r from-fuchsia-600 via-pink-600 to-orange-500 hover:from-fuchsia-500 hover:via-pink-500 hover:to-orange-400 text-white font-semibold text-sm rounded-xl transition-all shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50"
+          className="mt-2 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[16px] font-semibold text-white transition hover:bg-[#005ce6] disabled:opacity-60"
         >
-          {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-          <span>{loading ? "Authenticating..." : "Log In"}</span>
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading ? "Logging in…" : "Log in"}
         </button>
       </form>
 
-      <div className="mt-6 text-center">
-        <p className="text-xs text-gray-400 font-medium">
-          Don't have an account?{" "}
+      <div className="mt-8 text-center">
+        <Link
+          to="/auth/forgot-password"
+          className="text-[15px] font-medium text-[#262626] hover:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
+
+      <div className="mt-28 space-y-3">
+        <Link
+          to="/auth/signup"
+          search={{ redirect: safeRedirect(search.redirect) }}
+          className="flex h-[52px] w-full items-center justify-center rounded-full border border-[#0866ff] text-[16px] font-semibold text-[#0866ff] hover:bg-blue-50"
+        >
+          Create new account
+        </Link>
+        {savedProfiles.length > 0 && (
           <Link
-            to="/auth/signup"
-            search={{ redirect: safeRedirect(search.redirect) }}
-            className="text-pink-400 font-semibold hover:underline ml-1"
+            to="/auth/accounts"
+            className="block text-center text-sm font-medium text-[#0866ff]"
           >
-            Sign Up
+            Switch accounts
           </Link>
-        </p>
+        )}
       </div>
     </div>
   );

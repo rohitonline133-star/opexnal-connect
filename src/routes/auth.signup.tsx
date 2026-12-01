@@ -1,37 +1,21 @@
 import React, { useRef, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import {
-  User,
-  Lock,
-  Eye,
-  EyeOff,
-  Loader2,
-  AlertCircle,
-  Mail,
-  Calendar,
-  CheckCircle2,
-  XCircle,
-  ArrowLeft,
-} from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import { apiUrl } from "@/lib/api-client";
 import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account-security";
 
-const signupSearchSchema = z.object({
-  redirect: z.string().optional(),
-});
+const signupSearchSchema = z.object({ redirect: z.string().optional() });
+type SignupStep = "email" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
   head: () => ({
     meta: [
       { title: "Create Account — Opexnal" },
-      {
-        name: "description",
-        content: "Join Opexnal to connect with creators and share your story.",
-      },
+      { name: "description", content: "Create your Opexnal account." },
     ],
   }),
   component: SignupPage,
@@ -40,32 +24,25 @@ export const Route = createFileRoute("/auth/signup")({
 function SignupPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-
-  // Form Fields
+  const [step, setStep] = useState<SignupStep>("email");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [birthday, setBirthday] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
-
-  // Signup and email-verification status
-  const [step, setStep] = useState<"details" | "welcome">("details");
-
-  // Evaluation & Validation states
+  const [verificationCode, setVerificationCode] = useState("");
+  const [emailVerified, setEmailVerified] = useState(false);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken">(
     "idle",
   );
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const usernameCheckSequence = useRef(0);
-
   const passwordEval: PasswordEvaluation = evaluatePasswordStrength(password, username);
 
-  // Check username availability against the first-party database.
-  const checkUsername = async (val: string) => {
-    const clean = val.toLowerCase().replace(/[^a-z0-9_.]/g, "");
+  const checkUsername = async (value: string) => {
+    const clean = value.toLowerCase().replace(/[^a-z0-9_.]/g, "");
     setUsername(clean);
     const sequence = ++usernameCheckSequence.current;
     if (clean.length < 3) {
@@ -92,104 +69,121 @@ function SignupPage() {
     } catch {
       if (sequence === usernameCheckSequence.current) {
         setUsernameStatus("idle");
-        setErrorMessage(
-          "Could not check username availability. The server will validate it during signup.",
-        );
+        setErrorMessage("Could not check username availability. Please try again.");
       }
     }
   };
 
-  const handleInitialSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const validateStep = () => {
     setErrorMessage(null);
+    if (step === "email") {
+      const value = email.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        setErrorMessage("Enter a valid email address.");
+        return false;
+      }
+      setEmail(value);
+      return true;
+    }
+    if (step === "name") {
+      if (!fullName.trim()) {
+        setErrorMessage("Enter your name.");
+        return false;
+      }
+      return true;
+    }
+    if (step === "username") {
+      if (username.length < 3) {
+        setErrorMessage("Username must be at least 3 characters.");
+        return false;
+      }
+      if (usernameStatus !== "available") {
+        setErrorMessage(
+          usernameStatus === "taken"
+            ? "This username is not available."
+            : "Wait for the username check to finish.",
+        );
+        return false;
+      }
+      return true;
+    }
+    if (step === "birthday") {
+      if (!birthday) {
+        setErrorMessage("Enter your date of birth.");
+        return false;
+      }
+      const dateParts = birthday.split("-");
+      if (dateParts.length !== 3 || dateParts.some((part) => !/^\\d+$/.test(part))) {
+        setErrorMessage("Enter a valid date.");
+        return false;
+      }
+      const year = Number(dateParts[0]);
+      const month = Number(dateParts[1]);
+      const day = Number(dateParts[2]);
+      const date = new Date(Date.UTC(year, month - 1, day));
+      if (
+        date.getUTCFullYear() !== year ||
+        date.getUTCMonth() !== month - 1 ||
+        date.getUTCDate() !== day
+      ) {
+        setErrorMessage("Enter a valid date.");
+        return false;
+      }
+      const now = new Date();
+      let age = now.getFullYear() - year;
+      if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day))
+        age--;
+      if (age < 13) {
+        setErrorMessage("You must be at least 13 years old to create an Opexnal account.");
+        return false;
+      }
+      return true;
+    }
+    if (step === "password") {
+      if (!passwordEval.isValid) {
+        setErrorMessage(passwordEval.errors[0] || "Choose a stronger password.");
+        return false;
+      }
+      return true;
+    }
+    if (step === "terms") {
+      if (!agreeTerms) {
+        setErrorMessage("Agree to the Terms of Service and Privacy Policy to continue.");
+        return false;
+      }
+      return true;
+    }
+    return true;
+  };
 
-    const contact = email.trim().toLowerCase();
-    if (!contact || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact)) {
-      setErrorMessage("Please enter a valid email address.");
+  const steps: SignupStep[] = ["email", "name", "username", "birthday", "password", "terms"];
+  const goNext = async () => {
+    if (!validateStep()) return;
+    if (step === "terms") {
+      await createAccount();
       return;
     }
-    if (!fullName.trim()) {
-      setErrorMessage("Please enter your full name.");
-      return;
-    }
-    if (!username.trim() || username.length < 3) {
-      setErrorMessage("Username must be at least 3 characters.");
-      return;
-    }
-    if (usernameStatus !== "available") {
-      setErrorMessage(
-        usernameStatus === "taken"
-          ? "This username is already taken. Please choose another."
-          : "Wait for the username availability check to finish before creating your account.",
-      );
-      return;
-    }
-    if (!birthday) {
-      setErrorMessage("Please enter your birthday for age verification (13+).");
-      return;
-    }
+    const index = steps.indexOf(step);
+    const nextStep = steps[index + 1];
+    if (nextStep) setStep(nextStep);
+  };
+  const goBack = () => {
+    setErrorMessage(null);
+    const index = steps.indexOf(step);
+    const previousStep = steps[index - 1];
+    if (previousStep) setStep(previousStep);
+    else navigate({ to: "/auth/login", search: { redirect: search.redirect } });
+  };
 
-    // Age verification: compare calendar dates to avoid millisecond/year-boundary errors.
-    const birthParts = birthday.split("-");
-    if (birthParts.length !== 3) {
-      setErrorMessage("Please enter a valid date of birth.");
-      return;
-    }
-
-    const birthYear = Number(birthParts[0]);
-    const birthMonth = Number(birthParts[1]);
-    const birthDay = Number(birthParts[2]);
-    const birthDate = new Date(Date.UTC(birthYear, birthMonth - 1, birthDay));
-    const isValidBirthDate =
-      Number.isInteger(birthYear) &&
-      Number.isInteger(birthMonth) &&
-      Number.isInteger(birthDay) &&
-      birthMonth >= 1 &&
-      birthMonth <= 12 &&
-      birthDay >= 1 &&
-      birthDate.getUTCFullYear() === birthYear &&
-      birthDate.getUTCMonth() === birthMonth - 1 &&
-      birthDate.getUTCDate() === birthDay;
-
-    if (!isValidBirthDate) {
-      setErrorMessage("Please enter a valid date of birth.");
-      return;
-    }
-
-    const today = new Date();
-    let age = today.getFullYear() - birthYear;
-    const birthdayHasNotOccurred =
-      today.getMonth() + 1 < birthMonth ||
-      (today.getMonth() + 1 === birthMonth && today.getDate() < birthDay);
-    if (birthdayHasNotOccurred) age -= 1;
-
-    if (age < 13) {
-      setErrorMessage("You must be at least 13 years old to create an Opexnal account.");
-      return;
-    }
-
-    if (!passwordEval.isValid) {
-      setErrorMessage(passwordEval.errors[0] || "Password does not meet security requirements.");
-      return;
-    }
-
-    if (!agreeTerms) {
-      setErrorMessage("You must agree to Opexnal's Terms of Service and Privacy Policy.");
-      return;
-    }
-
+  const createAccount = async () => {
     setLoading(true);
+    setErrorMessage(null);
     try {
       const { data, error } = await authClient.signUp({
-        email: contact,
+        email,
         password,
         dateOfBirth: birthday,
-        options: {
-          data: {
-            username: username.trim(),
-            full_name: fullName.trim(),
-          },
-        },
+        options: { data: { username: username.trim(), full_name: fullName.trim() } },
       });
       if (error) {
         setErrorMessage(error.message);
@@ -198,291 +192,328 @@ function SignupPage() {
       }
       if (data?.emailVerificationRequired) {
         setStep("welcome");
-        toast.success("Account created. Check your email to verify it before signing in.");
-        return;
+        toast.success("Account created. Enter the verification code sent to your email.");
+      } else {
+        setErrorMessage("The server did not confirm email verification. Please try again later.");
       }
-      setErrorMessage("The API did not confirm email verification. Please try again later.");
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Registration failed";
-      setErrorMessage(msg);
-      toast.error(msg);
+      const message = err instanceof Error ? err.message : "Registration failed";
+      setErrorMessage(message);
+      toast.error(message);
     } finally {
       setLoading(false);
     }
   };
 
+  const verifyEmailCode = async () => {
+    if (!/^\d{6}$/.test(verificationCode)) {
+      setErrorMessage("Enter the 6-digit code sent to your email.");
+      return;
+    }
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/verify-signup-otp"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code: verificationCode }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !payload.success)
+        throw new Error(payload.error || "Verification failed.");
+      setEmailVerified(true);
+      toast.success("Email verified successfully.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Verification failed.";
+      setErrorMessage(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const resendEmailCode = async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/resend-signup-otp"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        success?: boolean;
+        message?: string;
+        error?: string;
+      };
+      if (!response.ok || !payload.success)
+        throw new Error(payload.error || "Could not resend the code.");
+      setVerificationCode("");
+      toast.success(
+        payload.message || "If your account is awaiting verification, a new code will be sent.",
+      );
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not resend the code.";
+      setErrorMessage(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+  const titles: Record<SignupStep, string> = {
+    email: "Enter your email",
+    name: "What's your name?",
+    username: "Create a username",
+    birthday: "What's your date of birth?",
+    password: "Create a password",
+    terms: "Agree to the terms",
+    welcome: "Check your email",
+  };
+  const descriptions: Record<SignupStep, string> = {
+    email: "You'll use this to log in and receive updates.",
+    name: "Add the name people know you by.",
+    username: "Choose a username. You can change it later.",
+    birthday: "This won't be part of your public profile.",
+    password: "Choose a strong password for your account.",
+    terms: "Review and accept Opexnal's policies to create your account.",
+    welcome: "Enter the 6-digit code sent to your email. The code expires in 5 minutes.",
+  };
+
   return (
     <div className="w-full">
-      {/* Back button */}
-      <div className="mb-4">
-        <Link
-          to="/auth/login"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          <span>Back to Login</span>
-        </Link>
+      <div className="mb-7">
+        {step !== "welcome" && (
+          <button
+            type="button"
+            onClick={goBack}
+            aria-label="Go back"
+            className="inline-flex h-9 w-9 items-center justify-center text-[#262626]"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </button>
+        )}
       </div>
-
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-bold text-white mb-1">
-          {step === "welcome" ? "Check your email" : "Create your account"}
-        </h2>
-        <p className="text-xs text-gray-400 font-medium">
-          {step === "welcome"
-            ? "Your account was created. Open the verification link sent to your email before signing in."
-            : "Create your profile and start connecting with people on Opexnal"}
-        </p>
-      </div>
+      <header className="mb-8 space-y-2">
+        <h1 className="text-[26px] font-semibold tracking-tight text-[#262626]">{titles[step]}</h1>
+        <p className="text-[15px] leading-6 text-[#737373]">{descriptions[step]}</p>
+      </header>
 
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
-          <span className="flex-1 leading-relaxed">{errorMessage}</span>
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* STEP 1: ACCOUNT DETAILS */}
-      {step === "details" && (
-        <form onSubmit={handleInitialSubmit} className="w-full space-y-3">
-          {/* Email address */}
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
-              <Mail size={18} />
-            </span>
+      {step === "welcome" ? (
+        <div className="space-y-5">
+          {emailVerified ? (
+            <>
+              <div className="flex justify-center">
+                <CheckCircle2 className="h-14 w-14 text-emerald-600" />
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  navigate({
+                    to: "/auth/login",
+                    search: { redirect: search.redirect },
+                    replace: true,
+                  })
+                }
+                className="h-[52px] w-full rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6]"
+              >
+                Continue to Log In
+              </button>
+            </>
+          ) : (
+            <>
+              <input
+                autoFocus
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="6-digit code"
+                aria-label="Email verification code"
+                value={verificationCode}
+                onChange={(event) =>
+                  setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                disabled={loading}
+                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]"
+              />
+              <button
+                type="button"
+                onClick={() => void verifyEmailCode()}
+                disabled={loading || verificationCode.length !== 6}
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
+              >
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify code
+              </button>
+              <button
+                type="button"
+                onClick={() => void resendEmailCode()}
+                disabled={loading}
+                className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50"
+              >
+                Resend code
+              </button>
+            </>
+          )}
+        </div>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void goNext();
+          }}
+          className="space-y-4"
+        >
+          {step === "email" && (
             <input
+              autoFocus
               type="email"
               inputMode="email"
+              autoComplete="email"
               autoCapitalize="none"
-              autoCorrect="off"
               placeholder="Email address"
               aria-label="Email address"
-              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
             />
-          </div>
-
-          {/* Full Name */}
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
-              <User size={18} />
-            </span>
+          )}
+          {step === "name" && (
             <input
+              autoFocus
               type="text"
-              placeholder="Full Name"
-              aria-label="Full name"
               autoComplete="name"
+              placeholder="Full name"
+              aria-label="Full name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
             />
-          </div>
-
-          {/* Username & Availability Check */}
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400 text-sm font-semibold">@</span>
-            <input
-              type="text"
-              inputMode="text"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="Username"
-              aria-label="Username"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => checkUsername(e.target.value)}
-              disabled={loading}
-              required
-              className="w-full h-11 pl-9 pr-10 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
-            />
-            <div className="absolute right-3">
-              {usernameStatus === "checking" && (
-                <Loader2 className="w-4 h-4 animate-spin text-gray-400" />
-              )}
+          )}
+          {step === "username" && (
+            <>
+              <div className="relative">
+                <input
+                  autoFocus
+                  type="text"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  placeholder="Username"
+                  aria-label="Username"
+                  value={username}
+                  onChange={(e) => void checkUsername(e.target.value)}
+                  disabled={loading}
+                  required
+                  className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 pr-12 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+                />
+                <span className="absolute right-4 top-1/2 -translate-y-1/2">
+                  {usernameStatus === "checking" && (
+                    <Loader2 className="h-5 w-5 animate-spin text-[#737373]" />
+                  )}
+                  {usernameStatus === "available" && (
+                    <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+                  )}
+                  {usernameStatus === "taken" && <XCircle className="h-5 w-5 text-red-600" />}
+                </span>
+              </div>
               {usernameStatus === "available" && (
-                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <p className="text-sm text-emerald-700">Username available</p>
               )}
-              {usernameStatus === "taken" && <XCircle className="w-4 h-4 text-rose-400" />}
-            </div>
-          </div>
-          {usernameStatus === "available" && (
-            <p className="text-[11px] text-emerald-400 pl-1 font-medium">
-              @{username} is available!
-            </p>
+              {usernameStatus === "taken" && (
+                <p className="text-sm text-red-600">Username not available</p>
+              )}
+            </>
           )}
-          {usernameStatus === "taken" && (
-            <p className="text-[11px] text-rose-400 pl-1 font-medium">
-              @{username} is already taken.
-            </p>
-          )}
-
-          {/* Birthday / Age verification */}
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
-              <Calendar size={18} />
-            </span>
+          {step === "birthday" && (
             <input
+              autoFocus
               type="date"
-              placeholder="Birthday"
+              aria-label="Date of birth"
               value={birthday}
               onChange={(e) => setBirthday(e.target.value)}
               disabled={loading}
               required
-              className="w-full h-11 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
+              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] outline-none focus:border-[#0866ff]"
             />
-          </div>
-          <p className="text-[10px] text-gray-400 pl-1">
-            Birthday is required for age compliance (13+) and will not be shown publicly without
-            your permission.
-          </p>
-
-          {/* Password with Strength Indicator */}
-          <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
-              <Lock size={18} />
-            </span>
-            <input
-              type={showPassword ? "text" : "password"}
-              placeholder="Create a strong password"
-              aria-label="Create a strong password"
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              disabled={loading}
-              required
-              className="w-full h-11 pl-11 pr-11 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-pink-500 transition disabled:opacity-50"
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-4 text-gray-400 hover:text-white transition"
-              aria-label={showPassword ? "Hide password" : "Show password"}
-            >
-              {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-            </button>
-          </div>
-
-          {/* Password Strength Meter */}
-          {password.length > 0 && (
-            <div className="space-y-1.5 p-2.5 bg-[#121212] border border-[#222222] rounded-xl">
-              <div className="flex justify-between items-center text-[11px]">
-                <span className="text-gray-400">Password Strength:</span>
-                <span
-                  className={`font-semibold ${
-                    passwordEval.score >= 80
-                      ? "text-emerald-400"
-                      : passwordEval.score >= 50
-                        ? "text-amber-400"
-                        : "text-rose-400"
-                  }`}
-                >
-                  {passwordEval.label} ({passwordEval.score}%)
-                </span>
-              </div>
-              <div className="w-full h-1.5 bg-[#262626] rounded-full overflow-hidden">
-                <div
-                  className={`h-full transition-all duration-300 ${
-                    passwordEval.score >= 80
-                      ? "bg-emerald-500"
-                      : passwordEval.score >= 50
-                        ? "bg-amber-500"
-                        : "bg-rose-500"
-                  }`}
-                  style={{ width: `${passwordEval.score}%` }}
-                />
-              </div>
-              {passwordEval.errors.length > 0 && (
-                <p className="text-[10px] text-rose-400">{passwordEval.errors[0]}</p>
-              )}
-            </div>
           )}
-
-          {/* Terms acceptance */}
-          <div className="flex items-start gap-2.5 pt-1">
-            <input
-              type="checkbox"
-              id="agree-terms"
-              checked={agreeTerms}
-              onChange={(e) => setAgreeTerms(e.target.checked)}
-              className="mt-0.5 w-4 h-4 rounded border-[#333] text-pink-400 focus:ring-[#8B5CF6] accent-[#8B5CF6]"
-            />
-            <label htmlFor="agree-terms" className="text-[11px] text-gray-400 leading-tight">
-              I agree to Opexnal's{" "}
-              <Link to="/help" className="text-pink-400 hover:underline">
-                Terms of Service
-              </Link>
-              ,{" "}
-              <Link to="/help" className="text-pink-400 hover:underline">
-                Privacy Policy
-              </Link>{" "}
-              and confirm I am 13 years of age or older.
+          {step === "password" && (
+            <>
+              <input
+                autoFocus
+                type="password"
+                autoComplete="new-password"
+                placeholder="Password"
+                aria-label="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+                required
+                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+              />
+              {password.length > 0 && (
+                <p className="text-sm text-[#737373]">Password strength: {passwordEval.label}</p>
+              )}
+            </>
+          )}
+          {step === "terms" && (
+            <label className="flex items-start gap-3 text-sm leading-6 text-[#525252]">
+              <input
+                type="checkbox"
+                checked={agreeTerms}
+                onChange={(e) => setAgreeTerms(e.target.checked)}
+                className="mt-1 h-4 w-4 accent-[#0866ff]"
+              />
+              <span>
+                I agree to Opexnal's{" "}
+                <Link to="/help" className="text-[#0866ff]">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link to="/help" className="text-[#0866ff]">
+                  Privacy Policy
+                </Link>
+                .
+              </span>
             </label>
-          </div>
-
+          )}
           <button
             type="submit"
-            disabled={loading || usernameStatus === "checking"}
-            className="w-full h-11 mt-3 bg-gradient-to-r from-fuchsia-600 via-pink-600 to-orange-500 hover:from-fuchsia-500 hover:via-pink-500 hover:to-orange-400 text-white font-semibold text-sm rounded-xl transition-all shadow-lg active:scale-[0.99] flex items-center justify-center gap-2 disabled:opacity-50"
+            disabled={loading || (step === "username" && usernameStatus === "checking")}
+            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
           >
-            {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>Create Account</span>
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {step === "terms" ? "Create account" : "Next"}
+            {!loading && step !== "terms" && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
       )}
-
-      {/* STEP 3: WELCOME FLOW */}
-      {step === "welcome" && (
-        <div className="w-full space-y-5 text-center py-4">
-          <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center mx-auto text-emerald-400">
-            <CheckCircle2 className="w-8 h-8" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-white">Welcome, {fullName}!</h3>
-            <p className="text-xs text-gray-400 mt-1">
-              Your account is pending email verification. Open the verification link sent to your
-              email before signing in.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              navigate({
-                to: "/auth/login",
-                search: { redirect: search.redirect },
-                replace: true,
-              })
-            }
-            className="w-full h-11 bg-gradient-to-r from-fuchsia-600 via-pink-600 to-orange-500 text-white font-semibold text-sm rounded-xl transition shadow-lg"
+      {step !== "welcome" && (
+        <p className="mt-8 text-center text-sm text-[#737373]">
+          Already have an account?{" "}
+          <Link
+            to="/auth/login"
+            search={{ redirect: search.redirect }}
+            className="font-semibold text-[#0866ff]"
           >
-            Continue to Log In
-          </button>
-        </div>
-      )}
-
-      {step === "details" && (
-        <div className="mt-6 text-center">
-          <p className="text-xs text-gray-400 font-medium">
-            Already have an account?{" "}
-            <Link
-              to="/auth/login"
-              search={{ redirect: search.redirect }}
-              className="text-pink-400 font-semibold hover:underline ml-1"
-            >
-              Log In
-            </Link>
-          </p>
-        </div>
+            Log in
+          </Link>
+        </p>
       )}
     </div>
   );
