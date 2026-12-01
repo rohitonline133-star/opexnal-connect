@@ -8,19 +8,19 @@ export const Route = createFileRoute("/auth/recovery-choose-method")({
 
 function ChooseRecoveryMethodPage() {
   return (
-    <section className="w-full space-y-5 text-white">
-      <Link to="/auth/recovery" className="text-xs text-gray-400 hover:text-white">
+    <section className="w-full space-y-5 text-[#262626]">
+      <Link to="/auth/recovery" className="text-xs text-[#737373] hover:text-[#262626]">
         <ArrowLeft className="mr-1 inline h-4 w-4" /> Back to Recovery
       </Link>
       <h1 className="text-center text-2xl font-bold">Choose a recovery method</h1>
       <Link
         to="/auth/forgot-password"
-        className="flex items-start gap-3 rounded-xl border border-white/10 p-4"
+        className="flex items-start gap-3 rounded-xl border border-[#dbdbdb] p-4"
       >
-        <Mail className="h-5 w-5 text-violet-300" />
+        <Mail className="h-5 w-5 text-[#0866ff]" />
         <span>
           <strong className="block text-sm">Email password reset</strong>
-          <span className="text-xs text-gray-400">
+          <span className="text-xs text-[#737373]">
             Request a reset link using your registered email.
           </span>
         </span>
@@ -33,7 +33,7 @@ function ChooseRecoveryMethodPage() {
       </div>
       <Link
         to="/auth/recovery-support"
-        className="block rounded-xl border border-white/10 p-4 text-sm"
+        className="block rounded-xl border border-[#dbdbdb] p-4 text-sm"
       >
         I cannot use my recovery email — request support
       </Link>
