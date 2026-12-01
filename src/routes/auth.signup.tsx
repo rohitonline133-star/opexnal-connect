@@ -50,9 +50,17 @@ function SignupPage() {
       );
       if (!(response.headers.get("content-type") || "").toLowerCase().includes("application/json")) return null;
       const payload = (await response.json().catch(() => null)) as
-        | { available?: boolean; data?: { available?: boolean } }
+        | { available?: boolean; data?: { available?: boolean }; error?: string; message?: string }
         | null;
-      if (!response.ok || !payload) return null;
+      if (!response.ok) {
+        setErrorMessage(
+          payload?.error ||
+            payload?.message ||
+            `Username service returned HTTP ${response.status}. Check OPEXNAL_API_URL and the first-party API deployment.`,
+        );
+        return null;
+      }
+      if (!payload) return null;
       if (typeof payload.available === "boolean") return payload.available;
       if (typeof payload.data?.available === "boolean") return payload.data.available;
       return null;
@@ -73,7 +81,7 @@ function SignupPage() {
     if (sequence !== usernameCheckSequence.current) return;
     if (available === null) {
       setUsernameStatus("idle");
-      setErrorMessage("Opexnal username service did not return a valid JSON availability result. Please retry or check the API deployment.");
+      setErrorMessage((current) => current || "Opexnal username service did not return a valid JSON availability result. Please retry or check the API deployment.");
       return;
     }
     setUsernameStatus(available ? "available" : "taken");
