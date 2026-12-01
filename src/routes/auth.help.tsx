@@ -55,7 +55,9 @@ function AccountHelpPage() {
         >
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
           <span className="min-w-0">
-            <span className="block text-sm font-semibold text-[#262626]">My account may be hacked</span>
+            <span className="block text-sm font-semibold text-[#262626]">
+              My account may be hacked
+            </span>
             <span className="mt-0.5 block text-xs leading-relaxed text-[#737373]">
               Submit a support request for unauthorized access or suspicious changes.
             </span>
@@ -111,7 +113,9 @@ function AccountHelpPage() {
         >
           <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-[#0866ff]" />
           <span className="min-w-0">
-            <span className="block text-sm font-semibold text-[#262626]">Choose a recovery method</span>
+            <span className="block text-sm font-semibold text-[#262626]">
+              Choose a recovery method
+            </span>
             <span className="mt-0.5 block text-xs leading-relaxed text-[#737373]">
               See which verification methods are currently available.
             </span>
@@ -137,7 +141,9 @@ function AccountHelpPage() {
         >
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-700" />
           <span className="min-w-0">
-            <span className="block text-sm font-semibold text-[#262626]">Request account support</span>
+            <span className="block text-sm font-semibold text-[#262626]">
+              Request account support
+            </span>
             <span className="mt-0.5 block text-xs leading-relaxed text-[#737373]">
               Read the secure support steps before filing a recovery case.
             </span>

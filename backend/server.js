@@ -518,8 +518,13 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     );
     const user = result.rows[0];
     const otp = String(randomInt(0, 1_000_000)).padStart(6, "0");
-    const otpHash = createHmac("sha256", otpPepper).update(user.id + ":" + otp).digest("hex");
-    await client.query("UPDATE email_signup_otps SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [user.id]);
+    const otpHash = createHmac("sha256", otpPepper)
+      .update(user.id + ":" + otp)
+      .digest("hex");
+    await client.query(
+      "UPDATE email_signup_otps SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL",
+      [user.id],
+    );
     await client.query(
       "INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')",
       [randomUUID(), user.id, otpHash],
@@ -528,8 +533,14 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
       from: smtpSender,
       to: user.email,
       subject: "Your Opexnal verification code",
-      text: "Your Opexnal verification code is " + otp + ". It expires in 5 minutes and can be used once. If you did not request this code, ignore this message.",
-      html: "<p>Your Opexnal verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:8px\">" + otp + "</p><p>This code expires in 5 minutes and can be used once.</p><p>If you did not request this code, ignore this message.</p>",
+      text:
+        "Your Opexnal verification code is " +
+        otp +
+        ". It expires in 5 minutes and can be used once. If you did not request this code, ignore this message.",
+      html:
+        '<p>Your Opexnal verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:8px">' +
+        otp +
+        "</p><p>This code expires in 5 minutes and can be used once.</p><p>If you did not request this code, ignore this message.</p>",
     });
     await client.query("COMMIT");
     return res.status(201).json({
@@ -550,49 +561,94 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
 });
 
 app.post("/api/v1/auth/resend-signup-otp", dbRequired, async (req, res, next) => {
-  if (!emailTransport || otpPepper.length < 32) return res.status(503).json({ error: "Email verification is not securely configured." });
+  if (!emailTransport || otpPepper.length < 32)
+    return res.status(503).json({ error: "Email verification is not securely configured." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
   const emailKey = createHmac("sha256", otpPepper).update(email).digest("hex");
-  if (!rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000) || !rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000)) {
+  if (
+    !rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000) ||
+    !rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000)
+  ) {
     return res.status(429).json({ error: "Too many code requests. Try again later." });
   }
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const result = await client.query("SELECT id,email FROM users WHERE email=$1 AND email_verified=FALSE FOR UPDATE", [email]);
+    const result = await client.query(
+      "SELECT id,email FROM users WHERE email=$1 AND email_verified=FALSE FOR UPDATE",
+      [email],
+    );
     if (!result.rowCount) {
       await client.query("COMMIT");
-      return res.json({ success: true, message: "If an unverified account exists, a new code will be sent." });
+      return res.json({
+        success: true,
+        message: "If an unverified account exists, a new code will be sent.",
+      });
     }
     const user = result.rows[0];
-    const recent = await client.query("SELECT created_at FROM email_signup_otps WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1", [user.id]);
+    const recent = await client.query(
+      "SELECT created_at FROM email_signup_otps WHERE user_id=$1 ORDER BY created_at DESC LIMIT 1",
+      [user.id],
+    );
     if (recent.rowCount && Date.now() - new Date(recent.rows[0].created_at).getTime() < 60_000) {
       await client.query("ROLLBACK");
       return res.status(429).json({ error: "Please wait before requesting another code." });
     }
     const otp = String(randomInt(0, 1_000_000)).padStart(6, "0");
-    const otpHash = createHmac("sha256", otpPepper).update(user.id + ":" + otp).digest("hex");
-    await client.query("UPDATE email_signup_otps SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [user.id]);
-    await client.query("INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')", [randomUUID(), user.id, otpHash]);
+    const otpHash = createHmac("sha256", otpPepper)
+      .update(user.id + ":" + otp)
+      .digest("hex");
+    await client.query(
+      "UPDATE email_signup_otps SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL",
+      [user.id],
+    );
+    await client.query(
+      "INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')",
+      [randomUUID(), user.id, otpHash],
+    );
     await emailTransport.sendMail({
-      from: smtpSender, to: user.email, subject: "Your new Opexnal verification code",
-      text: "Your new Opexnal verification code is " + otp + ". It expires in 5 minutes and can be used once.",
-      html: "<p>Your new Opexnal verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:8px\">" + otp + "</p><p>This code expires in 5 minutes and can be used once.</p>",
+      from: smtpSender,
+      to: user.email,
+      subject: "Your new Opexnal verification code",
+      text:
+        "Your new Opexnal verification code is " +
+        otp +
+        ". It expires in 5 minutes and can be used once.",
+      html:
+        '<p>Your new Opexnal verification code is:</p><p style="font-size:28px;font-weight:700;letter-spacing:8px">' +
+        otp +
+        "</p><p>This code expires in 5 minutes and can be used once.</p>",
     });
     await client.query("COMMIT");
-    return res.json({ success: true, message: "If an unverified account exists, a new code will be sent." });
+    return res.json({
+      success: true,
+      message: "If an unverified account exists, a new code will be sent.",
+    });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     return next(error);
-  } finally { client.release(); }
+  } finally {
+    client.release();
+  }
 });
 app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) => {
-  if (otpPepper.length < 32) return res.status(503).json({ error: "Email verification is not securely configured." });
+  if (otpPepper.length < 32)
+    return res.status(503).json({ error: "Email verification is not securely configured." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const code = typeof req.body?.code === "string" ? req.body.code : "";
-  if (!validEmail(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter the email address and 6-digit verification code." });
-  if (!rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000) || !rateLimit("signup-otp-email:" + createHmac("sha256", otpPepper).update(email).digest("hex"), 5, 10 * 60_000)) {
+  if (!validEmail(email) || !/^\d{6}$/.test(code))
+    return res
+      .status(400)
+      .json({ error: "Enter the email address and 6-digit verification code." });
+  if (
+    !rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000) ||
+    !rateLimit(
+      "signup-otp-email:" + createHmac("sha256", otpPepper).update(email).digest("hex"),
+      5,
+      10 * 60_000,
+    )
+  ) {
     return res.status(429).json({ error: "Too many verification attempts. Try again later." });
   }
   const client = await pool.connect();
@@ -607,23 +663,35 @@ app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) =>
       return res.status(400).json({ error: "Invalid or expired verification code." });
     }
     const record = result.rows[0];
-    const supplied = createHmac("sha256", otpPepper).update(record.user_id + ":" + code).digest();
+    const supplied = createHmac("sha256", otpPepper)
+      .update(record.user_id + ":" + code)
+      .digest();
     const stored = Buffer.from(record.otp_hash, "hex");
     const valid = stored.length === supplied.length && timingSafeEqual(stored, supplied);
     if (!valid) {
-      await client.query("UPDATE email_signup_otps SET attempts=attempts+1, used_at=CASE WHEN attempts+1>=3 THEN NOW() ELSE used_at END WHERE id=$1", [record.id]);
+      await client.query(
+        "UPDATE email_signup_otps SET attempts=attempts+1, used_at=CASE WHEN attempts+1>=3 THEN NOW() ELSE used_at END WHERE id=$1",
+        [record.id],
+      );
       await client.query("COMMIT");
       return res.status(400).json({ error: "Invalid or expired verification code." });
     }
     await client.query("UPDATE email_signup_otps SET used_at=NOW() WHERE id=$1", [record.id]);
-    await client.query("UPDATE users SET email_verified=TRUE, updated_at=NOW() WHERE id=$1", [record.user_id]);
-    await client.query("UPDATE email_verification_tokens SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [record.user_id]);
+    await client.query("UPDATE users SET email_verified=TRUE, updated_at=NOW() WHERE id=$1", [
+      record.user_id,
+    ]);
+    await client.query(
+      "UPDATE email_verification_tokens SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL",
+      [record.user_id],
+    );
     await client.query("COMMIT");
     return res.json({ success: true, message: "Email verified. You can now log in." });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     return next(error);
-  } finally { client.release(); }
+  } finally {
+    client.release();
+  }
 });
 app.get("/api/v1/auth/verify-email", dbRequired, async (req, res, next) => {
   const rawToken = typeof req.query.token === "string" ? req.query.token : "";

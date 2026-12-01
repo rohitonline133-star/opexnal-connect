@@ -71,7 +71,12 @@ function PublicProfile() {
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
   const [aboutDialogOpen, setAboutDialogOpen] = useState(false);
 
-  const { data: profile, isLoading, isError, refetch } = useQuery<Profile | null>({
+  const {
+    data: profile,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery<Profile | null>({
     queryKey: ["profile-by-username", username],
     queryFn: () => getProfileByUsername(username),
   });

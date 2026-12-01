@@ -266,7 +266,10 @@ function TwoFactorPage() {
 
           <div className="grid grid-cols-2 gap-2 p-3 bg-white border border-[#dbdbdb] rounded-xl font-mono text-xs text-center text-gray-200">
             {backupCodes.map((code, idx) => (
-              <div key={idx} className="p-2 bg-[#f5f5f5] rounded-md border border-[#222] select-all">
+              <div
+                key={idx}
+                className="p-2 bg-[#f5f5f5] rounded-md border border-[#222] select-all"
+              >
                 {code}
               </div>
             ))}

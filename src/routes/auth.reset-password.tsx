@@ -51,7 +51,9 @@ function ResetPasswordPage() {
     setErrorMessage(null);
 
     if (!codeOrToken.trim()) {
-      setErrorMessage("Open the reset link from your email. The secure token is filled in automatically.");
+      setErrorMessage(
+        "Open the reset link from your email. The secure token is filled in automatically.",
+      );
       return;
     }
 

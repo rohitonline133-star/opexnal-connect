@@ -166,7 +166,9 @@ function AccountRecoveryPage() {
             setErrorMessage(null);
           }}
           className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-            tab === "track" ? "bg-[#e5e5e5] text-[#262626] shadow-xs" : "text-[#737373] hover:text-[#262626]"
+            tab === "track"
+              ? "bg-[#e5e5e5] text-[#262626] shadow-xs"
+              : "text-[#737373] hover:text-[#262626]"
           }`}
         >
           Track Case Status
@@ -278,7 +280,9 @@ function AccountRecoveryPage() {
             </div>
 
             <div className="p-3 bg-white border border-[#dbdbdb] rounded-xl text-[11px] text-[#737373] space-y-1">
-              <span className="font-semibold text-[#525252]">Protect your account information:</span>
+              <span className="font-semibold text-[#525252]">
+                Protect your account information:
+              </span>
               <p>
                 This form records your account identifier, selected reason, and optional details for
                 support review. Do not include passwords, one-time codes, payment details, or
