@@ -136,7 +136,7 @@ function SignupPage() {
   };
 
   const verifyEmailCode = async () => {
-    if (!/^\\d{6}$/.test(verificationCode)) { setErrorMessage("Enter the 6-digit code sent to your email."); return; }
+    if (!/^\d{6}$/.test(verificationCode)) { setErrorMessage("Enter the 6-digit code sent to your email."); return; }
     setLoading(true); setErrorMessage(null);
     try {
       const response = await fetch(apiUrl("/api/v1/auth/verify-signup-otp"), {
@@ -202,7 +202,7 @@ function SignupPage() {
             <>
               <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
                 placeholder="6-digit code" aria-label="Email verification code" value={verificationCode}
-                onChange={event => setVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                onChange={event => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
                 disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
               <button type="button" onClick={() => void verifyEmailCode()} disabled={loading || verificationCode.length !== 6}
                 className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60">
