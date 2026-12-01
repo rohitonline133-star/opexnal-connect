@@ -78,7 +78,13 @@ function SignupPage() {
     }
     if (step === "birthday") {
       if (!birthday) { setErrorMessage("Enter your date of birth."); return false; }
-      const [year, month, day] = birthday.split("-").map(Number);
+      const dateParts = birthday.split("-");
+      if (dateParts.length !== 3 || dateParts.some(part => !/^\\d+$/.test(part))) {
+        setErrorMessage("Enter a valid date."); return false;
+      }
+      const year = Number(dateParts[0]);
+      const month = Number(dateParts[1]);
+      const day = Number(dateParts[2]);
       const date = new Date(Date.UTC(year, month - 1, day));
       if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
         setErrorMessage("Enter a valid date."); return false;
@@ -111,7 +117,8 @@ function SignupPage() {
   const goBack = () => {
     setErrorMessage(null);
     const index = steps.indexOf(step);
-    if (index > 0) setStep(steps[index - 1]);
+    const previousStep = steps[index - 1];
+    if (previousStep) setStep(previousStep);
     else navigate({ to: "/auth/login", search: { redirect: search.redirect } });
   };
 
