@@ -81,7 +81,7 @@ function ForgotPasswordPage() {
       <div className="mb-4">
         <Link
           to="/auth/login"
-          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition"
+          className="inline-flex items-center gap-1.5 text-xs text-[#737373] hover:text-[#262626] transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>Back to Login</span>
@@ -89,11 +89,11 @@ function ForgotPasswordPage() {
       </div>
 
       <div className="text-center mb-6">
-        <div className="w-12 h-12 rounded-full bg-[#8B5CF6]/10 border border-[#8B5CF6]/30 flex items-center justify-center mx-auto mb-3 text-[#8B5CF6]">
+        <div className="w-12 h-12 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center mx-auto mb-3 text-[#0866ff]">
           <KeyRound className="w-6 h-6" />
         </div>
-        <h2 className="text-2xl font-bold text-white mb-1">Trouble Logging In?</h2>
-        <p className="text-xs text-gray-400 font-medium">
+        <h2 className="text-2xl font-bold text-[#262626] mb-1">Trouble Logging In?</h2>
+        <p className="text-xs text-[#737373] font-medium">
           Enter your account email. If it matches an account, we will send a time-limited password
           reset link.
         </p>
@@ -102,9 +102,9 @@ function ForgotPasswordPage() {
       {errorMessage && (
         <div
           role="alert"
-          className="w-full mb-4 p-3 bg-red-950/60 border border-red-800/80 rounded-xl text-red-200 text-xs flex items-start gap-2 animate-in fade-in duration-200"
+          className="w-full mb-4 p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-start gap-2 animate-in fade-in duration-200"
         >
-          <AlertCircle className="w-4 h-4 shrink-0 text-red-400 mt-0.5" />
+          <AlertCircle className="w-4 h-4 shrink-0 text-red-600 mt-0.5" />
           <span className="flex-1 leading-relaxed">{errorMessage}</span>
         </div>
       )}
@@ -112,11 +112,11 @@ function ForgotPasswordPage() {
       {codeSent ? (
         <div className="space-y-4">
           <div className="p-3.5 bg-emerald-950/50 border border-emerald-800/60 rounded-xl text-emerald-200 text-xs flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-400 mt-0.5" />
+            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-700 mt-0.5" />
             <div className="space-y-1">
               <p className="font-semibold">Check your email</p>
               <p className="text-emerald-300 text-[11px] leading-relaxed">
-                If an account exists matching <strong className="text-white">{identity}</strong>, a
+                If an account exists matching <strong className="text-[#262626]">{identity}</strong>, a
                 password reset instructions will be sent if the account exists.
               </p>
             </div>
@@ -124,7 +124,7 @@ function ForgotPasswordPage() {
 
           <Link
             to="/auth/reset-password"
-            className="w-full h-11 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:from-[#6D28D9] hover:to-[#7E22CE] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2"
+            className="w-full h-11 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2"
           >
             Open the reset link from your email
           </Link>
@@ -134,12 +134,12 @@ function ForgotPasswordPage() {
               type="button"
               onClick={handleSubmit}
               disabled={cooldown > 0 || loading}
-              className="text-[#8B5CF6] font-semibold hover:underline disabled:text-gray-500 disabled:no-underline"
+              className="text-[#0866ff] font-semibold hover:underline disabled:text-[#737373] disabled:no-underline"
             >
               {cooldown > 0 ? `Resend code (${cooldown}s)` : "Resend code"}
             </button>
 
-            <Link to="/auth/recovery" className="text-gray-400 hover:text-white transition">
+            <Link to="/auth/recovery" className="text-[#737373] hover:text-[#262626] transition">
               Can't access your email/phone?
             </Link>
           </div>
@@ -147,7 +147,7 @@ function ForgotPasswordPage() {
       ) : (
         <form onSubmit={handleSubmit} className="w-full space-y-4">
           <div className="relative flex items-center">
-            <span className="absolute left-4 text-gray-400">
+            <span className="absolute left-4 text-[#737373]">
               <User size={18} />
             </span>
             <input
@@ -158,24 +158,24 @@ function ForgotPasswordPage() {
               disabled={loading}
               autoFocus
               required
-              className="w-full h-12 pl-11 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition disabled:opacity-50"
+              className="w-full h-12 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition disabled:opacity-50"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 bg-gradient-to-r from-[#7C3AED] to-[#9333EA] hover:from-[#6D28D9] hover:to-[#7E22CE] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Login Link & Code"}
           </button>
 
-          <div className="p-3 bg-[#121212] border border-[#222222] rounded-xl flex items-start gap-2.5 text-xs text-gray-400">
+          <div className="p-3 bg-white border border-[#dbdbdb] rounded-xl flex items-start gap-2.5 text-xs text-[#737373]">
             <ShieldAlert className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
             <p className="text-[11px] leading-relaxed">
               If your account was compromised or you lost access to your primary email and phone,
               submit an{" "}
-              <Link to="/auth/recovery" className="text-[#8B5CF6] font-semibold hover:underline">
+              <Link to="/auth/recovery" className="text-[#0866ff] font-semibold hover:underline">
                 Account Recovery Request
               </Link>
               .
