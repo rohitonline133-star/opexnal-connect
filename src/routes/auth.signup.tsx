@@ -48,11 +48,18 @@ function SignupPage() {
         apiUrl(`/api/v1/auth/username-availability?username=${encodeURIComponent(value)}`),
         { cache: "no-store", headers: { Accept: "application/json" } },
       );
-      if (!(response.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
+      if (
+        !(response.headers.get("content-type") || "").toLowerCase().includes("application/json")
+      ) {
         return null;
       }
       const payload = (await response.json().catch(() => null)) as
-        | { available?: boolean; data?: { available?: boolean }; error?: string; message?: string }
+        | {
+            available?: boolean;
+            data?: { available?: boolean };
+            error?: string;
+            message?: string;
+          }
         | null;
       if (!response.ok) {
         setErrorMessage(
