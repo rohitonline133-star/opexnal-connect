@@ -131,12 +131,12 @@ function ResetPasswordPage() {
 
       {isSuccess ? (
         <div className="w-full space-y-4 text-center py-2">
-          <div className="p-4 bg-emerald-950/40 border border-emerald-800/60 rounded-xl text-emerald-200 text-xs space-y-2 text-left">
+          <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs space-y-2 text-left">
             <div className="flex items-center gap-2 text-emerald-700 font-semibold">
               <ShieldCheck className="w-4 h-4" />
               <span>Password updated</span>
             </div>
-            <p className="text-emerald-300 text-[11px] leading-relaxed">
+            <p className="text-emerald-700 text-[11px] leading-relaxed">
               All active sessions were revoked. Sign in again on the devices you still use.
             </p>
           </div>
@@ -144,7 +144,7 @@ function ResetPasswordPage() {
           <button
             type="button"
             onClick={() => navigate({ to: "/auth/login", replace: true })}
-            className="w-full h-11 bg-[#0866ff] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg"
+            className="w-full h-11 bg-[#0866ff] text-white font-semibold text-sm rounded-xl transition shadow-lg"
           >
             Log In with New Password
           </button>
@@ -208,7 +208,7 @@ function ResetPasswordPage() {
                   {passwordEval.label}
                 </span>
               </div>
-              <div className="w-full h-1.5 bg-[#262626] rounded-full overflow-hidden">
+              <div className="w-full h-1.5 bg-[#e5e5e5] rounded-full overflow-hidden">
                 <div
                   className={`h-full transition-all duration-300 ${
                     passwordEval.score >= 80
@@ -242,7 +242,7 @@ function ResetPasswordPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-11 mt-2 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 mt-2 bg-[#0866ff] hover:bg-[#005ce6] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>Reset password</span>
