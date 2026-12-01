@@ -125,7 +125,7 @@ function SignupPage() {
       if (error) { setErrorMessage(error.message); toast.error(error.message); return; }
       if (data?.emailVerificationRequired) {
         setStep("welcome");
-        toast.success("Account created. Check your email to verify it before signing in.");
+        toast.success("Account created. Enter the verification code sent to your email.");
       } else {
         setErrorMessage("The server did not confirm email verification. Please try again later.");
       }
