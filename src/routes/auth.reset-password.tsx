@@ -51,7 +51,7 @@ function ResetPasswordPage() {
     setErrorMessage(null);
 
     if (!codeOrToken.trim()) {
-      setErrorMessage("Please enter your verification code or reset token.");
+      setErrorMessage("Open the reset link from your email. The secure token is filled in automatically.");
       return;
     }
 
@@ -114,8 +114,8 @@ function ResetPasswordPage() {
         </h2>
         <p className="text-xs text-[#737373] font-medium">
           {isSuccess
-            ? "Your account credentials have been updated and all active sessions refreshed."
-            : "Your new password must be 12–128 characters and include lowercase, uppercase, numbers, and symbols."}
+            ? "Your password has been updated. Sign in again with your new password."
+            : "Choose a strong password with at least 12 characters, including lowercase, uppercase, a number and a symbol."}
         </p>
       </div>
 
@@ -134,7 +134,7 @@ function ResetPasswordPage() {
           <div className="p-4 bg-emerald-950/40 border border-emerald-800/60 rounded-xl text-emerald-200 text-xs space-y-2 text-left">
             <div className="flex items-center gap-2 text-emerald-700 font-semibold">
               <ShieldCheck className="w-4 h-4" />
-              <span>Security Hardened</span>
+              <span>Password updated</span>
             </div>
             <p className="text-emerald-300 text-[11px] leading-relaxed">
               All active sessions were revoked. Sign in again on the devices you still use.
@@ -158,7 +158,7 @@ function ResetPasswordPage() {
             </span>
             <input
               type="text"
-              placeholder="Enter 6-digit code or reset token"
+              placeholder="Reset link token"
               value={codeOrToken}
               onChange={(e) => setCodeOrToken(e.target.value)}
               disabled={loading}
@@ -245,7 +245,7 @@ function ResetPasswordPage() {
             className="w-full h-11 mt-2 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-            <span>Reset Password & Secure Account</span>
+            <span>Reset password</span>
           </button>
         </form>
       )}
