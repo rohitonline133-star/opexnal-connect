@@ -29,6 +29,8 @@ function SignupPage() {
   const [birthday, setBirthday] = useState("");
   const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [emailVerified, setEmailVerified] = useState(false);
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken">("idle");
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -133,6 +135,24 @@ function SignupPage() {
     } finally { setLoading(false); }
   };
 
+  const verifyEmailCode = async () => {
+    if (!/^\\d{6}$/.test(verificationCode)) { setErrorMessage("Enter the 6-digit code sent to your email."); return; }
+    setLoading(true); setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/verify-signup-otp"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, code: verificationCode }),
+      });
+      const payload = await response.json().catch(() => ({})) as { success?: boolean; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "Verification failed.");
+      setEmailVerified(true);
+      toast.success("Email verified successfully.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Verification failed.";
+      setErrorMessage(message); toast.error(message);
+    } finally { setLoading(false); }
+  };
   const titles: Record<SignupStep, string> = {
     email: "Enter your email", name: "What's your name?", username: "Create a username",
     birthday: "What's your date of birth?", password: "Create a password",
@@ -145,7 +165,7 @@ function SignupPage() {
     birthday: "This won't be part of your public profile.",
     password: "Choose a strong password for your account.",
     terms: "Review and accept Opexnal's policies to create your account.",
-    welcome: "Open the verification link sent to your email before signing in.",
+    welcome: "Enter the 6-digit code sent to your email. The code expires in 5 minutes.",
   };
 
   return (
@@ -169,12 +189,27 @@ function SignupPage() {
       )}
 
       {step === "welcome" ? (
-        <div className="space-y-6">
-          <div className="flex justify-center"><CheckCircle2 className="h-14 w-14 text-emerald-600" /></div>
-          <button type="button" onClick={() => navigate({ to: "/auth/login", search: { redirect: search.redirect }, replace: true })}
-            className="h-[52px] w-full rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6]">
-            Continue to Log In
-          </button>
+        <div className="space-y-5">
+          {emailVerified ? (
+            <>
+              <div className="flex justify-center"><CheckCircle2 className="h-14 w-14 text-emerald-600" /></div>
+              <button type="button" onClick={() => navigate({ to: "/auth/login", search: { redirect: search.redirect }, replace: true })}
+                className="h-[52px] w-full rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6]">
+                Continue to Log In
+              </button>
+            </>
+          ) : (
+            <>
+              <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6}
+                placeholder="6-digit code" aria-label="Email verification code" value={verificationCode}
+                onChange={event => setVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))}
+                disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
+              <button type="button" onClick={() => void verifyEmailCode()} disabled={loading || verificationCode.length !== 6}
+                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60">
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify code
+              </button>
+            </>
+          )}
         </div>
       ) : (
         <form onSubmit={e => { e.preventDefault(); void goNext(); }} className="space-y-4">
