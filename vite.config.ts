@@ -6,7 +6,7 @@ import path from "node:path";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [tailwindcss(), tanstackStart(), viteReact(), nitro({ preset: "node-server" })],
+  plugins: [tailwindcss(), tanstackStart(), viteReact(), nitro({ preset: "cloudflare_pages" })],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),
