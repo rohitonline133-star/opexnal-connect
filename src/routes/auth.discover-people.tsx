@@ -94,7 +94,7 @@ function DiscoverPeoplePage() {
         </div>
       )}
       <button type="button" onClick={finish} className="mt-7 h-12 w-full rounded-full bg-[#0866ff] text-sm font-semibold text-white">Finish</button>
-      <button type="button" onClick={() => navigate({ to: "/home", replace: true })} className="mt-3 w-full text-center text-sm text-[#737373]">Skip</button>
+      <button type="button" onClick={finish} className="mt-3 w-full text-center text-sm text-[#737373]">Skip</button>
     </section>
   );
 }
