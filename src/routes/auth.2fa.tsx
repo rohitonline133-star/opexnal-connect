@@ -181,7 +181,7 @@ function TwoFactorPage() {
             type="button"
             onClick={startSetup}
             disabled={loading}
-            className="w-full h-11 bg-[#0866ff] hover:bg-[#005ce6] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full h-11 bg-[#0866ff] hover:bg-[#005ce6] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
           >
             {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Set Up Authenticator App"}
           </button>
@@ -210,7 +210,7 @@ function TwoFactorPage() {
               <button
                 type="button"
                 onClick={copySecret}
-                className="p-1.5 hover:bg-[#262626] rounded-md text-[#737373] hover:text-[#262626] transition shrink-0"
+                className="p-1.5 hover:bg-[#e5e5e5] rounded-md text-[#737373] hover:text-[#262626] transition shrink-0"
               >
                 {copiedKey ? (
                   <Check className="w-3.5 h-3.5 text-emerald-700" />
@@ -242,7 +242,7 @@ function TwoFactorPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 bg-[#0866ff] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full h-11 bg-[#0866ff] text-white font-semibold text-sm rounded-xl transition shadow-lg flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Verify Code & Activate"}
             </button>
@@ -253,12 +253,12 @@ function TwoFactorPage() {
       {/* STEP: BACKUP CODES */}
       {step === "backup_codes" && (
         <div className="space-y-4">
-          <div className="p-3.5 bg-amber-950/40 border border-amber-800/60 rounded-xl space-y-1.5 text-xs text-amber-200">
+          <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl space-y-1.5 text-xs text-amber-800">
             <div className="flex items-center gap-2 font-semibold text-amber-400">
               <AlertTriangle className="w-4 h-4" />
               <span>Save Your Backup Codes</span>
             </div>
-            <p className="text-[11px] text-amber-300/90 leading-relaxed">
+            <p className="text-[11px] text-amber-700/90 leading-relaxed">
               If you lose your phone or authenticator access, each backup code can be used once to
               regain entry to your account.
             </p>
@@ -276,7 +276,7 @@ function TwoFactorPage() {
             <button
               type="button"
               onClick={downloadBackupCodes}
-              className="flex-1 h-10 bg-[#262626] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
+              className="flex-1 h-10 bg-[#e5e5e5] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Download (.txt)</span>
@@ -287,7 +287,7 @@ function TwoFactorPage() {
                 navigator.clipboard.writeText(backupCodes.join("\n"));
                 toast.success("All backup codes copied");
               }}
-              className="px-4 h-10 bg-[#262626] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
+              className="px-4 h-10 bg-[#e5e5e5] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition flex items-center justify-center gap-1.5"
             >
               <Copy className="w-3.5 h-3.5" />
               <span>Copy</span>
@@ -297,7 +297,7 @@ function TwoFactorPage() {
           <button
             type="button"
             onClick={() => setStep("completed")}
-            className="w-full h-11 bg-[#0866ff] text-[#262626] font-semibold text-sm rounded-xl transition shadow-lg"
+            className="w-full h-11 bg-[#0866ff] text-white font-semibold text-sm rounded-xl transition shadow-lg"
           >
             I've Saved My Backup Codes
           </button>
@@ -318,7 +318,7 @@ function TwoFactorPage() {
 
           <Link
             to="/settings/security"
-            className="inline-block w-full h-11 leading-[44px] bg-[#1f1f1f] hover:bg-[#262626] text-[#262626] font-semibold text-xs rounded-xl transition"
+            className="inline-block w-full h-11 leading-[44px] bg-[#f5f5f5] hover:bg-[#e5e5e5] text-[#262626] font-semibold text-xs rounded-xl transition"
           >
             Return to Security Settings
           </Link>
