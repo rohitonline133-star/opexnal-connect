@@ -195,7 +195,7 @@ function SessionsPage() {
                     className="p-3.5 bg-white border border-[#dbdbdb] rounded-xl flex items-start justify-between gap-3 text-xs"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="p-2 rounded-lg bg-[#1f1f1f] text-[#525252] shrink-0 mt-0.5">
+                      <div className="p-2 rounded-lg bg-[#f5f5f5] text-[#525252] shrink-0 mt-0.5">
                         {isMobile ? (
                           <Smartphone className="w-4 h-4" />
                         ) : (
@@ -232,7 +232,7 @@ function SessionsPage() {
                         type="button"
                         onClick={() => void handleRevokeSingle(item.id)}
                         disabled={actionLoading === item.id}
-                        className="p-2 text-rose-600 hover:bg-rose-950/40 rounded-lg transition disabled:opacity-50 shrink-0"
+                        className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition disabled:opacity-50 shrink-0"
                         title="Revoke session"
                       >
                         {actionLoading === item.id ? (
@@ -253,7 +253,7 @@ function SessionsPage() {
               type="button"
               onClick={() => void handleRevokeAll()}
               disabled={actionLoading === "all"}
-              className="w-full h-11 bg-rose-950/40 hover:bg-rose-900/50 border border-rose-800/60 text-rose-300 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-2"
+              className="w-full h-11 bg-rose-50 hover:bg-rose-900/50 border border-rose-200 text-rose-700 font-semibold text-xs rounded-xl transition flex items-center justify-center gap-2"
             >
               {actionLoading === "all" ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
