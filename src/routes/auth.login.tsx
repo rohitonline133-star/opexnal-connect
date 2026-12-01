@@ -53,7 +53,13 @@ function LoginPage() {
           const next = [{ username: data.user.username, displayName: data.user.displayName || data.user.username }, ...current.filter((item) => item?.username !== data.user.username)].slice(0, 5);
           localStorage.setItem("opexnal_saved_profiles", JSON.stringify(next));
         } catch { /* Saved shortcuts never block sign-in. */ }
-        navigate({ to: safeRedirect(search.redirect), replace: true });
+        const onboardingKey = "opexnal_onboarding_done:" + data.user.id;
+        const onboardingDone = localStorage.getItem(onboardingKey) === "1";
+        if (!data.user.avatarUrl && !onboardingDone) {
+          navigate({ to: "/auth/add-photo", replace: true });
+        } else {
+          navigate({ to: safeRedirect(search.redirect), replace: true });
+        }
       } else {
         const message = "Sign in could not be completed. Please try again.";
         setErrorMessage(message); toast.error(message);
