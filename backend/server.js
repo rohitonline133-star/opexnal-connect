@@ -41,6 +41,8 @@ const smtpHost = process.env.SMTP_HOST || "";
 const smtpUser = process.env.SMTP_USER || "";
 const smtpPass = process.env.SMTP_PASS || "";
 const smtpFrom = process.env.SMTP_FROM || "";
+const smtpFromAddress = smtpFrom.match(/<([^>]+)>/)?.[1] || smtpFrom;
+const smtpSender = { name: "Opexnal", address: smtpFromAddress };
 const otpPepper = process.env.OTP_PEPPER || "";
 const publicWebUrl = process.env.PUBLIC_WEB_URL || "";
 const emailTransport =
@@ -523,7 +525,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
       [randomUUID(), user.id, otpHash],
     );
     await emailTransport.sendMail({
-      from: smtpFrom,
+      from: smtpSender,
       to: user.email,
       subject: "Your Opexnal verification code",
       text: "Your Opexnal verification code is " + otp + ". It expires in 5 minutes and can be used once. If you did not request this code, ignore this message.",
@@ -574,7 +576,7 @@ app.post("/api/v1/auth/resend-signup-otp", dbRequired, async (req, res, next) =>
     await client.query("UPDATE email_signup_otps SET used_at=NOW() WHERE user_id=$1 AND used_at IS NULL", [user.id]);
     await client.query("INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')", [randomUUID(), user.id, otpHash]);
     await emailTransport.sendMail({
-      from: smtpFrom, to: user.email, subject: "Your new Opexnal verification code",
+      from: smtpSender, to: user.email, subject: "Your new Opexnal verification code",
       text: "Your new Opexnal verification code is " + otp + ". It expires in 5 minutes and can be used once.",
       html: "<p>Your new Opexnal verification code is:</p><p style=\"font-size:28px;font-weight:700;letter-spacing:8px\">" + otp + "</p><p>This code expires in 5 minutes and can be used once.</p>",
     });
@@ -696,7 +698,7 @@ app.post("/api/v1/auth/password-reset/request", dbRequired, async (req, res, nex
     resetUrl.searchParams.set("token", rawToken);
     try {
       await emailTransport.sendMail({
-        from: smtpFrom,
+        from: smtpSender,
         to: user.email,
         subject: "Reset your Opexnal password",
         text: `Use this secure link within 30 minutes to reset your Opexnal password: ${resetUrl.toString()}\nIf you did not request a reset, ignore this message.`,
