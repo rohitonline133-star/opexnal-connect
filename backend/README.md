@@ -7,19 +7,20 @@ First-party Node.js/Express API with PostgreSQL persistence, JWT access tokens, 
 Requirements: Node.js 22+, PostgreSQL 15+.
 
 1. Copy .env.example to .env and set DATABASE_URL and a unique JWT_SECRET of at least 32 characters.
-2. Configure a self-hosted SMTP server using SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, and PUBLIC_WEB_URL. Signup deliberately returns 503 and creates no account when email verification delivery is not configured.
+2. Configure a self-hosted SMTP server using SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, and PUBLIC_WEB_URL. Generate a separate random OTP_PEPPER with at least 32 characters and keep it only in the API server's secret environment. Never place it in VITE_ variables or client bundles. Signup deliberately returns 503 and creates no account if secure OTP or email delivery is not configured.
 3. Install dependencies at repository root with npm install.
 4. Create a PostgreSQL database and run: psql "$DATABASE_URL" -f backend/schema.sql
    psql "$DATABASE_URL" -f backend/migrations/20261022_first_party_security_social.sql
    psql "$DATABASE_URL" -f backend/migrations/20261104_account_recovery.sql
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_archive.sql
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_like_visibility.sql
+   psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
 5. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
 
 ## Endpoints
 
-- POST /api/v1/auth/signup — username/email/password registration (password hashed using Node scrypt); requires SMTP delivery and a 13+ date of birth.
-- GET /api/v1/auth/verify-email?token=… — consumes a 30-minute single-use email verification token.
+- POST /api/v1/auth/signup — username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
+- POST /api/v1/auth/verify-signup-otp — verifies the 6-digit signup email OTP (5-minute expiry, single-use, 3 attempts); OTP is HMAC-hashed in PostgreSQL.
 - POST /api/v1/auth/login — returns a short-lived HS256 JWT only after email verification.
 - GET /api/v1/auth/me, POST /api/v1/auth/logout.
 - POST /api/auth/recovery/request and POST /api/auth/recovery/status — persist a recovery intake and track it with a private bearer ticket ID. Account identifiers are stored as keyed HMAC hashes and ticket IDs as SHA-256 hashes; tracking tickets expire after 90 days. Requests are not automatic account restoration.
