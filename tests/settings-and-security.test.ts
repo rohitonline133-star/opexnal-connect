@@ -293,7 +293,9 @@ describe("Help Center Master Inventory", () => {
       searchHelpTopics("copyright").some((topic) => topic.title === "Submit a copyright complaint"),
     );
     assert.ok(
-      searchHelpTopics("counter-notice").some((topic) => topic.title === "Submit a copyright counter-notice"),
+      searchHelpTopics("counter-notice").some(
+        (topic) => topic.title === "Submit a copyright counter-notice",
+      ),
     );
     assert.ok(searchHelpTopics("password").some((topic) => topic.title === "Change password"));
     assert.deepStrictEqual(searchHelpTopics("no-such-help-topic"), []);
