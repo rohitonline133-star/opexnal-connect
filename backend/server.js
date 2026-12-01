@@ -511,9 +511,10 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     await client.query("BEGIN");
     // Recheck inside the signup transaction so an existing username is never
     // accepted just because its stored casing differs from the submitted value.
-    const existingUsername = await client.query("SELECT 1 FROM users WHERE lower(username)=lower($1) LIMIT 1", [
-      username,
-    ]);
+    const existingUsername = await client.query(
+      "SELECT 1 FROM users WHERE lower(username)=lower($1) LIMIT 1",
+      [username],
+    );
     if (existingUsername.rowCount > 0) {
       await client.query("ROLLBACK");
       return res.status(409).json({
