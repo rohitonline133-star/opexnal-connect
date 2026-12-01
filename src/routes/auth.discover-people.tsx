@@ -32,7 +32,22 @@ function DiscoverPeoplePage() {
       });
       const data = await response.json().catch(() => ({})) as { profiles?: Profile[]; error?: string };
       if (!response.ok) throw new Error(data.error || "Could not load suggestions.");
-      setProfiles(data.profiles || []);
+      const rows = data.profiles || [];
+      const withAvatars = await Promise.all(rows.map(async (profile) => {
+        if (!profile.avatar_url) return profile;
+        try {
+          const signedResponse = await fetch(apiUrl("/api/v1/storage/signed-url"), {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.token },
+            body: JSON.stringify({ path: profile.avatar_url, expiresIn: 300 }),
+          });
+          const signedData = await signedResponse.json().catch(() => ({})) as { signedUrl?: string };
+          return signedResponse.ok && signedData.signedUrl
+            ? { ...profile, avatar_url: apiUrl(signedData.signedUrl) }
+            : { ...profile, avatar_url: null };
+        } catch { return { ...profile, avatar_url: null }; }
+      }));
+      setProfiles(withAvatars);
     } catch (err) { setError(err instanceof Error ? err.message : "Could not load suggestions."); }
     finally { setLoading(false); }
   };
