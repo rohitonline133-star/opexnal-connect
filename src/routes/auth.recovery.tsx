@@ -153,7 +153,7 @@ function AccountRecoveryPage() {
           }}
           className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
             tab === "submit"
-              ? "bg-[#262626] text-[#262626] shadow-xs"
+              ? "bg-[#e5e5e5] text-[#262626] shadow-xs"
               : "text-[#737373] hover:text-[#262626]"
           }`}
         >
@@ -166,7 +166,7 @@ function AccountRecoveryPage() {
             setErrorMessage(null);
           }}
           className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-            tab === "track" ? "bg-[#262626] text-[#262626] shadow-xs" : "text-[#737373] hover:text-[#262626]"
+            tab === "track" ? "bg-[#e5e5e5] text-[#262626] shadow-xs" : "text-[#737373] hover:text-[#262626]"
           }`}
         >
           Track Case Status
@@ -186,12 +186,12 @@ function AccountRecoveryPage() {
       {tab === "submit" ? (
         submittedTicketId ? (
           <div className="space-y-4 text-center py-2">
-            <div className="p-4 bg-emerald-950/50 border border-emerald-800/70 rounded-xl text-emerald-200 text-left space-y-2">
-              <div className="flex items-center gap-2 font-bold text-emerald-300">
+            <div className="p-4 bg-emerald-50 border border-emerald-800/70 rounded-xl text-emerald-800 text-left space-y-2">
+              <div className="flex items-center gap-2 font-bold text-emerald-700">
                 <CheckCircle2 className="w-5 h-5" />
                 <span>Recovery Request Received</span>
               </div>
-              <p className="text-xs text-emerald-200/90 leading-relaxed">
+              <p className="text-xs text-emerald-800/90 leading-relaxed">
                 Your ticket has been generated. Keep your ticket ID safe for tracking:
               </p>
               <div className="p-2.5 bg-[#f5f5f5] rounded-lg font-mono text-center text-sm font-semibold tracking-wider text-emerald-700 border border-emerald-900/60">
@@ -318,7 +318,7 @@ function AccountRecoveryPage() {
             <button
               type="submit"
               disabled={loading}
-              className="px-4 h-10 bg-[#262626] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition shrink-0"
+              className="px-4 h-10 bg-[#e5e5e5] hover:bg-[#333333] text-[#262626] text-xs font-semibold rounded-xl transition shrink-0"
             >
               {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Lookup"}
             </button>
@@ -355,7 +355,7 @@ function AccountRecoveryPage() {
 
               <div className="pt-2 border-t border-[#222] text-[11px] text-[#737373]">
                 {trackedTicket.status === "manual_review" ? (
-                  <p className="flex items-center gap-1.5 text-amber-300/90">
+                  <p className="flex items-center gap-1.5 text-amber-700/90">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       {" "}
@@ -364,14 +364,14 @@ function AccountRecoveryPage() {
                     </span>
                   </p>
                 ) : trackedTicket.status === "received" ? (
-                  <p className="flex items-center gap-1.5 text-amber-300/90">
+                  <p className="flex items-center gap-1.5 text-amber-700/90">
                     <Clock className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       Your request has been received. It has not been reviewed or approved yet.
                     </span>
                   </p>
                 ) : trackedTicket.status === "resolved" ? (
-                  <p className="flex items-center gap-1.5 text-emerald-300/90">
+                  <p className="flex items-center gap-1.5 text-emerald-700/90">
                     <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                     <span>
                       The case status is marked resolved. If you still cannot access your account,
