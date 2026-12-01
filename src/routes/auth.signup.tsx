@@ -36,46 +36,55 @@ function SignupPage() {
   const [usernameStatus, setUsernameStatus] = useState<"idle" | "checking" | "available" | "taken">(
     "idle",
   );
+  const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const usernameCheckSequence = useRef(0);
   const passwordEval: PasswordEvaluation = evaluatePasswordStrength(password, username);
+
+  const fetchUsernameAvailability = async (value: string): Promise<boolean | null> => {
+    try {
+      const response = await fetch(
+        apiUrl(`/api/v1/auth/username-availability?username=${encodeURIComponent(value)}`),
+        { cache: "no-store", headers: { Accept: "application/json" } },
+      );
+      if (!(response.headers.get("content-type") || "").toLowerCase().includes("application/json")) return null;
+      const payload = (await response.json().catch(() => null)) as
+        | { available?: boolean; data?: { available?: boolean } }
+        | null;
+      if (!response.ok || !payload) return null;
+      if (typeof payload.available === "boolean") return payload.available;
+      if (typeof payload.data?.available === "boolean") return payload.data.available;
+      return null;
+    } catch {
+      return null;
+    }
+  };
 
   const checkUsername = async (value: string) => {
     const clean = value.toLowerCase().replace(/[^a-z0-9_.]/g, "");
     setUsername(clean);
     const sequence = ++usernameCheckSequence.current;
     setErrorMessage(null);
-    if (clean.length < 3) {
+    setUsernameSuggestions([]);
+    if (clean.length < 3) { setUsernameStatus("idle"); return; }
+    setUsernameStatus("checking");
+    const available = await fetchUsernameAvailability(clean);
+    if (sequence !== usernameCheckSequence.current) return;
+    if (available === null) {
       setUsernameStatus("idle");
+      setErrorMessage("Opexnal username service did not return a valid JSON availability result. Please retry or check the API deployment.");
       return;
     }
-    setUsernameStatus("checking");
-    try {
-      const response = await fetch(
-        apiUrl(`/api/v1/auth/username-availability?username=${encodeURIComponent(clean)}`),
-        { cache: "no-store" },
-      );
-      const payload = (await response.json().catch(() => ({}))) as {
-        available?: boolean;
-        error?: string;
-      };
-      if (sequence !== usernameCheckSequence.current) return;
-      if (!response.ok) {
-        setUsernameStatus("idle");
-        setErrorMessage(payload.error || "Username availability could not be verified.");
-        return;
-      }
-      if (typeof payload.available !== "boolean") {
-        setUsernameStatus("idle");
-        setErrorMessage("The server returned an invalid username check. Please try again.");
-        return;
-      }
-      setUsernameStatus(payload.available ? "available" : "taken");
-    } catch {
+    setUsernameStatus(available ? "available" : "taken");
+    if (!available) {
+      const candidates = [clean + "_", clean + ".official", clean + "2026", "the_" + clean]
+        .filter((candidate) => candidate.length <= 30 && candidate !== clean);
+      const results = await Promise.all(candidates.map(async (candidate) => ({
+        username: candidate, available: await fetchUsernameAvailability(candidate),
+      })));
       if (sequence === usernameCheckSequence.current) {
-        setUsernameStatus("idle");
-        setErrorMessage("Could not check username availability. Please try again.");
+        setUsernameSuggestions(results.filter((item) => item.available === true).map((item) => item.username));
       }
     }
   };
@@ -428,21 +437,36 @@ function SignupPage() {
                   required
                   className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 pr-12 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
                 />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2">
-                  {usernameStatus === "checking" && (
-                    <Loader2 className="h-5 w-5 animate-spin text-[#737373]" />
-                  )}
-                  {usernameStatus === "available" && (
-                    <CheckCircle2 className="h-5 w-5 text-emerald-700" />
-                  )}
+                <span className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
+                  {usernameStatus === "checking" && <Loader2 className="h-5 w-5 animate-spin text-[#737373]" />}
+                  {usernameStatus === "available" && <CheckCircle2 className="h-5 w-5 text-emerald-700" />}
                   {usernameStatus === "taken" && <XCircle className="h-5 w-5 text-red-600" />}
+                  {username.length > 0 && (
+                    <button type="button" aria-label="Clear username" onClick={() => void checkUsername("")}
+                      className="flex h-7 w-7 items-center justify-center rounded-full text-[#737373] hover:bg-[#f2f2f2]">
+                      <XCircle className="h-4 w-4" />
+                    </button>
+                  )}
                 </span>
               </div>
               {usernameStatus === "available" && (
                 <p className="text-sm text-emerald-700">Username available</p>
               )}
               {usernameStatus === "taken" && (
-                <p className="text-sm text-red-600">Username not available</p>
+                <p className="text-sm text-red-600">The username {username} is not available.</p>
+              )}
+              {usernameSuggestions.length > 0 && (
+                <div className="space-y-2" aria-label="Available username suggestions">
+                  <p className="text-sm font-medium text-[#525252]">Available suggestions</p>
+                  <div className="flex flex-wrap gap-2">
+                    {usernameSuggestions.map((suggestion) => (
+                      <button key={suggestion} type="button" onClick={() => void checkUsername(suggestion)}
+                        className="rounded-full border border-[#dbeafe] bg-blue-50 px-3 py-2 text-sm font-medium text-[#0866ff] hover:bg-blue-100">
+                        @{suggestion}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </>
           )}
