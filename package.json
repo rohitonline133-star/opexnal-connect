@@ -15,7 +15,9 @@
     "test": "node --import tsx --test tests/**/*.test.ts",
     "backend:start": "node backend/server.js",
     "backend:dev": "node --watch backend/server.js",
-    "backend:check": "node --check backend/server.js"
+    "backend:check": "node --check backend/server.js",
+    "preview:cloudflare": "npx wrangler pages dev dist",
+    "deploy:cloudflare": "npx wrangler pages deploy dist --project-name=opexnal-connect"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
