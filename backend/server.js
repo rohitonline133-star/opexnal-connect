@@ -461,7 +461,12 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
     return res.json({ username, available: false });
   }
   try {
-    const result = await pool.query("SELECT 1 FROM users WHERE username=$1 LIMIT 1", [username]);
+    // Usernames are case-insensitive across signup and availability checks.
+    // This also catches accounts created before lowercase normalization was enforced.
+    const result = await pool.query(
+      "SELECT 1 FROM users WHERE lower(username)=lower($1) LIMIT 1",
+      [username],
+    );
     return res.json({ username, available: result.rowCount === 0 });
   } catch (error) {
     return next(error);
@@ -505,6 +510,18 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    // Recheck inside the signup transaction so an existing username is never
+    // accepted just because its stored casing differs from the submitted value.
+    const existingUsername = await client.query(
+      "SELECT 1 FROM users WHERE lower(username)=lower($1) LIMIT 1",
+      [username],
+    );
+    if (existingUsername.rowCount > 0) {
+      await client.query("ROLLBACK");
+      return res.status(409).json({
+        error: "Username not available. This username is already registered.",
+      });
+    }
     const passwordHash = await hashPassword(password);
     const result = await client.query(
       "INSERT INTO users (id, username, email, password_hash, display_name, email_verified) VALUES ($1,$2,$3,$4,$5,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
