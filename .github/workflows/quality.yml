@@ -12,6 +12,7 @@ on:
       - "fix/**"
       - "security/**"
       - "chore/**"
+      - "feat/**"
 
 permissions:
   contents: write
