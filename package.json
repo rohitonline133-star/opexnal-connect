@@ -17,7 +17,7 @@
     "backend:dev": "node --watch backend/server.js",
     "backend:check": "node --check backend/server.js",
     "preview:cloudflare": "npx wrangler pages dev dist",
-    "deploy:cloudflare": "npx wrangler pages deploy dist --project-name=opexnal-connect"
+    "deploy:cloudflare": "npx nitro deploy --prebuilt"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
