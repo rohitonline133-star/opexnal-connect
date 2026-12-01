@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 
-const loginSearchSchema = z.object({ redirect: z.string().optional() });
+const loginSearchSchema = z.object({ redirect: z.string().optional(), identity: z.string().optional() });
 function safeRedirect(value?: string): string {
   if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes(String.fromCharCode(92))) return "/home";
   try {
@@ -23,7 +23,15 @@ export const Route = createFileRoute("/auth/login")({
 function LoginPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
-  const [identity, setIdentity] = useState("");
+  const [identity, setIdentity] = useState(search.identity || "");
+  const [savedProfiles, setSavedProfiles] = useState<Array<{ username: string; displayName: string }>>([]);
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("opexnal_saved_profiles");
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) setSavedProfiles(parsed.filter((item) => item && typeof item.username === "string" && typeof item.displayName === "string").slice(0, 5));
+    } catch { setSavedProfiles([]); }
+  }, []);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -32,7 +40,7 @@ function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    if (!identity.trim()) { setErrorMessage("Enter your email address."); return; }
+    if (!identity.trim()) { setErrorMessage("Enter your username or email."); return; }
     if (!password) { setErrorMessage("Enter your password."); return; }
     setLoading(true);
     try {
@@ -40,6 +48,11 @@ function LoginPage() {
       if (error) { setErrorMessage(error.message); toast.error(error.message); return; }
       if (data?.session) {
         toast.success("Logged in successfully.");
+        try {
+          const current = JSON.parse(localStorage.getItem("opexnal_saved_profiles") || "[]");
+          const next = [{ username: data.user.username, displayName: data.user.displayName || data.user.username }, ...current.filter((item) => item?.username !== data.user.username)].slice(0, 5);
+          localStorage.setItem("opexnal_saved_profiles", JSON.stringify(next));
+        } catch { /* Saved shortcuts never block sign-in. */ }
         navigate({ to: safeRedirect(search.redirect), replace: true });
       } else {
         const message = "Sign in could not be completed. Please try again.";
@@ -72,8 +85,8 @@ function LoginPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-3">
-        <input id="login-identity-input" type="email" placeholder="Email address"
-          aria-label="Email address" autoComplete="email" autoCapitalize="none"
+        <input id="login-identity-input" type="text" placeholder="Username or email address"
+          aria-label="Username or email address" autoComplete="username" autoCapitalize="none"
           value={identity} onChange={e => setIdentity(e.target.value)} disabled={loading} required
           className="h-[58px] w-full rounded-[18px] border border-[#dbdbdb] bg-white px-5 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff] disabled:opacity-60" />
         <div className="relative">
@@ -98,11 +111,16 @@ function LoginPage() {
         <Link to="/auth/forgot-password" className="text-[15px] font-medium text-[#262626] hover:underline">Forgot password?</Link>
       </div>
 
-      <div className="mt-28">
+      <div className="mt-28 space-y-3">
         <Link to="/auth/signup" search={{ redirect: safeRedirect(search.redirect) }}
           className="flex h-[52px] w-full items-center justify-center rounded-full border border-[#0866ff] text-[16px] font-semibold text-[#0866ff] hover:bg-blue-50">
           Create new account
         </Link>
+        {savedProfiles.length > 0 && (
+          <Link to="/auth/accounts" className="block text-center text-sm font-medium text-[#0866ff]">
+            Switch accounts
+          </Link>
+        )}
       </div>
     </div>
   );
