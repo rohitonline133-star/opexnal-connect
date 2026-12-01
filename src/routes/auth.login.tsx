@@ -50,7 +50,7 @@ function LoginPage() {
         toast.success("Logged in successfully.");
         try {
           const current = JSON.parse(localStorage.getItem("opexnal_saved_profiles") || "[]");
-          const next = [{ username: data.user.username, displayName: data.user.displayName || data.user.username }, ...current.filter((item) => item?.username !== data.user.username)].slice(0, 5);
+          const next = [{ username: data.user.username, displayName: data.user.displayName || data.user.username }, ...current.filter((item: { username?: string }) => item?.username !== data.user.username)].slice(0, 5);
           localStorage.setItem("opexnal_saved_profiles", JSON.stringify(next));
         } catch { /* Saved shortcuts never block sign-in. */ }
         const onboardingKey = "opexnal_onboarding_done:" + data.user.id;
