@@ -500,15 +500,21 @@ function SignupPage() {
                 <p className="text-sm text-emerald-700">Username available</p>
               )}
               {usernameStatus === "taken" && (
-                <p className="text-sm text-red-600">The username {username} is not available.</p>
+                <p className="text-sm text-red-600">
+                  The username {username} is not available.
+                </p>
               )}
               {usernameSuggestions.length > 0 && (
                 <div className="space-y-2" aria-label="Available username suggestions">
                   <p className="text-sm font-medium text-[#525252]">Available suggestions</p>
                   <div className="flex flex-wrap gap-2">
                     {usernameSuggestions.map((suggestion) => (
-                      <button key={suggestion} type="button" onClick={() => void checkUsername(suggestion)}
-                        className="rounded-full border border-[#dbeafe] bg-blue-50 px-3 py-2 text-sm font-medium text-[#0866ff] hover:bg-blue-100">
+                      <button
+                        key={suggestion}
+                        type="button"
+                        onClick={() => void checkUsername(suggestion)}
+                        className="rounded-full border border-[#dbeafe] bg-blue-50 px-3 py-2 text-sm font-medium text-[#0866ff] hover:bg-blue-100"
+                      >
                         @{suggestion}
                       </button>
                     ))}
