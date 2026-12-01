@@ -45,6 +45,7 @@ function SignupPage() {
     const clean = value.toLowerCase().replace(/[^a-z0-9_.]/g, "");
     setUsername(clean);
     const sequence = ++usernameCheckSequence.current;
+    setErrorMessage(null);
     if (clean.length < 3) {
       setUsernameStatus("idle");
       return;
@@ -63,6 +64,11 @@ function SignupPage() {
       if (!response.ok) {
         setUsernameStatus("idle");
         setErrorMessage(payload.error || "Username availability could not be verified.");
+        return;
+      }
+      if (typeof payload.available !== "boolean") {
+        setUsernameStatus("idle");
+        setErrorMessage("The server returned an invalid username check. Please try again.");
         return;
       }
       setUsernameStatus(payload.available ? "available" : "taken");
