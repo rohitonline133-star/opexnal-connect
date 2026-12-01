@@ -32,7 +32,7 @@ function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
-    if (!identity.trim()) { setErrorMessage("Enter your username or email."); return; }
+    if (!identity.trim()) { setErrorMessage("Enter your email address."); return; }
     if (!password) { setErrorMessage("Enter your password."); return; }
     setLoading(true);
     try {
@@ -72,10 +72,10 @@ function LoginPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-3">
-        <input id="login-identity-input" type="text" placeholder="Username or email address"
-          aria-label="Username or email address" autoComplete="username" autoCapitalize="none"
+        <input id="login-identity-input" type="email" placeholder="Email address"
+          aria-label="Email address" autoComplete="email" autoCapitalize="none"
           value={identity} onChange={e => setIdentity(e.target.value)} disabled={loading} required
-          className="h-[58px] w-full rounded-[18px] border border-[#dbdbdb] bg-white px-5 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#a8a8a8] disabled:opacity-60" />
+          className="h-[58px] w-full rounded-[18px] border border-[#dbdbdb] bg-white px-5 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff] disabled:opacity-60" />
         <div className="relative">
           <input id="login-password-input" type={showPassword ? "text" : "password"} placeholder="Password"
             aria-label="Password" autoComplete="current-password" value={password}
