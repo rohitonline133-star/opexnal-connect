@@ -149,14 +149,6 @@ function LoginPage() {
         </select>
       </div>
 
-      <div className="mb-16 flex justify-center">
-        <img
-          src="/branding/opexnal-logo.webp"
-          alt="Opexnal"
-          className="h-24 max-w-[220px] object-contain"
-        />
-      </div>
-
       {errorMessage && (
         <div
           role="alert"
