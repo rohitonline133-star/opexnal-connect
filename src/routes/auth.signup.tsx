@@ -48,20 +48,11 @@ function SignupPage() {
         apiUrl(`/api/v1/auth/username-availability?username=${encodeURIComponent(value)}`),
         { cache: "no-store", headers: { Accept: "application/json" } },
       );
-      if (
-        !(response.headers.get("content-type") || "")
-          .toLowerCase()
-          .includes("application/json")
-      ) {
+      if (!(response.headers.get("content-type") || "").toLowerCase().includes("application/json")) {
         return null;
       }
       const payload = (await response.json().catch(() => null)) as
-        | {
-            available?: boolean;
-            data?: { available?: boolean };
-            error?: string;
-            message?: string;
-          }
+        | { available?: boolean; data?: { available?: boolean }; error?: string; message?: string }
         | null;
       if (!response.ok) {
         setErrorMessage(
@@ -104,12 +95,9 @@ function SignupPage() {
     }
     setUsernameStatus(available ? "available" : "taken");
     if (!available) {
-      const candidates = [
-        clean + "_",
-        clean + ".official",
-        clean + "2026",
-        "the_" + clean,
-      ].filter((candidate) => candidate.length <= 30 && candidate !== clean);
+      const candidates = [clean + "_", clean + ".official", clean + "2026", "the_" + clean].filter(
+        (candidate) => candidate.length <= 30 && candidate !== clean,
+      );
       const results = await Promise.all(
         candidates.map(async (candidate) => ({
           username: candidate,
@@ -118,9 +106,7 @@ function SignupPage() {
       );
       if (sequence === usernameCheckSequence.current) {
         setUsernameSuggestions(
-          results
-            .filter((item) => item.available === true)
-            .map((item) => item.username),
+          results.filter((item) => item.available === true).map((item) => item.username),
         );
       }
     }
@@ -481,9 +467,7 @@ function SignupPage() {
                   {usernameStatus === "available" && (
                     <CheckCircle2 className="h-5 w-5 text-emerald-700" />
                   )}
-                  {usernameStatus === "taken" && (
-                    <XCircle className="h-5 w-5 text-red-600" />
-                  )}
+                  {usernameStatus === "taken" && <XCircle className="h-5 w-5 text-red-600" />}
                   {username.length > 0 && (
                     <button
                       type="button"
@@ -500,9 +484,7 @@ function SignupPage() {
                 <p className="text-sm text-emerald-700">Username available</p>
               )}
               {usernameStatus === "taken" && (
-                <p className="text-sm text-red-600">
-                  The username {username} is not available.
-                </p>
+                <p className="text-sm text-red-600">The username {username} is not available.</p>
               )}
               {usernameSuggestions.length > 0 && (
                 <div className="space-y-2" aria-label="Available username suggestions">
