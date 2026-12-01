@@ -571,7 +571,8 @@ app.get("/api/v1/auth/verify-email", dbRequired, async (req, res, next) => {
       token.id,
     ]);
     await client.query("COMMIT");
-    return res.json({ success: true, message: "Email verified. You can now sign in to Opexnal." });
+    const verifiedUrl = new URL("/auth/verify?verified=1", publicWebUrl);
+    return res.redirect(303, verifiedUrl.toString());
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     next(error);
