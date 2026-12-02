@@ -727,7 +727,7 @@ app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) =>
       [record.user_id],
     );
     await client.query("COMMIT");
-    return res.json({ success: true, message: "Email verified. You can now log in." });
+    return res.json({ success: true, message: "Email verified. Mobile verification is still required before sign-in." });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     return next(error);
@@ -809,6 +809,15 @@ app.post("/api/v1/auth/verify-signup-phone-otp", dbRequired, async (req, res, ne
     const found = await pool.query("SELECT u.id,u.phone_e164,v.id AS verification_id FROM users u JOIN LATERAL (SELECT id,phone_e164,expires_at,verified_at FROM phone_signup_verifications WHERE user_id=u.id ORDER BY created_at DESC LIMIT 1) v ON TRUE WHERE u.email=$1 AND u.email_verified=TRUE AND u.phone_verified=FALSE AND v.expires_at>NOW() AND v.verified_at IS NULL LIMIT 1", [email]);
     if (!found.rowCount) return res.status(400).json({ error: "No active mobile verification. Request a new code." });
     const record = found.rows[0];
+    const phoneKey = createHmac("sha256", otpPepper).update(record.phone_e164).digest("hex");
+    if (!rateLimit("signup-phone-verify:" + phoneKey, 5, 10 * 60_000))
+      return res.status(429).json({ error: "Too many verification attempts for this number. Request a new code later." });
+    const attempt = await pool.query(
+      "UPDATE phone_signup_verifications SET attempts=attempts+1 WHERE id=$1 AND attempts<5 AND verified_at IS NULL AND expires_at>NOW() RETURNING attempts",
+      [record.verification_id],
+    );
+    if (!attempt.rowCount)
+      return res.status(429).json({ error: "Verification attempt limit reached. Request a new code." });
     const url = new URL("https://control.msg91.com/api/v5/otp/verify");
     url.searchParams.set("otp", code);
     url.searchParams.set("mobile", record.phone_e164.replace("+", ""));
