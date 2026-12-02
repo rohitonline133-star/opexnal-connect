@@ -24,6 +24,7 @@
 - Signup accepts a phone number in E.164 format and stores it in `users.phone_e164`.
 - Email OTP remains on the existing backend and is verified first.
 - After email verification, the signup page requests a mobile OTP through `/api/v1/auth/send-signup-phone-otp`.
+- `/api/v1/auth/resend-signup-phone-otp` requests a rate-limited SMS resend through MSG91.
 - `/api/v1/auth/verify-signup-phone-otp` verifies through MSG91's server-side Verify OTP endpoint and marks `users.phone_verified=true`.
 - Login rejects a signup account whose phone number is present but not verified.
 - MSG91 generates and verifies the OTP; Opexnal does not store the SMS code.
