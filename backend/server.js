@@ -54,6 +54,27 @@ const emailTransport =
         auth: { user: smtpUser, pass: smtpPass },
       })
     : null;
+const resendApiKey = process.env.RESEND_API_KEY || "";
+const resendFrom = process.env.RESEND_FROM || "";
+const emailConfigured = Boolean(emailTransport || (resendApiKey && resendFrom));
+async function sendEmail({ to, subject, text, html }) {
+  if (resendApiKey && resendFrom) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${resendApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ from: resendFrom, to: [to], subject, text, html }),
+    });
+    if (!response.ok) {
+      throw new Error(`Transactional email provider returned HTTP ${response.status}.`);
+    }
+    return response.json();
+  }
+  if (emailTransport) return emailTransport.sendMail({ from: smtpSender, to, subject, text, html });
+  throw new Error("Email delivery is not configured.");
+}
 const mediaRoot = process.env.MEDIA_STORAGE_DIR || path.join(process.cwd(), "media");
 const allowedMediaTypes = new Set([
   "image/jpeg",
@@ -473,7 +494,7 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
 });
 
 app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
-  if (!emailTransport || otpPepper.length < 32) {
+  if (!emailConfigured || otpPepper.length < 32) {
     return res.status(503).json({
       error: "Email verification is not securely configured. No account was created.",
     });
@@ -545,8 +566,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
       "INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')",
       [randomUUID(), user.id, otpHash],
     );
-    await emailTransport.sendMail({
-      from: smtpSender,
+    await sendEmail({
       to: user.email,
       subject: "Your Opexnal verification code",
       text:
@@ -577,7 +597,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
 });
 
 app.post("/api/v1/auth/resend-signup-otp", dbRequired, async (req, res, next) => {
-  if (!emailTransport || otpPepper.length < 32)
+  if (!emailConfigured || otpPepper.length < 32)
     return res.status(503).json({ error: "Email verification is not securely configured." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
@@ -623,8 +643,7 @@ app.post("/api/v1/auth/resend-signup-otp", dbRequired, async (req, res, next) =>
       "INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')",
       [randomUUID(), user.id, otpHash],
     );
-    await emailTransport.sendMail({
-      from: smtpSender,
+    await sendEmail({
       to: user.email,
       subject: "Your new Opexnal verification code",
       text:
@@ -744,7 +763,7 @@ app.get("/api/v1/auth/verify-email", dbRequired, async (req, res, next) => {
   }
 });
 app.post("/api/v1/auth/password-reset/request", dbRequired, async (req, res, next) => {
-  if (!emailTransport || !publicWebUrl) {
+  if (!emailConfigured || !publicWebUrl) {
     return res.status(503).json({ error: "Password reset email delivery is not configured." });
   }
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
@@ -781,8 +800,7 @@ app.post("/api/v1/auth/password-reset/request", dbRequired, async (req, res, nex
     const resetUrl = new URL("/auth/reset-password", publicWebUrl);
     resetUrl.searchParams.set("token", rawToken);
     try {
-      await emailTransport.sendMail({
-        from: smtpSender,
+      await sendEmail({
         to: user.email,
         subject: "Reset your Opexnal password",
         text: `Use this secure link within 30 minutes to reset your Opexnal password: ${resetUrl.toString()}\nIf you did not request a reset, ignore this message.`,
