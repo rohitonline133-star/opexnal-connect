@@ -430,7 +430,7 @@ function SignupPage() {
                 Continue to Log In
               </button>
             </>
-          ) : (
+         ) : !emailVerified ? (
             <>
               <input
                 autoFocus
@@ -471,11 +471,10 @@ function SignupPage() {
           ) : (
             <>
               <p className="text-sm text-[#525252]">Enter the code sent to your mobile number.</p>
-              <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit mobile code" aria-label="Mobile verification code" value={phoneVerificationCode} onChange={(event) => setPhoneVerificationCode(event.target.value.replace(/\\D/g, "").slice(0, 6))} disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
+              <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit mobile code" aria-label="Mobile verification code" value={phoneVerificationCode} onChange={(event) => setPhoneVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
               <button type="button" onClick={() => void verifyPhoneCode()} disabled={loading || phoneVerificationCode.length !== 6} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white disabled:opacity-60">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify mobile
               </button>
-            </>
             </>
           )}
         </div>
