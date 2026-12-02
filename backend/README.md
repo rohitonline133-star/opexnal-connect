@@ -7,7 +7,7 @@ First-party Node.js/Express API with PostgreSQL persistence, JWT access tokens, 
 Requirements: Node.js 22+, PostgreSQL 15+.
 
 1. Copy .env.example to .env and set DATABASE_URL and a unique JWT_SECRET of at least 32 characters.
-2. Configure a self-hosted SMTP server using SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM, and PUBLIC_WEB_URL. Generate a separate random OTP_PEPPER with at least 32 characters and keep it only in the API server's secret environment. Never place it in VITE_ variables or client bundles. Signup deliberately returns 503 and creates no account if secure OTP or email delivery is not configured.
+2. Configure transactional email using either SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM or the HTTPS provider RESEND_API_KEY and RESEND_FROM. The Resend sender domain must be verified. Set PUBLIC_WEB_URL for password-reset links. Generate a separate random OTP_PEPPER with at least 32 characters and keep it only in the API server's secret environment. Never place it in VITE_ variables or client bundles. Signup deliberately returns 503 and creates no account if secure OTP or email delivery is not configured.
 3. Install dependencies at repository root with npm install.
 4. Create a PostgreSQL database and run: psql "$DATABASE_URL" -f backend/schema.sql
    psql "$DATABASE_URL" -f backend/migrations/20261022_first_party_security_social.sql
@@ -47,7 +47,7 @@ The frontend and API are separate processes. Deploy the API on a Node.js host th
 
 The TanStack web server proxies `/api/*` to the API using the server-only `OPEXNAL_API_URL` environment variable. For a Vercel web deployment, set `OPEXNAL_API_URL` to the public HTTPS origin of the separately deployed Node API, and set `PUBLIC_WEB_URL` to the exact HTTPS origin of the web app. Leave `VITE_OPEXNAL_API_URL` blank to use the same-origin proxy. Do not point a browser at a Docker-only hostname such as `api:4000`.
 
-The self-hosted Compose setup uses `OPEXNAL_API_URL=http://api:4000` internally and a same-origin web proxy. The default `VITE_OPEXNAL_API_URL` is blank. For a public deployment, use HTTPS and configure trusted reverse-proxy/TLS settings before exposing the API. Vercel does not run the long-lived Express/WebSocket process or PostgreSQL; those need a separate host and managed/persistent database/media storage.
+The self-hosted Compose setup uses `OPEXNAL_API_URL=http://api:4000` internally and a same-origin web proxy. For free Render hosting, use the Resend HTTPS API variables `RESEND_API_KEY` and `RESEND_FROM`; Render free services block outbound SMTP ports. The default `VITE_OPEXNAL_API_URL` is blank. For a public deployment, use HTTPS and configure trusted reverse-proxy/TLS settings before exposing the API. Vercel does not run the long-lived Express/WebSocket process or PostgreSQL; those need a separate host and managed/persistent database/media storage.
 
 ## First administrator
 
