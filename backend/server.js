@@ -767,6 +767,37 @@ app.post("/api/v1/auth/send-signup-phone-otp", dbRequired, async (req, res, next
   } catch (error) { return next(error); }
 });
 
+app.post("/api/v1/auth/resend-signup-phone-otp", dbRequired, async (req, res, next) => {
+  if (!msg91Configured) return res.status(503).json({ error: "Mobile OTP provider is not configured on the server." });
+  const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid signup email." });
+  if (!rateLimit("signup-phone-resend-ip:" + String(req.ip || "unknown"), 5, 60 * 60_000))
+    return res.status(429).json({ error: "Too many resend requests. Try again later." });
+  try {
+    const found = await pool.query(
+      "SELECT u.id,u.phone_e164,v.id AS verification_id,v.created_at FROM users u JOIN LATERAL (SELECT id,phone_e164,created_at,expires_at,verified_at FROM phone_signup_verifications WHERE user_id=u.id ORDER BY created_at DESC LIMIT 1) v ON TRUE WHERE u.email=$1 AND u.email_verified=TRUE AND u.phone_verified=FALSE AND v.expires_at>NOW() AND v.verified_at IS NULL LIMIT 1",
+      [email],
+    );
+    if (!found.rowCount) return res.status(400).json({ error: "No active mobile verification. Request a new code." });
+    const record = found.rows[0];
+    if (Date.now() - new Date(record.created_at).getTime() < 60_000)
+      return res.status(429).json({ error: "Please wait 60 seconds before requesting another code." });
+    const phoneKey = createHmac("sha256", otpPepper).update(record.phone_e164).digest("hex");
+    if (!rateLimit("signup-phone-resend:" + phoneKey, 2, 60 * 60_000))
+      return res.status(429).json({ error: "Resend limit reached for this number. Try again later." });
+    const url = new URL("https://control.msg91.com/api/v5/otp/retry");
+    url.searchParams.set("authkey", msg91AuthKey);
+    url.searchParams.set("retrytype", "text");
+    url.searchParams.set("mobile", record.phone_e164.replace("+", ""));
+    const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(12000) });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || payload?.type !== "success")
+      return res.status(502).json({ error: "SMS provider could not resend the code. Please try again later." });
+    await pool.query("UPDATE phone_signup_verifications SET created_at=NOW() WHERE id=$1", [record.verification_id]);
+    return res.json({ success: true, message: "Mobile verification code resent." });
+  } catch (error) { return next(error); }
+});
+
 app.post("/api/v1/auth/verify-signup-phone-otp", dbRequired, async (req, res, next) => {
   if (!msg91Configured) return res.status(503).json({ error: "Mobile OTP provider is not configured on the server." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
