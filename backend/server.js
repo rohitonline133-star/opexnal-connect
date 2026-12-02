@@ -781,7 +781,7 @@ app.post("/api/v1/auth/resend-signup-phone-otp", dbRequired, async (req, res, ne
     return res.status(429).json({ error: "Too many resend requests. Try again later." });
   try {
     const found = await pool.query(
-      "SELECT u.id,u.phone_e164,v.id AS verification_id,v.created_at FROM users u JOIN LATERAL (SELECT id,phone_e164,created_at,expires_at,verified_at FROM phone_signup_verifications WHERE user_id=u.id ORDER BY created_at DESC LIMIT 1) v ON TRUE WHERE u.email=$1 AND u.email_verified=TRUE AND u.phone_verified=FALSE AND v.expires_at>NOW() AND v.verified_at IS NULL LIMIT 1",
+      "SELECT u.id,u.phone_e164,v.created_at FROM users u JOIN LATERAL (SELECT id,phone_e164,created_at,verified_at FROM phone_signup_verifications WHERE user_id=u.id ORDER BY created_at DESC LIMIT 1) v ON TRUE WHERE u.email=$1 AND u.email_verified=TRUE AND u.phone_verified=FALSE AND v.verified_at IS NULL LIMIT 1",
       [email],
     );
     if (!found.rowCount) return res.status(400).json({ error: "No active mobile verification. Request a new code." });
@@ -791,17 +791,26 @@ app.post("/api/v1/auth/resend-signup-phone-otp", dbRequired, async (req, res, ne
     const phoneKey = createHmac("sha256", otpPepper).update(record.phone_e164).digest("hex");
     if (!rateLimit("signup-phone-resend:" + phoneKey, 2, 60 * 60_000))
       return res.status(429).json({ error: "Resend limit reached for this number. Try again later." });
-    const url = new URL("https://control.msg91.com/api/v5/otp/retry");
-    url.searchParams.set("authkey", msg91AuthKey);
-    url.searchParams.set("retrytype", "text");
+    // Issue a fresh OTP so a code that has already expired can be resent safely.
+    const url = new URL("https://control.msg91.com/api/v5/otp");
+    url.searchParams.set("template_id", msg91TemplateId);
     url.searchParams.set("mobile", record.phone_e164.replace("+", ""));
-    const response = await fetch(url, { method: "GET", signal: AbortSignal.timeout(12000) });
+    url.searchParams.set("otp_length", "6");
+    url.searchParams.set("otp_expiry", "5");
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { authkey: msg91AuthKey, "content-type": "application/json" },
+      body: JSON.stringify({}),
+      signal: AbortSignal.timeout(12000),
+    });
     const payload = await response.json().catch(() => ({}));
-    if (!response.ok || payload?.type !== "success")
+    if (!response.ok || payload?.type !== "success" || typeof payload?.request_id !== "string") {
+      console.error("MSG91 resend OTP failed", { status: response.status, type: payload?.type });
       return res.status(502).json({ error: "SMS provider could not resend the code. Please try again later." });
+    }
     await pool.query(
-      "UPDATE phone_signup_verifications SET created_at=NOW(), expires_at=NOW()+INTERVAL '5 minutes', attempts=0 WHERE id=$1 AND verified_at IS NULL",
-      [record.verification_id],
+      "INSERT INTO phone_signup_verifications (id,user_id,provider,provider_request_id,phone_e164,expires_at) VALUES ($1,$2,'msg91',$3,$4,NOW()+INTERVAL '5 minutes')",
+      [randomUUID(), record.id, payload.request_id, record.phone_e164],
     );
     return res.json({ success: true, message: "Mobile verification code resent." });
   } catch (error) { return next(error); }
