@@ -34,7 +34,7 @@ The last migration deliberately stops if usernames differ only by case. Resolve 
 
 - Render free web services sleep after 15 minutes without inbound traffic; waking can take about a minute.
 - Render free services have an ephemeral filesystem. This blueprint places media under `/tmp`, so uploaded files are temporary and can disappear on restart, sleep, or redeploy. Do not use this configuration for real user media.
-- Render free services block outbound SMTP ports 25, 465, and 587. The current API uses SMTP/Nodemailer for signup OTP and password-reset email. Therefore health/database testing can work, but email signup and password-reset delivery will remain unavailable until the backend is updated to use an HTTPS email API provider.
+- The API now supports transactional email through Resend's HTTPS API, so it does not need SMTP ports on Render. Add `RESEND_API_KEY` and `RESEND_FROM` in Render. Verify a sending domain with the email provider before sending OTPs to real users. The provider's free quota is limited; check its current pricing and usage dashboard.
 - Free hosting is for development/testing, not a dependable production social network. No uptime, backup, media durability, or high-traffic guarantee is provided here.
 - Rate limiting is currently process-local; do not treat this as production abuse protection.
 
@@ -45,5 +45,7 @@ The last migration deliberately stops if usernames differ only by case. Resolve 
 - `OTP_PEPPER`: separate unique random secret, 32+ characters.
 - `CORS_ORIGINS`: exact trusted browser origins, comma-separated. Do not use a wildcard with credentials.
 - `PUBLIC_WEB_URL`: exact public app URL used to build password-reset links.
+- `RESEND_API_KEY`: server-only transactional email API key.
+- `RESEND_FROM`: verified sender, for example `Opexnal <noreply@your-verified-domain>`.
 
 Never expose any of these values in `VITE_*` variables or frontend code.
