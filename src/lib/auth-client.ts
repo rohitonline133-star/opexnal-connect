@@ -268,6 +268,7 @@ class AuthClient {
 
   async signUp(params: {
     email: string;
+    phone: string;
     password: string;
     dateOfBirth?: string;
     options?: { data?: { username?: string; full_name?: string } };
@@ -287,6 +288,7 @@ class AuthClient {
         body: JSON.stringify({
           username,
           email: params.email.trim(),
+          phone: params.phone.trim(),
           password: params.password,
           displayName: params.options?.data?.full_name?.trim() || username,
           dateOfBirth: params.dateOfBirth,
