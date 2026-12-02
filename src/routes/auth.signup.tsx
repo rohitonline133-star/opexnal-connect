@@ -309,6 +309,24 @@ function SignupPage() {
     } finally { setLoading(false); }
   };
 
+  const resendPhoneCode = async () => {
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/resend-signup-phone-otp"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "Could not resend mobile code.");
+      setPhoneVerificationCode("");
+      toast.success("Mobile verification code resent.");
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : "Could not resend mobile code.");
+    } finally { setLoading(false); }
+  };
+
   const verifyPhoneCode = async () => {
     if (!/^\d{6}$/.test(phoneVerificationCode)) {
       setErrorMessage("Enter the 6-digit code sent to your mobile.");
@@ -474,6 +492,9 @@ function SignupPage() {
               <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="6-digit mobile code" aria-label="Mobile verification code" value={phoneVerificationCode} onChange={(event) => setPhoneVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
               <button type="button" onClick={() => void verifyPhoneCode()} disabled={loading || phoneVerificationCode.length !== 6} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white disabled:opacity-60">
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify mobile
+              </button>
+              <button type="button" onClick={() => void resendPhoneCode()} disabled={loading} className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50">
+                Resend mobile code
               </button>
             </>
           )}
