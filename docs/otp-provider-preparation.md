@@ -3,7 +3,7 @@
 ## Current implementation
 - Signup email OTP is already generated and verified by the Opexnal Node backend.
 - Email delivery currently requires a configured SMTP provider or Resend sender.
-- Signup currently has no phone-number field or phone verification route.
+- This branch adds the phone-number field and phone verification route; live sending still depends on provider configuration.
 - This branch adds an additive phone database foundation, a signup phone field, MSG91 SendOTP/VerifyOTP backend endpoints, and a two-step email-then-mobile verification screen. Live sending still requires an MSG91 account configuration.
 
 ## Provider direction
