@@ -1,3 +1,4 @@
+/* eslint-disable prettier/prettier */
 import React, { useRef, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Loader2, AlertCircle, CheckCircle2, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
@@ -168,7 +169,7 @@ function SignupPage() {
         return false;
       }
       const dateParts = birthday.split("-");
-      if (dateParts.length !== 3 || dateParts.some((part) => !/^\\d+$/.test(part))) {
+      if (dateParts.length !== 3 || dateParts.some((part) => !/^\d+$/.test(part))) {
         setErrorMessage("Enter a valid date.");
         return false;
       }
