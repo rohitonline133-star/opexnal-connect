@@ -4,7 +4,7 @@
 - Signup email OTP is already generated and verified by the Opexnal Node backend.
 - Email delivery currently requires a configured SMTP provider or Resend sender.
 - Signup currently has no phone-number field or phone verification route.
-- This branch adds only the additive phone database foundation. It does not enable sending until a provider account is configured and backend/client integration is completed.
+- This branch adds an additive phone database foundation, a signup phone field, MSG91 SendOTP/VerifyOTP backend endpoints, and a two-step email-then-mobile verification screen. Live sending still requires an MSG91 account configuration.
 
 ## Provider direction
 - Keep the existing Render API and PostgreSQL database.
@@ -12,7 +12,7 @@
 - For India mobile OTP, MSG91 is a possible provider. Its OTP API requires an account auth key and OTP template ID; its documentation says Indian SMS setup may require sender-ID/DLT configuration. A provider's free widget/plan is quota-limited and may have restrictions.
 - Never put provider credentials in browser code, GitHub, chat, or logs. Store them only as private Render environment variables.
 
-## Planned Render variables (names only; do not commit values)
+## Render variables (names only; never commit values)
 - MSG91_AUTHKEY
 - MSG91_OTP_TEMPLATE_ID
 - MSG91_WIDGET_ID (only if using the MSG91 OTP Widget)
@@ -20,13 +20,20 @@
 - Existing email variables: RESEND_API_KEY + RESEND_FROM, or SMTP_HOST / SMTP_PORT / SMTP_USER / SMTP_PASS / SMTP_FROM
 - Existing OPEXNAL_OTP_PEPPER (or OTP_PEPPER) must remain a random secret of at least 32 characters.
 
-## Required implementation sequence
-1. Choose MSG91's server-side SendOTP + VerifyOTP API or its OTP Widget. Do not mix the two verification models.
-2. Configure the provider's OTP template/widget and complete any required India sender/DLT checks in the provider dashboard.
-3. Add signup phone input in E.164 format (+91XXXXXXXXXX for India), server validation, rate-limited send/resend/verify endpoints, and phone_verified update.
-4. Require both email_verified and phone_verified before the account is considered fully verified.
-5. Test with an explicitly authorized test number and email; confirm provider response, expiry, wrong-code limit, resend cooldown, duplicate phone rejection, and database state.
-6. Deploy only after tests pass.
+## Implemented in this branch
+- Signup accepts a phone number in E.164 format and stores it in `users.phone_e164`.
+- Email OTP remains on the existing backend and is verified first.
+- After email verification, the signup page requests a mobile OTP through `/api/v1/auth/send-signup-phone-otp`.
+- `/api/v1/auth/verify-signup-phone-otp` verifies through MSG91's server-side Verify OTP endpoint and marks `users.phone_verified=true`.
+- Login rejects a signup account whose phone number is present but not verified.
+- MSG91 generates and verifies the OTP; Opexnal does not store the SMS code.
+
+## Remaining before production
+1. Configure the MSG91 OTP template with the `##OTP##` variable and complete required India sender/DLT checks in the provider dashboard.
+2. Add the two MSG91 variables in Render's private environment settings.
+3. Apply the phone migration to the Render PostgreSQL database.
+4. Test using an explicitly authorized test number and email; confirm send/verify, expiry, wrong-code limit, resend cooldown, duplicate phone rejection, and database state.
+5. Run repository checks and deploy only after they pass.
 
 ## Important
 - No domain is required for the mobile-number SMS channel itself.
