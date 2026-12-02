@@ -349,7 +349,7 @@ function validEmail(value) {
   );
 }
 function validPhoneE164(value) {
-  return typeof value === "string" && /^\\+[1-9]\\d{7,14}$/.test(value);
+  return typeof value === "string" && /^\+[1-9]\d{7,14}$/.test(value);
 }
 function validPassword(value) {
   return (
@@ -771,7 +771,7 @@ app.post("/api/v1/auth/verify-signup-phone-otp", dbRequired, async (req, res, ne
   if (!msg91Configured) return res.status(503).json({ error: "Mobile OTP provider is not configured on the server." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const code = typeof req.body?.code === "string" ? req.body.code : "";
-  if (!validEmail(email) || !/^\\d{6}$/.test(code)) return res.status(400).json({ error: "Enter your signup email and 6-digit mobile code." });
+  if (!validEmail(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter your signup email and 6-digit mobile code." });
   if (!rateLimit("signup-phone-verify-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000))
     return res.status(429).json({ error: "Too many verification attempts. Try again later." });
   try {
