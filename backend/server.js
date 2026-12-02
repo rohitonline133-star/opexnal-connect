@@ -595,7 +595,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     if (error?.code === "23505") {
-      return res.status(409).json({ error: "Username or email is already registered." });
+      return res.status(409).json({ error: "Username, email, or phone number is already registered." });
     }
     next(error);
   } finally {
