@@ -25,7 +25,7 @@ const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
 const port = Number(process.env.PORT || process.env.API_PORT || 4000);
-const jwtSecret = process.env.JWT_SECRET || "";
+const jwtSecret = process.env.OPEXNAL_JWT_SECRET || process.env.JWT_SECRET || "";
 const databaseUrl = process.env.DATABASE_URL || "";
 const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:3000")
   .split(",")
@@ -43,7 +43,7 @@ const smtpPass = process.env.SMTP_PASS || "";
 const smtpFrom = process.env.SMTP_FROM || "";
 const smtpFromAddress = smtpFrom.match(/<([^>]+)>/)?.[1] || smtpFrom;
 const smtpSender = { name: "Opexnal", address: smtpFromAddress };
-const otpPepper = process.env.OTP_PEPPER || "";
+const otpPepper = process.env.OPEXNAL_OTP_PEPPER || process.env.OTP_PEPPER || "";
 const publicWebUrl = process.env.PUBLIC_WEB_URL || "";
 const emailTransport =
   smtpHost && smtpUser && smtpPass && smtpFrom

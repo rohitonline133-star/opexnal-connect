@@ -26,6 +26,10 @@ services:
         generateValue: true
       - key: OTP_PEPPER
         generateValue: true
+      - key: OPEXNAL_JWT_SECRET
+        generateValue: true
+      - key: OPEXNAL_OTP_PEPPER
+        generateValue: true
       - key: CORS_ORIGINS
         value: https://opexnal.ai.studio
       - key: PUBLIC_WEB_URL
