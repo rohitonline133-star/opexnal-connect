@@ -133,7 +133,7 @@ function SignupPage() {
       return true;
     }
     if (step === "phone") {
-      if (!/^\\+[1-9]\\d{7,14}$/.test(phone.trim())) {
+      if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
         setErrorMessage("Enter a valid phone number with country code, e.g. +919876543210.");
         return false;
       }
@@ -310,7 +310,7 @@ function SignupPage() {
   };
 
   const verifyPhoneCode = async () => {
-    if (!/^\\d{6}$/.test(phoneVerificationCode)) {
+    if (!/^\d{6}$/.test(phoneVerificationCode)) {
       setErrorMessage("Enter the 6-digit code sent to your mobile.");
       return;
     }
