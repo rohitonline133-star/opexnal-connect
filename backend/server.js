@@ -1,3 +1,4 @@
+/* eslint-disable prettier/prettier */
 import "dotenv/config";
 import express from "express";
 import http from "node:http";
@@ -736,13 +737,17 @@ app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) =>
   }
 });
 app.post("/api/v1/auth/send-signup-phone-otp", dbRequired, async (req, res, next) => {
-  if (!msg91Configured) return res.status(503).json({ error: "Mobile OTP provider is not configured on the server." });
+  if (!msg91Configured || otpPepper.length < 32)
+    return res.status(503).json({ error: "Mobile OTP verification is not securely configured on the server." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid signup email." });
   if (!rateLimit("signup-phone-send-ip:" + String(req.ip || "unknown"), 5, 60 * 60_000))
     return res.status(429).json({ error: "Too many mobile OTP requests. Try again later." });
   try {
-    const found = await pool.query("SELECT id,phone_e164 FROM users WHERE email=$1 AND email_verified=TRUE AND phone_verified=FALSE LIMIT 1", [email]);
+    const found = await pool.query(
+      "SELECT id,phone_e164 FROM users WHERE email=$1 AND email_verified=TRUE AND phone_verified=FALSE AND phone_e164 IS NOT NULL LIMIT 1",
+      [email],
+    );
     if (!found.rowCount) return res.status(400).json({ error: "Verify your email first or restart signup." });
     const user = found.rows[0];
     const phoneKey = createHmac("sha256", otpPepper).update(user.phone_e164).digest("hex");
@@ -768,7 +773,8 @@ app.post("/api/v1/auth/send-signup-phone-otp", dbRequired, async (req, res, next
 });
 
 app.post("/api/v1/auth/resend-signup-phone-otp", dbRequired, async (req, res, next) => {
-  if (!msg91Configured) return res.status(503).json({ error: "Mobile OTP provider is not configured on the server." });
+  if (!msg91Configured || otpPepper.length < 32)
+    return res.status(503).json({ error: "Mobile OTP verification is not securely configured on the server." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid signup email." });
   if (!rateLimit("signup-phone-resend-ip:" + String(req.ip || "unknown"), 5, 60 * 60_000))
@@ -793,13 +799,17 @@ app.post("/api/v1/auth/resend-signup-phone-otp", dbRequired, async (req, res, ne
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || payload?.type !== "success")
       return res.status(502).json({ error: "SMS provider could not resend the code. Please try again later." });
-    await pool.query("UPDATE phone_signup_verifications SET created_at=NOW() WHERE id=$1", [record.verification_id]);
+    await pool.query(
+      "UPDATE phone_signup_verifications SET created_at=NOW(), expires_at=NOW()+INTERVAL '5 minutes', attempts=0 WHERE id=$1 AND verified_at IS NULL",
+      [record.verification_id],
+    );
     return res.json({ success: true, message: "Mobile verification code resent." });
   } catch (error) { return next(error); }
 });
 
 app.post("/api/v1/auth/verify-signup-phone-otp", dbRequired, async (req, res, next) => {
-  if (!msg91Configured) return res.status(503).json({ error: "Mobile OTP provider is not configured on the server." });
+  if (!msg91Configured || otpPepper.length < 32)
+    return res.status(503).json({ error: "Mobile OTP verification is not securely configured on the server." });
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const code = typeof req.body?.code === "string" ? req.body.code : "";
   if (!validEmail(email) || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter your signup email and 6-digit mobile code." });
@@ -830,7 +840,14 @@ app.post("/api/v1/auth/verify-signup-phone-otp", dbRequired, async (req, res, ne
       const locked = await client.query("SELECT id FROM phone_signup_verifications WHERE id=$1 AND verified_at IS NULL AND expires_at>NOW() FOR UPDATE", [record.verification_id]);
       if (!locked.rowCount) { await client.query("ROLLBACK"); return res.status(400).json({ error: "Mobile verification has expired. Request a new code." }); }
       await client.query("UPDATE phone_signup_verifications SET verified_at=NOW() WHERE id=$1", [record.verification_id]);
-      await client.query("UPDATE users SET phone_verified=TRUE, updated_at=NOW() WHERE id=$1 AND phone_e164=$2", [record.id, record.phone_e164]);
+      const verifiedUser = await client.query(
+        "UPDATE users SET phone_verified=TRUE, updated_at=NOW() WHERE id=$1 AND phone_e164=$2 AND email_verified=TRUE RETURNING id",
+        [record.id, record.phone_e164],
+      );
+      if (!verifiedUser.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Signup account could not be verified. Please restart signup." });
+      }
       await client.query("COMMIT");
       return res.json({ success: true, message: "Mobile number verified. You can now sign in." });
     } catch (error) { await client.query("ROLLBACK").catch(() => {}); throw error; }
