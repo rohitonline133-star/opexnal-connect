@@ -540,6 +540,7 @@ export const supabase = {
       authClient.signInWithPassword(params),
     signUp: (params: {
       email: string;
+      phone: string;
       password: string;
       options?: { data?: { username?: string; full_name?: string } };
     }) => authClient.signUp(params),
