@@ -13,22 +13,33 @@ export const Route = createFileRoute("/auth")({
 
 export function AuthLayout() {
   return (
-    <div className="min-h-screen bg-white px-5 py-6 font-sans text-[#262626] selection:bg-blue-100">
-      <main className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[430px] flex-col">
+    <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
+      <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[560px] flex-col">
+        <div className="flex justify-center pt-2">
+          <label className="sr-only" htmlFor="auth-language">Language</label>
+          <select
+            id="auth-language"
+            defaultValue="English (US)"
+            aria-label="Language"
+            className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[18px] font-semibold text-[#0866ff] outline-none"
+          >
+            <option>English (US)</option>
+          </select>
+        </div>
         <div className="flex justify-center pt-8" aria-label="Opexnal app logo">
-          <OpexnalMark className="h-[112px] w-[112px] rounded-[28px]" />
+          <OpexnalMark className="h-[184px] w-[184px] rounded-[38px] sm:h-[196px] sm:w-[196px]" />
         </div>
         <div className="flex flex-1 flex-col justify-center py-8">
           <Outlet />
         </div>
         <footer
-          className="flex flex-col items-center justify-center gap-1 pb-2 pt-6"
+          className="flex flex-col items-center justify-center gap-1 pb-2 pt-5"
           aria-label="from Opex"
         >
           <span className="text-[14px] leading-none text-[#73788b]">from</span>
           <span className="inline-flex items-center gap-1.5">
-            <OpexAiLogo size={27} alt="" />
-            <span className="text-[21px] font-semibold leading-none tracking-tight text-[#0878f9]">
+            <OpexAiLogo size={34} alt="" />
+            <span className="text-[22px] font-semibold leading-none tracking-tight text-[#0878f9]">
               Opex
             </span>
           </span>

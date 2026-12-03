@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
+import { Loader2, AlertCircle, Eye, EyeOff, UserRound, LockKeyhole } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -77,7 +77,7 @@ function LoginPage() {
     e.preventDefault();
     setErrorMessage(null);
     if (!identity.trim()) {
-      setErrorMessage("Enter your username or email.");
+      setErrorMessage("Enter your username, email or mobile number.");
       return;
     }
     if (!password) {
@@ -135,20 +135,6 @@ function LoginPage() {
 
   return (
     <div className="w-full">
-      <div className="mb-12 flex justify-center">
-        <label className="sr-only" htmlFor="auth-language">
-          Language
-        </label>
-        <select
-          id="auth-language"
-          defaultValue="English (US)"
-          aria-label="Language"
-          className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[15px] text-[#737373] outline-none"
-        >
-          <option>English (US)</option>
-        </select>
-      </div>
-
       {errorMessage && (
         <div
           role="alert"
@@ -159,21 +145,25 @@ function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-3">
-        <input
-          id="login-identity-input"
-          type="text"
-          placeholder="Username or email address"
-          aria-label="Username or email address"
-          autoComplete="username"
-          autoCapitalize="none"
-          value={identity}
-          onChange={(e) => setIdentity(e.target.value)}
-          disabled={loading}
-          required
-          className="h-[58px] w-full rounded-[18px] border border-[#dbdbdb] bg-white px-5 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff] disabled:opacity-60"
-        />
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div className="relative">
+          <UserRound className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-[#555b78]" aria-hidden="true" />
+          <input
+            id="login-identity-input"
+            type="text"
+            placeholder="Username, email or mobile number"
+            aria-label="Username, email or mobile number"
+            autoComplete="username"
+            autoCapitalize="none"
+            value={identity}
+            onChange={(e) => setIdentity(e.target.value)}
+            disabled={loading}
+            required
+            className="h-[72px] w-full rounded-[28px] border-2 border-[#e1e1e5] bg-white pl-[76px] pr-5 text-[18px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+          />
+        </div>
+        <div className="relative">
+          <LockKeyhole className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-[#555b78]" aria-hidden="true" />
           <input
             id="login-password-input"
             type={showPassword ? "text" : "password"}
@@ -184,49 +174,49 @@ function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             required
-            className="h-[58px] w-full rounded-[18px] border border-[#dbdbdb] bg-white px-5 pr-14 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#a8a8a8] disabled:opacity-60"
+            className="h-[72px] w-full rounded-[28px] border-2 border-[#e1e1e5] bg-white pl-[76px] pr-16 text-[18px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute inset-y-0 right-4 text-sm font-semibold text-[#737373]"
+            className="absolute inset-y-0 right-5 inline-flex items-center justify-center text-[#555b78]"
           >
-            {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
+            {showPassword ? <EyeOff size={28} /> : <Eye size={28} />}
           </button>
         </div>
         <button
           id="login-submit-button"
           type="submit"
           disabled={loading}
-          className="mt-2 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[16px] font-semibold text-white transition hover:bg-[#005ce6] disabled:opacity-60"
+          className="mt-2 flex h-[72px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[22px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
         >
-          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {loading && <Loader2 className="h-5 w-5 animate-spin" />}
           {loading ? "Logging in…" : "Log in"}
         </button>
       </form>
 
-      <div className="mt-8 text-center">
+      <div className="mt-7 text-center">
         <Link
           to="/auth/forgot-password"
-          className="text-[15px] font-medium text-[#262626] hover:underline"
+          className="text-[19px] font-semibold text-[#0866ff] hover:underline"
         >
           Forgot password?
         </Link>
       </div>
 
-      <div className="mt-28 space-y-3">
+      <div className="mt-20">
         <Link
           to="/auth/signup"
           search={{ redirect: safeRedirect(search.redirect) }}
-          className="flex h-[52px] w-full items-center justify-center rounded-full border border-[#0866ff] text-[16px] font-semibold text-[#0866ff] hover:bg-blue-50"
+          className="flex h-[72px] w-full items-center justify-center rounded-full border-2 border-[#0866ff] text-[22px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
         >
           Create new account
         </Link>
         {savedProfiles.length > 0 && (
           <Link
             to="/auth/accounts"
-            className="block text-center text-sm font-medium text-[#0866ff]"
+            className="mt-4 block text-center text-sm font-medium text-[#0866ff]"
           >
             Switch accounts
           </Link>
