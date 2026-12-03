@@ -36,7 +36,9 @@ export function AuthLayout() {
             aria-label="Country"
             className="max-w-[48%] appearance-none border-0 bg-transparent px-2 py-2 text-center text-[14px] font-normal text-[#737373] outline-none"
           >
-            <option value="" disabled>Country</option>
+            <option value="" disabled>
+              Country
+            </option>
             <option value="Afghanistan">Afghanistan</option>
             <option value="Albania">Albania</option>
             <option value="Algeria">Algeria</option>
@@ -82,7 +84,9 @@ export function AuthLayout() {
             <option value="Cuba">Cuba</option>
             <option value="Cyprus">Cyprus</option>
             <option value="Czechia">Czechia</option>
-            <option value="Democratic Republic of the Congo">Democratic Republic of the Congo</option>
+            <option value="Democratic Republic of the Congo">
+              Democratic Republic of the Congo
+            </option>
             <option value="Denmark">Denmark</option>
             <option value="Djibouti">Djibouti</option>
             <option value="Dominica">Dominica</option>
@@ -183,7 +187,9 @@ export function AuthLayout() {
             <option value="Rwanda">Rwanda</option>
             <option value="Saint Kitts and Nevis">Saint Kitts and Nevis</option>
             <option value="Saint Lucia">Saint Lucia</option>
-            <option value="Saint Vincent and the Grenadines">Saint Vincent and the Grenadines</option>
+            <option value="Saint Vincent and the Grenadines">
+              Saint Vincent and the Grenadines
+            </option>
             <option value="Samoa">Samoa</option>
             <option value="San Marino">San Marino</option>
             <option value="Sao Tome and Principe">Sao Tome and Principe</option>
