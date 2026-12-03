@@ -1,26 +1,10 @@
 import { useEffect } from "react";
-import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@/hooks/use-session";
 import { OpexnalWordmark } from "@/components/opexnal/logo";
 
 export const Route = createFileRoute("/")({
   ssr: false,
-  beforeLoad: async () => {
-    try {
-      const { data } = await supabase.auth.getSession();
-      if (data?.session?.user) {
-        throw redirect({ to: "/home" });
-      } else {
-        throw redirect({ to: "/auth", search: { mode: "login" } });
-      }
-    } catch (err) {
-      if (err && typeof err === "object" && "to" in err) {
-        throw err;
-      }
-      throw redirect({ to: "/auth", search: { mode: "login" } });
-    }
-  },
   head: () => ({
     meta: [
       { title: "Opexnal — Create. Connect. Grow." },
