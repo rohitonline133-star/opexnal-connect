@@ -147,7 +147,10 @@ function LoginPage() {
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="relative">
-          <UserRound className="pointer-events-none absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-[#555b78]" aria-hidden="true" />
+          <UserRound
+            className="pointer-events-none absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-[#555b78]"
+            aria-hidden="true"
+          />
           <input
             id="login-identity-input"
             type="text"
@@ -163,7 +166,10 @@ function LoginPage() {
           />
         </div>
         <div className="relative">
-          <LockKeyhole className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-[#555b78]" aria-hidden="true" />
+          <LockKeyhole
+            className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-[#555b78]"
+            aria-hidden="true"
+          />
           <input
             id="login-password-input"
             type={showPassword ? "text" : "password"}
