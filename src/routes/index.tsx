@@ -10,13 +10,10 @@ export const Route = createFileRoute("/")({
       const { data } = await supabase.auth.getSession();
       if (data?.session?.user) {
         throw redirect({ to: "/home" });
-      } else {
-        throw redirect({ to: "/auth", search: { mode: "login" } });
       }
-    } catch (err) {
-      if (err && typeof err === "object" && "to" in err) {
-        throw err;
-      }
+      throw redirect({ to: "/auth", search: { mode: "login" } });
+    } catch (error) {
+      if (error && typeof error === "object" && "to" in error) throw error;
       throw redirect({ to: "/auth", search: { mode: "login" } });
     }
   },

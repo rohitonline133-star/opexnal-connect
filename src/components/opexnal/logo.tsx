@@ -3,8 +3,7 @@ import { cn } from "@/lib/utils";
 export function OpexnalWordmark({ className }: { className?: string }) {
   return (
     <span className={cn("font-bold tracking-tight", className)}>
-      <span className="brand-gradient-text">Opex</span>
-      <span className="text-foreground">nal</span>
+      <span className="text-[#0878f9]">Opexnal</span>
     </span>
   );
 }
@@ -19,7 +18,7 @@ export function OpexnalMark({ className }: { className?: string }) {
       )}
     >
       <img
-        src="/branding/opexnal-logo.webp"
+        src="/branding/opexnal-logo.svg"
         alt=""
         className="h-full w-full object-contain"
         loading="eager"
