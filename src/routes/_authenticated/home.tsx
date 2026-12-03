@@ -1,7 +1,8 @@
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Heart, Loader2, Send, PlusSquare } from "lucide-react";
+import { Heart, Loader2, Send, PlusSquare, Star, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/opexnal/app-shell";
 import { OpexnalWordmark } from "@/components/opexnal/logo";
 import { PostCard } from "@/components/opexnal/post-card";
@@ -9,6 +10,8 @@ import { StoryTray } from "@/components/opexnal/story-tray";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";
 import { FEED_PAGE_SIZE, getHomeFeed } from "@/lib/posts";
+import { getStoredSettings } from "@/lib/settings-store";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/home")({
   head: () => ({
@@ -31,18 +34,35 @@ export const Route = createFileRoute("/_authenticated/home")({
   component: HomeFeed,
 });
 
+type FeedTab = "for_you" | "following" | "favorites";
+
 function HomeFeed() {
   const { user } = useSession();
   const sentinel = useRef<HTMLDivElement | null>(null);
+  const [activeTab, setActiveTab] = useState<FeedTab>("for_you");
+  const [refreshing, setRefreshing] = useState(false);
 
-  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
-    useInfiniteQuery({
-      queryKey: ["home-feed", user?.id, "for_you"],
-      enabled: Boolean(user),
-      initialPageParam: null as string | null,
-      queryFn: ({ pageParam }) => getHomeFeed(user!.id, pageParam, FEED_PAGE_SIZE, "for_you"),
-      getNextPageParam: (last) => last.nextCursor,
-    });
+  const {
+    data,
+    isLoading,
+    isError,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+    refetch,
+  } = useInfiniteQuery({
+    queryKey: ["home-feed", user?.id, activeTab === "following" ? "following" : "for_you"],
+    enabled: Boolean(user),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) =>
+      getHomeFeed(
+        user!.id,
+        pageParam,
+        FEED_PAGE_SIZE,
+        activeTab === "following" ? "following" : "for_you",
+      ),
+    getNextPageParam: (last) => last.nextCursor,
+  });
 
   useEffect(() => {
     const node = sentinel.current;
@@ -58,8 +78,25 @@ function HomeFeed() {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
   const rawPosts = useMemo(() => (data?.pages ?? []).flatMap((page) => page.items), [data?.pages]);
+  const posts = useMemo(() => {
+    if (activeTab !== "favorites") return rawPosts;
+    const favorites = getStoredSettings().favoriteCreators;
+    return favorites.length
+      ? rawPosts.filter((post) => post.author && favorites.includes(post.author.username))
+      : [];
+  }, [rawPosts, activeTab]);
 
-  const posts = rawPosts;
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await refetch();
+      toast.success("Feed refreshed");
+    } catch {
+      toast.error("Could not refresh your feed. Please try again.");
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   return (
     <AppShell
@@ -96,6 +133,53 @@ function HomeFeed() {
         </header>
       }
     >
+      <div className="sticky top-16 z-20 flex items-center justify-between border-b border-border bg-background/95 px-4 py-2 backdrop-blur">
+        <div className="flex gap-1 rounded-xl border border-border bg-surface p-0.5">
+          {(
+            [
+              { id: "for_you", label: "For You" },
+              { id: "following", label: "Following" },
+              { id: "favorites", label: "Favorites" },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              aria-pressed={activeTab === tab.id}
+              className={cn(
+                "rounded-lg px-3 py-1 text-xs font-semibold transition-all",
+                activeTab === tab.id
+                  ? "bg-card text-foreground shadow-xs"
+                  : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-2">
+          {activeTab === "favorites" && (
+            <Link
+              to="/close-friends"
+              className="flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+            >
+              <Star className="h-3 w-3" />
+              Manage
+            </Link>
+          )}
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={refreshing}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:text-foreground disabled:opacity-50"
+            aria-label="Refresh feed"
+          >
+            <RefreshCw className={cn("h-4 w-4", refreshing && "animate-spin text-primary")} />
+          </button>
+        </div>
+      </div>
+
       {user && <StoryTray viewerId={user.id} />}
 
       {isLoading ? (
@@ -104,30 +188,40 @@ function HomeFeed() {
         </div>
       ) : isError ? (
         <p className="px-4 py-16 text-center text-sm text-muted-foreground" role="alert">
-          We couldn&apos;t load your feed. Pull down or try again in a moment.
+          We couldn&apos;t load your feed. Use refresh to try again.
         </p>
       ) : posts.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 px-6 py-16 text-center max-w-sm mx-auto">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl brand-gradient-bg text-primary-foreground shadow-md">
+        <div className="mx-auto flex max-w-sm flex-col items-center gap-4 px-6 py-16 text-center">
+          <div className="brand-gradient-bg flex h-14 w-14 items-center justify-center rounded-2xl text-primary-foreground shadow-md">
             <PlusSquare className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h2 className="text-lg font-bold text-foreground">Welcome to Opexnal</h2>
+          <h2 className="text-lg font-bold text-foreground">
+            {activeTab === "favorites"
+              ? "No Posts from Favorites Yet"
+              : activeTab === "following"
+                ? "No Posts from People You Follow Yet"
+                : "Welcome to Opexnal"}
+          </h2>
           <p className="text-xs text-muted-foreground">
-            Follow creators on Explore or share your first post with photos, videos, and AI magic
-            captions.
+            {activeTab === "favorites"
+              ? "Add favorite creators to see their posts highlighted right here."
+              : "Follow creators on Explore or share your first post with photos and videos."}
           </p>
-          <div className="flex flex-col w-full gap-2 pt-2">
-            <>
-              <Button
-                asChild
-                className="w-full brand-gradient-bg text-primary-foreground font-semibold rounded-xl text-xs"
-              >
-                <Link to="/create">Create First Post</Link>
+          <div className="flex w-full flex-col gap-2 pt-2">
+            {activeTab === "favorites" ? (
+              <Button asChild className="brand-gradient-bg w-full rounded-xl text-xs font-semibold text-primary-foreground">
+                <Link to="/close-friends">Manage Favorites</Link>
               </Button>
-              <Button asChild variant="surface" className="w-full rounded-xl text-xs">
-                <Link to="/explore">Explore Creators</Link>
-              </Button>
-            </>
+            ) : (
+              <>
+                <Button asChild className="brand-gradient-bg w-full rounded-xl text-xs font-semibold text-primary-foreground">
+                  <Link to="/create">Create First Post</Link>
+                </Button>
+                <Button asChild variant="surface" className="w-full rounded-xl text-xs">
+                  <Link to="/explore">Explore Creators</Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       ) : (
