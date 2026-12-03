@@ -11,17 +11,19 @@ export function OpexnalWordmark({ className }: { className?: string }) {
 export function OpexnalMark({ className }: { className?: string }) {
   return (
     <span
-      aria-hidden="true"
+      role="img"
+      aria-label="Opexnal official logo"
       className={cn(
-        "inline-flex items-center justify-center overflow-hidden rounded-2xl bg-black shadow-[var(--shadow-brand)]",
+        "inline-flex items-center justify-center overflow-hidden bg-transparent",
         className,
       )}
     >
       <img
-        src="/branding/opexnal-logo.svg"
+        src="/branding/opexnal-official.webp"
         alt=""
         className="h-full w-full object-contain"
         loading="eager"
+        decoding="async"
       />
     </span>
   );
