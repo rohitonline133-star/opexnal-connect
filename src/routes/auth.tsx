@@ -29,7 +29,9 @@ export function AuthLayout() {
           </select>
         </div>
         <div className="flex items-center justify-center gap-2 pt-2">
-          <label className="sr-only" htmlFor="auth-country">Country</label>
+          <label className="sr-only" htmlFor="auth-country">
+            Country
+          </label>
           <select
             id="auth-country"
             defaultValue=""
