@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/hooks/use-session";
+import { OpexnalWordmark } from "@/components/opexnal/logo";
 
 export const Route = createFileRoute("/")({
   ssr: false,
@@ -48,8 +49,17 @@ function IndexRedirect() {
   }, [user, loading, navigate]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-    </div>
+    <main
+      aria-label="Opexnal is starting"
+      className="flex min-h-screen flex-col items-center justify-center gap-5 bg-white text-center"
+    >
+      <OpexnalWordmark className="text-4xl" />
+      <div
+        role="status"
+        aria-label="Loading Opexnal"
+        className="h-5 w-5 animate-spin rounded-full border-2 border-[#0878f9] border-t-transparent"
+      />
+      <p className="text-xs font-medium tracking-wide text-slate-400">Create. Connect. Grow.</p>
+    </main>
   );
 }
