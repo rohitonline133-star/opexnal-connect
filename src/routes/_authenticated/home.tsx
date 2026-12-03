@@ -42,25 +42,18 @@ function HomeFeed() {
   const [activeTab, setActiveTab] = useState<FeedTab>("for_you");
   const [refreshing, setRefreshing] = useState(false);
 
-  const {
-    data,
-    isLoading,
-    isError,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-    refetch,
-  } = useInfiniteQuery({
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
+    useInfiniteQuery({
     queryKey: ["home-feed", user?.id, activeTab === "following" ? "following" : "for_you"],
     enabled: Boolean(user),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) =>
-      getHomeFeed(
-        user!.id,
-        pageParam,
-        FEED_PAGE_SIZE,
-        activeTab === "following" ? "following" : "for_you",
-      ),
+      queryFn: ({ pageParam }) =>
+        getHomeFeed(
+          user!.id,
+          pageParam,
+          FEED_PAGE_SIZE,
+          activeTab === "following" ? "following" : "for_you",
+        ),
     getNextPageParam: (last) => last.nextCursor,
   });
 
@@ -209,7 +202,10 @@ function HomeFeed() {
           </p>
           <div className="flex w-full flex-col gap-2 pt-2">
             {activeTab === "favorites" ? (
-              <Button asChild className="brand-gradient-bg w-full rounded-xl text-xs font-semibold text-primary-foreground">
+              <Button
+                asChild
+                className="brand-gradient-bg w-full rounded-xl text-xs font-semibold text-primary-foreground"
+              >
                 <Link to="/close-friends">Manage Favorites</Link>
               </Button>
             ) : (
