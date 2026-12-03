@@ -3,8 +3,7 @@ import { cn } from "@/lib/utils";
 export function OpexnalWordmark({ className }: { className?: string }) {
   return (
     <span className={cn("font-bold tracking-tight", className)}>
-      <span className="text-[#0878f9]">Opex</span>
-      <span className="text-[#dbeafe]">nal</span>
+      <span className="text-[#0878f9]">Opexnal</span>
     </span>
   );
 }
