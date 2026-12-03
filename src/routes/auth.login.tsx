@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { Loader2, AlertCircle, Eye, EyeOff, UserRound, LockKeyhole } from "lucide-react";
+import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -134,7 +134,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="w-full">
+    <div className="flex h-full w-full flex-col">
       {errorMessage && (
         <div
           role="alert"
@@ -147,10 +147,6 @@ function LoginPage() {
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="relative">
-          <UserRound
-            className="pointer-events-none absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-[#555b78]"
-            aria-hidden="true"
-          />
           <input
             id="login-identity-input"
             type="text"
@@ -162,14 +158,10 @@ function LoginPage() {
             onChange={(e) => setIdentity(e.target.value)}
             disabled={loading}
             required
-            className="h-[62px] w-full min-w-0 rounded-[24px] border-2 border-[#e1e1e5] bg-white pl-[64px] pr-3 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-[#fafafa] px-4 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
         </div>
         <div className="relative">
-          <LockKeyhole
-            className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-[#555b78]"
-            aria-hidden="true"
-          />
           <input
             id="login-password-input"
             type={showPassword ? "text" : "password"}
@@ -180,13 +172,13 @@ function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             required
-            className="h-[62px] w-full min-w-0 rounded-[24px] border-2 border-[#e1e1e5] bg-white pl-[64px] pr-14 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-[#fafafa] px-4 pr-14 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
             aria-label={showPassword ? "Hide password" : "Show password"}
-            className="absolute inset-y-0 right-5 inline-flex items-center justify-center text-[#555b78]"
+            className="absolute inset-y-0 right-4 inline-flex items-center justify-center text-[#737373]"
           >
             {showPassword ? <EyeOff size={24} /> : <Eye size={28} />}
           </button>
@@ -195,27 +187,27 @@ function LoginPage() {
           id="login-submit-button"
           type="submit"
           disabled={loading}
-          className="mt-2 flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[18px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
+          className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[16px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
         >
           {loading && <Loader2 className="h-5 w-5 animate-spin" />}
           {loading ? "Logging in…" : "Log in"}
         </button>
       </form>
 
-      <div className="mt-7 text-center">
+      <div className="mt-8 text-center">
         <Link
           to="/auth/forgot-password"
-          className="text-[19px] font-semibold text-[#0866ff] hover:underline"
+          className="text-[16px] font-medium text-[#262626] hover:underline"
         >
           Forgot password?
         </Link>
       </div>
 
-      <div className="mt-20">
+      <div className="mt-auto pt-12">
         <Link
           to="/auth/signup"
           search={{ redirect: safeRedirect(search.redirect) }}
-          className="flex h-[60px] w-full items-center justify-center rounded-full border-2 border-[#0866ff] text-[18px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
+          className="flex h-[48px] w-full items-center justify-center rounded-full border border-[#0866ff] text-[16px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
         >
           Create new account
         </Link>
