@@ -211,9 +211,9 @@ function HomeFeed() {
             ) : (
               <>
                 <Button
-                asChild
-                className="brand-gradient-bg w-full rounded-xl text-xs font-semibold text-primary-foreground"
-              >
+                  asChild
+                  className="brand-gradient-bg w-full rounded-xl text-xs font-semibold text-primary-foreground"
+                >
                   <Link to="/create">Create First Post</Link>
                 </Button>
                 <Button asChild variant="surface" className="w-full rounded-xl text-xs">
