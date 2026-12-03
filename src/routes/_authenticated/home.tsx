@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, useMemo } from "react";
-import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useMemo } from "react";
+import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart, Loader2, Send, PlusSquare } from "lucide-react";
-import { toast } from "sonner";
 import { AppShell, ScreenHeader } from "@/components/opexnal/app-shell";
 import { OpexnalWordmark } from "@/components/opexnal/logo";
 import { PostCard } from "@/components/opexnal/post-card";
@@ -34,10 +33,9 @@ export const Route = createFileRoute("/_authenticated/home")({
 
 function HomeFeed() {
   const { user } = useSession();
-  const queryClient = useQueryClient();
   const sentinel = useRef<HTMLDivElement | null>(null);
 
-  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
+  const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage } =
     useInfiniteQuery({
       queryKey: ["home-feed", user?.id, "for_you"],
       enabled: Boolean(user),
@@ -115,23 +113,23 @@ function HomeFeed() {
             <PlusSquare className="h-7 w-7" aria-hidden="true" />
           </div>
           <h2 className="text-lg font-bold text-foreground">
-            "Welcome to Opexnal"
+            Welcome to Opexnal
           </h2>
           <p className="text-xs text-muted-foreground">
-            "Follow creators on Explore or share your first post with photos, videos, and AI magic captions."
+            Follow creators on Explore or share your first post with photos, videos, and AI magic captions.
           </p>
           <div className="flex flex-col w-full gap-2 pt-2">
-            {(
-                <Button
-                  asChild
-                  className="w-full brand-gradient-bg text-primary-foreground font-semibold rounded-xl text-xs"
-                >
-                  <Link to="/create">Create First Post</Link>
-                </Button>
-                <Button asChild variant="surface" className="w-full rounded-xl text-xs">
-                  <Link to="/explore">Explore Creators</Link>
-                </Button>
-            )}
+            <>
+              <Button
+                asChild
+                className="w-full brand-gradient-bg text-primary-foreground font-semibold rounded-xl text-xs"
+              >
+                <Link to="/create">Create First Post</Link>
+              </Button>
+              <Button asChild variant="surface" className="w-full rounded-xl text-xs">
+                <Link to="/explore">Explore Creators</Link>
+              </Button>
+            </>
           </div>
         </div>
       ) : (
