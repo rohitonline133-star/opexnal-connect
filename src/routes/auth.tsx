@@ -21,11 +21,16 @@ export function AuthLayout() {
         <div className="flex flex-1 flex-col justify-center py-8">
           <Outlet />
         </div>
-        <footer className="flex flex-col items-center justify-center gap-1 pb-2 pt-6" aria-label="from Opex">
+        <footer
+          className="flex flex-col items-center justify-center gap-1 pb-2 pt-6"
+          aria-label="from Opex"
+        >
           <span className="text-[14px] leading-none text-[#73788b]">from</span>
           <span className="inline-flex items-center gap-1.5">
             <OpexAiLogo size={27} alt="" />
-            <span className="text-[21px] font-semibold leading-none tracking-tight text-[#0878f9]">Opex</span>
+            <span className="text-[21px] font-semibold leading-none tracking-tight text-[#0878f9]">
+              Opex
+            </span>
           </span>
         </footer>
       </main>
