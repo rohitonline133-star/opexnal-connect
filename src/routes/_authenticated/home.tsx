@@ -40,13 +40,7 @@ function HomeFeed() {
       queryKey: ["home-feed", user?.id, "for_you"],
       enabled: Boolean(user),
       initialPageParam: null as string | null,
-      queryFn: ({ pageParam }) =>
-        getHomeFeed(
-          user!.id,
-          pageParam,
-          FEED_PAGE_SIZE,
-          "for_you",
-        ),
+      queryFn: ({ pageParam }) => getHomeFeed(user!.id, pageParam, FEED_PAGE_SIZE, "for_you"),
       getNextPageParam: (last) => last.nextCursor,
     });
 
@@ -117,11 +111,10 @@ function HomeFeed() {
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl brand-gradient-bg text-primary-foreground shadow-md">
             <PlusSquare className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h2 className="text-lg font-bold text-foreground">
-            Welcome to Opexnal
-          </h2>
+          <h2 className="text-lg font-bold text-foreground">Welcome to Opexnal</h2>
           <p className="text-xs text-muted-foreground">
-            Follow creators on Explore or share your first post with photos, videos, and AI magic captions.
+            Follow creators on Explore or share your first post with photos, videos, and AI magic
+            captions.
           </p>
           <div className="flex flex-col w-full gap-2 pt-2">
             <>
