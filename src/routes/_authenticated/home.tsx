@@ -2,7 +2,7 @@ import { useEffect, useRef, useMemo } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Heart, Loader2, Send, PlusSquare } from "lucide-react";
-import { AppShell, ScreenHeader } from "@/components/opexnal/app-shell";
+import { AppShell } from "@/components/opexnal/app-shell";
 import { OpexnalWordmark } from "@/components/opexnal/logo";
 import { PostCard } from "@/components/opexnal/post-card";
 import { StoryTray } from "@/components/opexnal/story-tray";
@@ -70,32 +70,36 @@ function HomeFeed() {
   return (
     <AppShell
       header={
-        <ScreenHeader
-          title=""
-          left={<OpexnalWordmark className="text-lg" />}
-          right={
-            <div className="flex items-center gap-1">
-              <Link to="/create" aria-label="Create post" className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary transition-colors">
-                <PlusSquare className="h-5 w-5" />
-              </Link>
-              <Link
-                to="/activity"
-                aria-label="Notifications and activity"
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary transition-colors"
-              >
-                <Heart className="h-5 w-5" />
-              </Link>
-              <Link
-                to="/messages"
-                aria-label="Direct Messages"
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-foreground hover:bg-secondary transition-colors"
-              >
-                <Send className="h-5 w-5" />
-              </Link>
-            </div>
-          }
-        />
-      }
+        <header className="sticky top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center border-b border-border bg-background/95 px-4 backdrop-blur">
+          <div className="flex items-center justify-start">
+            <Link
+              to="/create"
+              aria-label="Create post"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-secondary"
+            >
+              <PlusSquare className="h-6 w-6" />
+            </Link>
+          </div>
+          <div className="flex min-w-0 items-center justify-center">
+            <OpexnalWordmark className="font-[cursive] text-[28px] font-semibold italic leading-none tracking-tight text-[#0758ed] [text-shadow:0_1px_0_rgba(7,88,237,0.12)] after:mx-auto after:mt-1 after:block after:h-[2px] after:w-3/4 after:rounded-full after:bg-[#0758ed]" />
+          </div>
+          <div className="flex items-center justify-end gap-1">
+            <Link
+              to="/activity"
+              aria-label="Notifications and activity"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-secondary"
+            >
+              <Heart className="h-6 w-6" />
+            </Link>
+            <Link
+              to="/messages"
+              aria-label="Direct Messages"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-secondary"
+            >
+              <Send className="h-6 w-6" />
+            </Link>
+          </div>
+        </header>
     >
       {user && <StoryTray viewerId={user.id} />}
 
