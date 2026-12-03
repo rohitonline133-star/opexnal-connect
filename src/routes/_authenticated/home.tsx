@@ -100,6 +100,7 @@ function HomeFeed() {
             </Link>
           </div>
         </header>
+      }
     >
       {user && <StoryTray viewerId={user.id} />}
 
