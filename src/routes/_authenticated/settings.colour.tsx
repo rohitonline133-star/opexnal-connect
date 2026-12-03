@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Check, ChevronRight, Palette, Power, Sparkles } from "lucide-react";
 import { AppShell, ScreenHeader } from "@/components/opexnal/app-shell";
+import { OpexnalMark } from "@/components/opexnal/logo";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -110,45 +111,6 @@ const themes = [
     light: "#171717",
   },
 ];
-
-// prettier-ignore
-function OpexnalMark() {
-  return (
-    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#111827] shadow-lg ring-1 ring-white/10">
-      <svg
-        viewBox="0 0 100 100"
-        className="h-10 w-10"
-        role="img"
-        aria-label="Opexnal Colour mark"
-      >
-        <defs>
-          <linearGradient
-            id="opexnal-colour-mark"
-            x1="0"
-            y1="0"
-            x2="1"
-            y2="1"
-          >
-            <stop offset="0%" stopColor="#34D399" />
-            <stop offset="52%" stopColor="#38BDF8" />
-            <stop offset="100%" stopColor="#A78BFA" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M50 10 C27 10 10 26 10 47 C10 69 27 86 48 86 H57 C65 86 69 80 65 73 C62 68 66 62 73 62 H78 C88 62 92 55 90 46 C86 25 70 10 50 10Z"
-          fill="none"
-          stroke="url(#opexnal-colour-mark)"
-          strokeWidth="7"
-          strokeLinejoin="round"
-        />
-        <circle cx="31" cy="39" r="6" fill="#34D399" />
-        <circle cx="48" cy="27" r="6" fill="#38BDF8" />
-        <circle cx="67" cy="34" r="6" fill="#A78BFA" />
-        <circle cx="76" cy="49" r="5" fill="#FBBF24" />
-      </svg>
-    </div>
-  );
-}
 
 // prettier-ignore
 function OpexnalColourOfficial() {
