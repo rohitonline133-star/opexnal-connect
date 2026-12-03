@@ -23,15 +23,15 @@ export function AuthLayout() {
             id="auth-language"
             defaultValue="English (US)"
             aria-label="Language"
-            className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[16px] font-semibold text-[#0866ff] outline-none"
+            className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[16px] font-normal text-[#737373] outline-none"
           >
             <option>English (US)</option>
           </select>
         </div>
-        <div className="flex justify-center pt-5" aria-label="Opexnal app logo">
-          <OpexnalMark className="h-[112px] w-[112px] rounded-[26px] sm:h-[128px] sm:w-[128px]" />
+        <div className="flex justify-center pt-20" aria-label="Opexnal app logo">
+          <OpexnalMark className="h-[104px] w-[104px] rounded-[24px] sm:h-[112px] sm:w-[112px]" />
         </div>
-        <div className="flex flex-1 flex-col justify-center py-8">
+        <div className="flex min-h-0 flex-1 flex-col py-8">
           <Outlet />
         </div>
         <footer
