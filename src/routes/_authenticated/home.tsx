@@ -44,9 +44,9 @@ function HomeFeed() {
 
   const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
     useInfiniteQuery({
-    queryKey: ["home-feed", user?.id, activeTab === "following" ? "following" : "for_you"],
-    enabled: Boolean(user),
-    initialPageParam: null as string | null,
+      queryKey: ["home-feed", user?.id, activeTab === "following" ? "following" : "for_you"],
+      enabled: Boolean(user),
+      initialPageParam: null as string | null,
       queryFn: ({ pageParam }) =>
         getHomeFeed(
           user!.id,
@@ -54,8 +54,8 @@ function HomeFeed() {
           FEED_PAGE_SIZE,
           activeTab === "following" ? "following" : "for_you",
         ),
-    getNextPageParam: (last) => last.nextCursor,
-  });
+      getNextPageParam: (last) => last.nextCursor,
+    });
 
   useEffect(() => {
     const node = sentinel.current;
