@@ -145,13 +145,13 @@ function LoginPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-3">
         <div className="relative">
-          <UserRound className="pointer-events-none absolute left-5 top-1/2 h-7 w-7 -translate-y-1/2 text-[#555b78]" aria-hidden="true" />
+          <UserRound className="pointer-events-none absolute left-5 top-1/2 h-6 w-6 -translate-y-1/2 text-[#555b78]" aria-hidden="true" />
           <input
             id="login-identity-input"
             type="text"
-            placeholder="Username, email or mobile number"
+            placeholder="Username, email or mobile"
             aria-label="Username, email or mobile number"
             autoComplete="username"
             autoCapitalize="none"
@@ -159,7 +159,7 @@ function LoginPage() {
             onChange={(e) => setIdentity(e.target.value)}
             disabled={loading}
             required
-            className="h-[72px] w-full rounded-[28px] border-2 border-[#e1e1e5] bg-white pl-[76px] pr-5 text-[18px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[62px] w-full min-w-0 rounded-[24px] border-2 border-[#e1e1e5] bg-white pl-[64px] pr-3 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
         </div>
         <div className="relative">
@@ -174,7 +174,7 @@ function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             required
-            className="h-[72px] w-full rounded-[28px] border-2 border-[#e1e1e5] bg-white pl-[76px] pr-16 text-[18px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[62px] w-full min-w-0 rounded-[24px] border-2 border-[#e1e1e5] bg-white pl-[64px] pr-14 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
           <button
             type="button"
@@ -182,14 +182,14 @@ function LoginPage() {
             aria-label={showPassword ? "Hide password" : "Show password"}
             className="absolute inset-y-0 right-5 inline-flex items-center justify-center text-[#555b78]"
           >
-            {showPassword ? <EyeOff size={28} /> : <Eye size={28} />}
+            {showPassword ? <EyeOff size={24} /> : <Eye size={28} />}
           </button>
         </div>
         <button
           id="login-submit-button"
           type="submit"
           disabled={loading}
-          className="mt-2 flex h-[72px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[22px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
+          className="mt-2 flex h-[60px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[18px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
         >
           {loading && <Loader2 className="h-5 w-5 animate-spin" />}
           {loading ? "Logging in…" : "Log in"}
@@ -209,7 +209,7 @@ function LoginPage() {
         <Link
           to="/auth/signup"
           search={{ redirect: safeRedirect(search.redirect) }}
-          className="flex h-[72px] w-full items-center justify-center rounded-full border-2 border-[#0866ff] text-[22px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
+          className="flex h-[60px] w-full items-center justify-center rounded-full border-2 border-[#0866ff] text-[18px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
         >
           Create new account
         </Link>
