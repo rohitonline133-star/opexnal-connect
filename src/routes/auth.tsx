@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { OpexnalMark, OpexnalWordmark } from "@/components/opexnal/logo";
+import { OpexAiLogo, OpexnalMark } from "@/components/opexnal/logo";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -14,12 +14,20 @@ export const Route = createFileRoute("/auth")({
 export function AuthLayout() {
   return (
     <div className="min-h-screen bg-white px-5 py-6 font-sans text-[#262626] selection:bg-blue-100">
-      <main className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-[430px] flex-col justify-center gap-8">
-        <div className="flex flex-col items-center gap-3" aria-label="Opexnal">
-          <OpexnalMark className="h-[76px] w-[76px] rounded-[22px]" />
-          <OpexnalWordmark className="text-[34px] italic leading-none" />
+      <main className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-[430px] flex-col">
+        <div className="flex justify-center pt-8" aria-label="Opexnal app logo">
+          <OpexnalMark className="h-[112px] w-[112px] rounded-[28px]" />
         </div>
-        <Outlet />
+        <div className="flex flex-1 flex-col justify-center py-8">
+          <Outlet />
+        </div>
+        <footer className="flex flex-col items-center justify-center gap-1 pb-2 pt-6" aria-label="from Opex">
+          <span className="text-[14px] leading-none text-[#73788b]">from</span>
+          <span className="inline-flex items-center gap-1.5">
+            <OpexAiLogo size={27} alt="" />
+            <span className="text-[21px] font-semibold leading-none tracking-tight text-[#0878f9]">Opex</span>
+          </span>
+        </footer>
       </main>
     </div>
   );
