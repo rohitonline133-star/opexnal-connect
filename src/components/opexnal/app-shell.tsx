@@ -5,9 +5,9 @@ import { cn } from "@/lib/utils";
 
 const tabs = [
   { to: "/home", label: "Home", icon: Home },
-  { to: "/explore", label: "Explore", icon: Search },
-  { to: "/create", label: "Create", icon: PlusSquare, primary: true },
   { to: "/reels", label: "Reels", icon: Clapperboard },
+  { to: "/create", label: "Create", icon: PlusSquare, primary: true },
+  { to: "/explore", label: "Search", icon: Search },
   { to: "/profile", label: "Profile", icon: User },
 ] as const;
 
