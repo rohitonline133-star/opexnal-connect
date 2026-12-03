@@ -16,7 +16,9 @@ export function AuthLayout() {
     <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
       <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
         <div className="flex justify-center pt-2">
-          <label className="sr-only" htmlFor="auth-language">Language</label>
+          <label className="sr-only" htmlFor="auth-language">
+            Language
+          </label>
           <select
             id="auth-language"
             defaultValue="English (US)"
