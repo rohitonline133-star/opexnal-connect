@@ -1,4 +1,5 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { createFileRoute, Outlet, Link } from "@tanstack/react-router";
+import { ArrowLeft } from "lucide-react";
 import { OpexAiLogo, OpexnalMark } from "@/components/opexnal/logo";
 import { useLocale } from "@/components/opexnal/locale-provider";
 import { SUPPORTED_LOCALES } from "@/lib/supported-locales";
@@ -18,7 +19,14 @@ export function AuthLayout() {
   return (
     <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
       <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
-        <div className="flex justify-center pt-2">
+        <div className="relative flex h-10 items-center justify-center pt-2">
+          <Link
+            to="/"
+            aria-label="Back"
+            className="absolute left-0 inline-flex h-10 w-10 items-center justify-start text-[#262626]"
+          >
+            <ArrowLeft size={26} strokeWidth={2.2} />
+          </Link>
           <label className="sr-only" htmlFor="auth-language">
             Language
           </label>
@@ -39,8 +47,8 @@ export function AuthLayout() {
             ))}
           </select>
         </div>
-        <div className="flex justify-center pt-20" aria-label="Opexnal app logo">
-          <OpexnalMark className="h-[104px] w-[104px] rounded-[24px] sm:h-[112px] sm:w-[112px]" />
+        <div className="flex justify-center pt-8" aria-label="Opexnal app logo">
+          <OpexnalMark className="h-[64px] w-[64px] rounded-[16px]" />
         </div>
         <div className="flex min-h-0 flex-1 flex-col py-8">
           <Outlet />
@@ -51,8 +59,8 @@ export function AuthLayout() {
         >
           <span className="text-[14px] leading-none text-[#73788b]">from</span>
           <span className="inline-flex items-center gap-1.5">
-            <OpexAiLogo size={34} alt="" />
-            <span className="text-[22px] font-semibold leading-none tracking-tight text-[#0878f9]">
+            <OpexAiLogo size={24} alt="" />
+            <span className="text-[16px] font-semibold leading-none tracking-tight text-[#0878f9]">
               Opex
             </span>
           </span>

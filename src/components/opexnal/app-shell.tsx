@@ -3,6 +3,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Search, PlusSquare, User, Clapperboard, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLocale } from "@/components/opexnal/locale-provider";
+import { OpexAiLogo } from "@/components/opexnal/logo";
 
 const tabs = [
   { to: "/home", label: "Home", labelKey: "home", icon: Home },
@@ -26,6 +27,10 @@ export function AppShell({
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background">
+      <div className="sticky top-0 z-30 flex h-12 items-center gap-2 border-b border-border bg-background px-4">
+        <OpexAiLogo size={25} alt="Opex official logo" />
+        <span className="text-[18px] font-semibold tracking-tight text-[#0878f9]">Opex</span>
+      </div>
       {header}
       <main className="flex-1 pb-24">{children}</main>
 
