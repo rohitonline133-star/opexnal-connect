@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { useSession } from "@/hooks/use-session";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getStoredSettings, updateSettings } from "@/lib/settings-store";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 export const Route = createFileRoute("/_authenticated/settings/notifications")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/settings/notifications")({
 
 function SettingsNotificationsPage() {
   const navigate = useNavigate();
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const { session, user } = useSession();
   const userId = user?.id || session?.user?.id || "";
@@ -49,48 +51,48 @@ function SettingsNotificationsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", userId] });
-      toast.success("Notification preferences updated.");
+      toast.success(t("notificationSaved"));
     },
     onError: () => {
-      toast.error("Failed to update notification settings.");
+      toast.error(t("notificationFailed"));
     },
   });
 
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title="Notifications" showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader
+          title={t("notifications")}
+          showBack
+          onBack={() => navigate({ to: "/settings" })}
+        />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Push Notifications
+              {t("pushNotifications")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Pause All</span>
-                <p className="text-xs text-gray-400">Temporarily silence all push notifications</p>
+                <span className="text-sm font-semibold text-white">{t("pauseAll")}</span>
+                <p className="text-xs text-gray-400">{t("pauseAllDescription")}</p>
               </div>
               <Switch checked={pauseAll} onCheckedChange={setPauseAll} />
             </div>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Quiet Mode</span>
-                <p className="text-xs text-gray-400">
-                  Automatically mute notifications overnight (11 PM - 7 AM)
-                </p>
+                <span className="text-sm font-semibold text-white">{t("quietMode")}</span>
+                <p className="text-xs text-gray-400">{t("quietModeDescription")}</p>
               </div>
               <Switch checked={quietMode} onCheckedChange={setQuietMode} />
             </div>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Sleep & Bedtime Reminder</span>
-                <p className="text-xs text-gray-400">
-                  Receive gentle alerts to wind down screen time
-                </p>
+                <span className="text-sm font-semibold text-white">{t("bedtimeReminder")}</span>
+                <p className="text-xs text-gray-400">{t("bedtimeDescription")}</p>
               </div>
               <Switch checked={bedtimeReminder} onCheckedChange={setBedtimeReminder} />
             </div>
@@ -98,14 +100,14 @@ function SettingsNotificationsPage() {
 
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Security & Email
+              {t("securityEmail")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Security Alerts by Email</span>
+                <span className="text-sm font-semibold text-white">{t("securityAlerts")}</span>
                 <p className="text-xs text-gray-400">
-                  Immediate email whenever a new login or password reset occurs
+                  {t("securityEmailDescription")}
                 </p>
               </div>
               <Switch checked={securityAlerts} onCheckedChange={setSecurityAlerts} />
@@ -123,7 +125,7 @@ function SettingsNotificationsPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            <span>Save Preferences</span>
+            <span>{t("savePreferences")}</span>
           </button>
         </div>
       </div>

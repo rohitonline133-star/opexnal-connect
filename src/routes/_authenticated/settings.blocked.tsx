@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { AppShell, ScreenHeader } from "@/components/opexnal/app-shell";
 import { authClient } from "@/lib/auth-client";
 import { apiUrl } from "@/lib/api-client";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 interface BlockedUser {
   id: string;
@@ -25,6 +26,7 @@ export const Route = createFileRoute("/_authenticated/settings/blocked")({
 
 function SettingsBlockedPage() {
   const navigate = useNavigate();
+  const { t } = useLocale();
   const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState<string | null>(null);
@@ -41,7 +43,7 @@ function SettingsBlockedPage() {
           profiles?: BlockedUser[];
           error?: string;
         };
-        if (!response.ok) throw new Error(payload.error || "Could not load blocked accounts.");
+        if (!response.ok) throw new Error(payload.error || t("blockedLoadFailed"));
         if (active) setBlockedUsers(payload.profiles || []);
       })
       .catch((error) => {
@@ -67,9 +69,9 @@ function SettingsBlockedPage() {
         headers: authClient.getAuthHeader(),
       });
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(payload.error || "Could not unblock account.");
+      if (!response.ok) throw new Error(payload.error || t("unblockFailed"));
       setBlockedUsers((previous) => previous.filter((item) => item.id !== user.id));
-      toast.success(`Unblocked @${user.username}`);
+      toast.success(`${t("unblockSuccess")} @${user.username}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Could not unblock account.";
       setErrorMessage(message);
@@ -83,14 +85,13 @@ function SettingsBlockedPage() {
     <AppShell activeTab="profile">
       <div className="min-h-screen max-w-xl mx-auto pb-20">
         <ScreenHeader
-          title="Blocked Accounts"
+          title={t("blockedAccountsTitle")}
           showBack
           onBack={() => navigate({ to: "/settings" })}
         />
         <div className="p-4 space-y-4">
           <p className="text-xs text-muted-foreground">
-            Blocked accounts cannot follow you or access your profile and posts through Opexnal.
-            They are not notified when you block them.
+            {t("blockedAccountsDescription")}
           </p>
           {errorMessage && (
             <p
@@ -107,7 +108,7 @@ function SettingsBlockedPage() {
           ) : blockedUsers.length === 0 ? (
             <div className="py-12 text-center text-sm text-muted-foreground">
               <UserCheck className="mx-auto mb-2 h-8 w-8" />
-              You have not blocked any accounts.
+              {t("blockedAccountsEmpty")}
             </div>
           ) : (
             <div className="space-y-2">
@@ -126,7 +127,7 @@ function SettingsBlockedPage() {
                     disabled={actionId === user.id}
                     className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground transition hover:bg-muted/70 disabled:opacity-50"
                   >
-                    {actionId === user.id ? "Working…" : "Unblock"}
+                    {actionId === user.id ? t("working") : t("unblock")}
                   </button>
                 </div>
               ))}

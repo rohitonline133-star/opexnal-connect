@@ -75,6 +75,7 @@ export function ScreenHeader({
   showBack?: boolean;
   onBack?: () => void | Promise<void>;
 }) {
+  const { t } = useLocale();
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background/95 px-4 backdrop-blur">
       <div className="flex w-16 items-center">
@@ -84,7 +85,7 @@ export function ScreenHeader({
               type="button"
               onClick={() => (onBack ? onBack() : window.history.back())}
               className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors"
-              aria-label="Go back"
+              aria-label={t("back")}
             >
               <ArrowLeft className="h-5 w-5" />
             </button>

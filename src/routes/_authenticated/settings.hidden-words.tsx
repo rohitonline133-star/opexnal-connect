@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocale } from "@/components/opexnal/locale-provider";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { EyeOff, Plus, X, Save, Loader2, Shield } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/settings/hidden-words")({
 });
 
 function SettingsHiddenWordsPage() {
+  const { t } = useLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, user } = useSession();
@@ -63,29 +65,35 @@ function SettingsHiddenWordsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", userId] });
-      toast.success("Hidden words settings updated.");
+      toast.success(t("hiddenWordsSaved"));
     },
     onError: () => {
-      toast.error("Failed to update settings.");
+      toast.error(t("hiddenWordsFailed"));
     },
   });
 
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title="Hidden Words" showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader
+          title={t("hiddenWords")}
+          showBack
+          onBack={() => navigate({ to: "/settings" })}
+        />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Offensive Comments
+              {t("offensiveComments")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Hide Offensive Comments</span>
+                <span className="text-sm font-semibold text-white">
+                  {t("hideOffensiveComments")}
+                </span>
                 <p className="text-xs text-gray-400">
-                  Comments that may be offensive will be automatically filtered
+                  {t("offensiveCommentsDescription")}
                 </p>
               </div>
               <Switch checked={hideOffensive} onCheckedChange={setHideOffensive} />
@@ -93,9 +101,11 @@ function SettingsHiddenWordsPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Advanced Comment Filtering</span>
+                <span className="text-sm font-semibold text-white">
+                  {t("advancedCommentFiltering")}
+                </span>
                 <p className="text-xs text-gray-400">
-                  Stricter AI classification of scam and hate speech
+                  {t("offensiveFilterDescription")}
                 </p>
               </div>
               <Switch checked={advancedFilter} onCheckedChange={setAdvancedFilter} />
@@ -104,7 +114,7 @@ function SettingsHiddenWordsPage() {
 
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Custom Word Blacklist
+              {t("customWordBlacklist")}
             </h3>
 
             <form onSubmit={handleAddWord} className="flex gap-2">
@@ -112,7 +122,7 @@ function SettingsHiddenWordsPage() {
                 type="text"
                 value={wordInput}
                 onChange={(e) => setWordInput(e.target.value)}
-                placeholder="Add a phrase or word to block..."
+                placeholder={t("addPhrasePlaceholder")}
                 className="flex-1 h-10 px-3 bg-[#121212] border border-[#262626] rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6]"
               />
               <button
@@ -120,7 +130,7 @@ function SettingsHiddenWordsPage() {
                 className="px-3 h-10 bg-[#262626] hover:bg-[#333333] text-white text-xs font-semibold rounded-xl transition flex items-center gap-1 shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Add</span>
+                <span>{t("add")}</span>
               </button>
             </form>
 
@@ -154,7 +164,7 @@ function SettingsHiddenWordsPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            <span>Save Filter Rules</span>
+            <span>{t("saveFilterRules")}</span>
           </button>
         </div>
       </div>
