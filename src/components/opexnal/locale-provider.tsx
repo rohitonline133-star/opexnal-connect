@@ -250,7 +250,7 @@ const messages = {
 } as const;
 
 
-type NavigationMessages = Pick<typeof messages.en, "home" | "reels" | "create" | "search" | "profile">;
+type NavigationMessages = Record<"home" | "reels" | "create" | "search" | "profile", string>;
 
 // Reviewed first-pass navigation labels for every language offered in the picker.
 // Other message keys intentionally fall back to English until their full screen
