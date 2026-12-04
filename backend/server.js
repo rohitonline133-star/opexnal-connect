@@ -36,6 +36,7 @@ const allowedOrigins = new Set([
   "https://www.opexnal.com",
   "https://opexnal-connect.rohitonline133.workers.dev",
   "https://aistudio.google.com",
+  "https://opexnal.ai.studio",
 ]);
 const pool = databaseUrl
   ? new Pool({
