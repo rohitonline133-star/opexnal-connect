@@ -1,7 +1,6 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { OpexAiLogo, OpexnalMark } from "@/components/opexnal/logo";
-import { useEffect, useState } from "react";
-import { getStoredLocale, setStoredLocale } from "@/lib/locale";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -14,8 +13,7 @@ export const Route = createFileRoute("/auth")({
 });
 
 export function AuthLayout() {
-  const [locale, setLocale] = useState("en");
-  useEffect(() => setLocale(getStoredLocale()), []);
+  const { locale, changeLocale } = useLocale();
   return (
     <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
       <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
@@ -28,8 +26,7 @@ export function AuthLayout() {
             value={locale}
             onChange={(event) => {
               const nextLocale = event.target.value;
-              setLocale(nextLocale);
-              setStoredLocale(nextLocale);
+              changeLocale(nextLocale);
             }}
             aria-label="Language"
             className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[16px] font-normal text-[#737373] outline-none"
