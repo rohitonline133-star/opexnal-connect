@@ -233,7 +233,7 @@ const messages = {
     storyLiveSettings: "स्टोरी और लाइव सेटिंग",
     saveStoryArchive: "स्टोरी को आर्काइव में सेव करें",
     allowMessageSharing: "मैसेज में शेयर करने दें",
-    allowStoryResharingDescription: "लोगों को आपकी स्टोरी मैसेज में दूसरों के साथ शेयर करने दें।"
+    allowStoryResharingDescription: "लोगों को आपकी स्टोरी मैसेज में दूसरों के साथ शेयर करने दें।",
     everyone: "सभी",
     followingBack: "वे लोग जिन्हें आप फ़ॉलो करते हैं और वे भी आपको फ़ॉलो करते हैं",
     disableReplies: "बंद (स्टोरी जवाब अक्षम करें)",
