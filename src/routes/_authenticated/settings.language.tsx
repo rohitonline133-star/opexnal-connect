@@ -30,12 +30,14 @@ function SettingsLanguagePage() {
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title={t("languageTitle")} showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader
+          title={t("languageTitle")}
+          showBack
+          onBack={() => navigate({ to: "/settings" })}
+        />
 
         <div className="p-4 space-y-3">
-          <p className="text-xs text-gray-400">
-            {t("languageDescription")}
-          </p>
+          <p className="text-xs text-gray-400">{t("languageDescription")}</p>
 
           <p role="status" className="rounded-lg border border-amber-700/40 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-amber-200">{t("translationCoverageNotice")}</p>
 
