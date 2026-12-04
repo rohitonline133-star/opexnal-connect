@@ -1,9 +1,8 @@
 /**
  * Resolve a first-party API path.
  *
- * Keep browser requests same-origin so the Cloudflare/TanStack server proxy can
- * forward them to the first-party API without exposing cross-origin CORS details.
- * Set VITE_OPEXNAL_API_URL only for an intentional direct browser-to-API setup.
+ * Keep browser requests same-origin where the deployed server proxy is available.
+ * Google AI Studio-hosted Opexnal pages call the first-party API directly.
  */
 export function apiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -13,10 +12,8 @@ export function apiUrl(path: string): string {
   )?.VITE_OPEXNAL_API_URL?.trim();
 
   if (!configuredOrigin) {
-    // Google AI Studio previews do not run the deployed same-origin API proxy.
-    // The backend explicitly allows this preview origin, so call the first-party
-    // API directly there while keeping production app traffic same-origin.
-    if (typeof window !== "undefined" && window.location.hostname === "aistudio.google.com") {
+    const hostname = typeof window !== "undefined" ? window.location.hostname : "";
+    if (hostname === "aistudio.google.com" || hostname === "opexnal.ai.studio") {
       return `https://opexnal-api-rik9.onrender.com${normalizedPath}`;
     }
     return normalizedPath;
