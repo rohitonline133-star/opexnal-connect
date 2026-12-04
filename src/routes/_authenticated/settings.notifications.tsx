@@ -107,7 +107,7 @@ function SettingsNotificationsPage() {
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("securityAlerts")}</span>
                 <p className="text-xs text-gray-400">
-                  Immediate email whenever a new login or password reset occurs
+                  {t("securityEmailDescription")}
                 </p>
               </div>
               <Switch checked={securityAlerts} onCheckedChange={setSecurityAlerts} />
