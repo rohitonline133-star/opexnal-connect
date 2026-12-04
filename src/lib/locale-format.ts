@@ -39,9 +39,7 @@ export function formatLocaleTime(
 }
 
 export function getLocaleDirection(locale: string): "ltr" | "rtl" {
-  return (["ar", "fa", "he", "ur"] as SupportedLocale[]).includes(
-    normalizeLocale(locale),
-  )
+  return (["ar", "fa", "he", "ur"] as SupportedLocale[]).includes(normalizeLocale(locale))
     ? "rtl"
     : "ltr";
 }
