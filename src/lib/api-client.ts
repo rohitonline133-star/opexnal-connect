@@ -12,7 +12,10 @@ export function apiUrl(path: string): string {
     import.meta.env as ImportMetaEnv & { VITE_OPEXNAL_API_URL?: string }
   )?.VITE_OPEXNAL_API_URL?.trim();
 
-  if (!configuredOrigin) return normalizedPath;
+  if (!configuredOrigin) {
+    if (import.meta.env?.DEV) return normalizedPath;
+    return "https://opexnal-api-rik9.onrender.com" + normalizedPath;
+  }
   const origin = configuredOrigin.replace(/\/+$/, "");
   if (
     !import.meta.env?.DEV &&
