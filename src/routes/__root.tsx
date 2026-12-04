@@ -12,6 +12,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { LocaleProvider } from "@/components/opexnal/locale-provider";
 
 function NotFoundComponent() {
   return (
@@ -168,9 +169,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      {mounted && <Toaster position="top-center" />}
+      <LocaleProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        {mounted && <Toaster position="top-center" />}
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }
