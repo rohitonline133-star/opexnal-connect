@@ -70,14 +70,14 @@ function SettingsStoryPage() {
         <div className="p-4 space-y-6">
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Saving & Archive
+              {t("savingArchive")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("saveStoryArchive")}</span>
                 <p className="text-xs text-gray-400">
-                  Automatically save stories after their 24-hour expiration
+                  {t("savingArchiveDescription")}
                 </p>
               </div>
               <Switch checked={saveToArchive} onCheckedChange={setSaveToArchive} />
@@ -86,10 +86,10 @@ function SettingsStoryPage() {
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">
-                  Save to Camera Roll / Gallery
+                  {t("cameraRollGallery")}
                 </span>
                 <p className="text-xs text-gray-400">
-                  Save posted stories directly to your phone storage
+                  {t("cameraRollDescription")}
                 </p>
               </div>
               <Switch checked={saveToGallery} onCheckedChange={setSaveToGallery} />
@@ -98,14 +98,14 @@ function SettingsStoryPage() {
 
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Sharing & Replies
+              {t("sharingReplies")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("allowMessageSharing")}</span>
                 <p className="text-xs text-gray-400">
-                  Allow viewers to share your story in direct messages
+                  {t("allowMessageSharing")}
                 </p>
               </div>
               <Switch checked={allowReshare} onCheckedChange={setAllowReshare} />
@@ -113,7 +113,7 @@ function SettingsStoryPage() {
 
             <div className="space-y-1.5 pt-1">
               <label className="text-xs font-semibold text-gray-300">
-                Allow Story Replies From
+                {t("storyRepliesFrom")}
               </label>
               <select
                 value={allowReplies}
