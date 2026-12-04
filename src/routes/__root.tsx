@@ -13,6 +13,8 @@ import appCss from "../styles.css?url";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { LocaleProvider } from "@/components/opexnal/locale-provider";
+import { getStoredLocale } from "@/lib/locale";
+import { isRtlLocale } from "@/lib/supported-locales";
 
 function NotFoundComponent() {
   return (
@@ -129,9 +131,9 @@ function RootComponent() {
 
   useEffect(() => {
     try {
-      const savedLocale = window.localStorage.getItem("opexnal-locale") || "en";
+      const savedLocale = getStoredLocale();
       document.documentElement.lang = savedLocale;
-      document.documentElement.dir = ["ar", "fa", "he", "ur"].includes(savedLocale) ? "rtl" : "ltr";
+      document.documentElement.dir = isRtlLocale(savedLocale) ? "rtl" : "ltr";
       const colourEnabled = window.localStorage.getItem("opexnal-colour-enabled") === "true";
       const colourTheme = window.localStorage.getItem("opexnal-colour-theme") || "emerald";
       if (colourEnabled) document.documentElement.setAttribute("data-opexnal-theme", colourTheme);
