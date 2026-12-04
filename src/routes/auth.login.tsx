@@ -134,7 +134,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="flex h-full w-full flex-col">
+    <div className="flex h-full w-full flex-col pt-[clamp(5rem,20vh,10rem)]">
       {errorMessage && (
         <div
           role="alert"
@@ -150,7 +150,7 @@ function LoginPage() {
           <input
             id="login-identity-input"
             type="text"
-            placeholder="Username, email or mobile"
+            placeholder="Username, email or mobile number"
             aria-label="Username, email or mobile number"
             autoComplete="username"
             autoCapitalize="none"
@@ -158,7 +158,7 @@ function LoginPage() {
             onChange={(e) => setIdentity(e.target.value)}
             disabled={loading}
             required
-            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-[#fafafa] px-4 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-white px-4 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
         </div>
         <div className="relative">
@@ -172,7 +172,7 @@ function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             required
-            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-[#fafafa] px-4 pr-14 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-white px-4 pr-14 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
           <button
             type="button"
