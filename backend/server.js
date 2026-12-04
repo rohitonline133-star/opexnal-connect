@@ -27,9 +27,16 @@ const wss = new WebSocketServer({ noServer: true });
 const port = Number(process.env.PORT || process.env.API_PORT || 4000);
 const jwtSecret = process.env.OPEXNAL_JWT_SECRET || process.env.JWT_SECRET || "";
 const databaseUrl = process.env.DATABASE_URL || "";
-const allowedOrigins = (process.env.CORS_ORIGINS || "http://localhost:3000")
-  .split(",")
-  .map((v) => v.trim());
+const allowedOrigins = new Set([
+  ...(process.env.CORS_ORIGINS || "http://localhost:3000")
+    .split(",")
+    .map((v) => v.trim())
+    .filter(Boolean),
+  "https://opexnal.com",
+  "https://www.opexnal.com",
+  "https://opexnal-connect.rohitonline133.workers.dev",
+  "https://aistudio.google.com",
+]);
 const pool = databaseUrl
   ? new Pool({
       connectionString: databaseUrl,
@@ -135,12 +142,12 @@ app.disable("x-powered-by");
 app.use(express.json({ limit: "1mb" }));
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && allowedOrigins.includes(origin)) {
+  if (origin && allowedOrigins.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
   }
-  res.setHeader("Access-Control-Allow-Headers", "Authorization, Content-Type");
+  res.setHeader("Access-Control-Allow-Headers", "Accept, Authorization, Content-Type");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("X-Frame-Options", "DENY");

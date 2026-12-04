@@ -134,7 +134,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="flex h-full w-full flex-col pt-[clamp(5rem,20vh,10rem)]">
+    <div className="flex h-full w-full flex-col pt-[clamp(3.5rem,12vh,7rem)]">
       {errorMessage && (
         <div
           role="alert"
