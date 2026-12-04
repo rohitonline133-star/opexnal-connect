@@ -61,7 +61,11 @@ function SettingsMediaPage() {
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title={t("mediaQuality")} showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader
+          title={t("mediaQuality")}
+          showBack
+          onBack={() => navigate({ to: "/settings" })}
+        />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
@@ -79,7 +83,9 @@ function SettingsMediaPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">{t("uploadHighestQuality")}</span>
+                <span className="text-sm font-semibold text-white">
+                  {t("uploadHighestQuality")}
+                </span>
                 <p className="text-xs text-gray-400">
                   Always upload 4K and uncompressed audio even on mobile
                 </p>
@@ -89,7 +95,9 @@ function SettingsMediaPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">{t("autoplayReelsCellular")}</span>
+                <span className="text-sm font-semibold text-white">
+                  {t("autoplayReelsCellular")}
+                </span>
                 <p className="text-xs text-gray-400">
                   Stream reels automatically without tapping play
                 </p>
