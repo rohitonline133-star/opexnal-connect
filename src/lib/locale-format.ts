@@ -1,4 +1,4 @@
-import { normalizeLocale, type SupportedLocale } from "@/lib/supported-locales";
+import { normalizeLocale, type SupportedLocale } from "./supported-locales";
 
 /**
  * Locale-aware formatting helpers. These use the browser's built-in Intl data,
