@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getStoredLocale, setStoredLocale } from "@/lib/locale";
-import { normalizeLocale } from "@/lib/supported-locales";
+import { normalizeLocale, isRtlLocale } from "@/lib/supported-locales";
 
 const messages = {
   en: {
@@ -23,6 +23,10 @@ const messages = {
     saved: "Account information saved successfully.",
     saveFailed: "Failed to update account information.",
     language: "Language",
+    languageTitle: "App Language",
+    languageDescription: "Choose your preferred language. Your selection is saved on this device.",
+    translationCoverageNotice: "Translations are currently complete only for English and Hindi. Other languages may show English until their translations are reviewed and added.",
+    languageSaved: "Language preference saved",
     phoneNumber: "Phone number",
     back: "Go back",
   },
@@ -46,6 +50,10 @@ const messages = {
     saved: "खाते की जानकारी सफलतापूर्वक सेव हुई।",
     saveFailed: "खाते की जानकारी अपडेट नहीं हो सकी।",
     language: "भाषा",
+    languageTitle: "ऐप की भाषा",
+    languageDescription: "अपनी पसंदीदा भाषा चुनें। आपका चयन इस डिवाइस पर सेव रहेगा।",
+    translationCoverageNotice: "फिलहाल केवल अंग्रेज़ी और हिंदी के अनुवाद पूरे हैं। अन्य भाषाओं में समीक्षा और अनुवाद जोड़े जाने तक कुछ टेक्स्ट अंग्रेज़ी में दिख सकता है।",
+    languageSaved: "भाषा की पसंद सेव हो गई",
     phoneNumber: "फ़ोन नंबर",
     back: "वापस जाएँ",
   },
@@ -62,10 +70,15 @@ const LocaleContext = createContext<LocaleContextValue | null>(null);
 export function LocaleProvider({ children }: { children: ReactNode }) {
   const [locale, setLocale] = useState("en");
   useEffect(() => {
-    setLocale(getStoredLocale());
+    const initialLocale = getStoredLocale();
+    setLocale(initialLocale);
+    document.documentElement.lang = initialLocale;
+    document.documentElement.dir = isRtlLocale(initialLocale) ? "rtl" : "ltr";
     const onChange = (event: Event) => {
       const next = normalizeLocale((event as CustomEvent<{ locale?: string }>).detail?.locale);
       setLocale(next);
+      document.documentElement.lang = next;
+      document.documentElement.dir = isRtlLocale(next) ? "rtl" : "ltr";
     };
     window.addEventListener("opexnal:locale-change", onChange);
     return () => window.removeEventListener("opexnal:locale-change", onChange);
