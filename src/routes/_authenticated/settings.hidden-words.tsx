@@ -75,7 +75,11 @@ function SettingsHiddenWordsPage() {
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title={t("hiddenWords")} showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader
+          title={t("hiddenWords")}
+          showBack
+          onBack={() => navigate({ to: "/settings" })}
+        />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
@@ -85,7 +89,9 @@ function SettingsHiddenWordsPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">{t("hideOffensiveComments")}</span>
+                <span className="text-sm font-semibold text-white">
+                  {t("hideOffensiveComments")}
+                </span>
                 <p className="text-xs text-gray-400">
                   Comments that may be offensive will be automatically filtered
                 </p>
@@ -95,7 +101,9 @@ function SettingsHiddenWordsPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">{t("advancedCommentFiltering")}</span>
+                <span className="text-sm font-semibold text-white">
+                  {t("advancedCommentFiltering")}
+                </span>
                 <p className="text-xs text-gray-400">
                   Stricter AI classification of scam and hate speech
                 </p>
