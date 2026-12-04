@@ -19,12 +19,21 @@ const client = new Client({
 
 const migrations = [
   { id: "0000_base_schema", file: "backend/schema.sql" },
-  { id: "20261022_first_party_security_social", file: "backend/migrations/20261022_first_party_security_social.sql" },
+  {
+    id: "20261022_first_party_security_social",
+    file: "backend/migrations/20261022_first_party_security_social.sql",
+  },
   { id: "20261104_account_recovery", file: "backend/migrations/20261104_account_recovery.sql" },
   { id: "20261106_post_archive", file: "backend/migrations/20261106_post_archive.sql" },
-  { id: "20261106_post_like_visibility", file: "backend/migrations/20261106_post_like_visibility.sql" },
+  {
+    id: "20261106_post_like_visibility",
+    file: "backend/migrations/20261106_post_like_visibility.sql",
+  },
   { id: "20261201_email_signup_otp", file: "backend/migrations/20261201_email_signup_otp.sql" },
-  { id: "20261202_username_case_insensitive", file: "backend/migrations/20261202_username_case_insensitive.sql" },
+  {
+    id: "20261202_username_case_insensitive",
+    file: "backend/migrations/20261202_username_case_insensitive.sql",
+  },
 ];
 
 async function main() {
@@ -39,10 +48,9 @@ async function main() {
     `);
 
     for (const migration of migrations) {
-      const applied = await client.query(
-        "SELECT 1 FROM opexnal_schema_migrations WHERE id = $1",
-        [migration.id],
-      );
+      const applied = await client.query("SELECT 1 FROM opexnal_schema_migrations WHERE id = $1", [
+        migration.id,
+      ]);
       if (applied.rowCount > 0) {
         console.log(`Already applied: ${migration.id}`);
         continue;
@@ -53,10 +61,9 @@ async function main() {
       await client.query("BEGIN");
       try {
         await client.query(sql);
-        await client.query(
-          "INSERT INTO opexnal_schema_migrations (id) VALUES ($1)",
-          [migration.id],
-        );
+        await client.query("INSERT INTO opexnal_schema_migrations (id) VALUES ($1)", [
+          migration.id,
+        ]);
         await client.query("COMMIT");
       } catch (error) {
         await client.query("ROLLBACK");
