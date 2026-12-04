@@ -20,22 +20,24 @@ export const Route = createFileRoute("/_authenticated/settings/language")({
 
 function SettingsLanguagePage() {
   const navigate = useNavigate();
-  const { locale, changeLocale } = useLocale();
+  const { locale, changeLocale, t } = useLocale();
 
   const handleSelect = (code: string, name: string) => {
     changeLocale(code);
-    toast.success(`Language preference saved: ${name}`);
+    toast.success(`${t("languageSaved")}: ${name}`);
   };
 
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title="App Language" showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader title={t("languageTitle")} showBack onBack={() => navigate({ to: "/settings" })} />
 
         <div className="p-4 space-y-3">
           <p className="text-xs text-gray-400">
-            Choose your preferred language. Your selection is saved on this device.
+            {t("languageDescription")}
           </p>
+
+          <p role="status" className="rounded-lg border border-amber-700/40 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-amber-200">{t("translationCoverageNotice")}</p>
 
           <div className="space-y-1.5">
             {SUPPORTED_LOCALES.map((language) => (
