@@ -17,8 +17,7 @@ const messages = {
     dateOfBirth: "Date of Birth",
     ageHint: "Used to verify age compliance and provide age-appropriate experiences.",
     recoveryEmail: "Backup Recovery Email",
-    recoveryHint:
-      "Used strictly to verify account ownership if your primary email is compromised.",
+    recoveryHint: "Used strictly to verify account ownership if your primary email is compromised.",
     saveAccount: "Save Account Information",
     saved: "Account information saved successfully.",
     saveFailed: "Failed to update account information.",
@@ -41,8 +40,7 @@ const messages = {
     dateOfBirth: "जन्म तिथि",
     ageHint: "इसका उपयोग आयु सत्यापन और आयु-अनुकूल अनुभव देने के लिए होता है।",
     recoveryEmail: "वैकल्पिक रिकवरी ईमेल",
-    recoveryHint:
-      "मुख्य ईमेल उपलब्ध न होने पर खाते का स्वामित्व सत्यापित करने के लिए।",
+    recoveryHint: "मुख्य ईमेल उपलब्ध न होने पर खाते का स्वामित्व सत्यापित करने के लिए।",
     saveAccount: "खाते की जानकारी सेव करें",
     saved: "खाते की जानकारी सफलतापूर्वक सेव हुई।",
     saveFailed: "खाते की जानकारी अपडेट नहीं हो सकी।",
