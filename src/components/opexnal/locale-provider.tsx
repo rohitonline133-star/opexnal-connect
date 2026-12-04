@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getStoredLocale, setStoredLocale } from "@/lib/locale";
+import { normalizeLocale } from "@/lib/supported-locales";
 
 const messages = {
   en: {
@@ -63,7 +64,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     setLocale(getStoredLocale());
     const onChange = (event: Event) => {
-      const next = (event as CustomEvent<{ locale?: string }>).detail?.locale || "en";
+      const next = normalizeLocale((event as CustomEvent<{ locale?: string }>).detail?.locale);
       setLocale(next);
     };
     window.addEventListener("opexnal:locale-change", onChange);
@@ -75,7 +76,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       t: (key) => (locale === "hi" ? messages.hi[key] : messages.en[key]),
       changeLocale: (next) => {
         setStoredLocale(next);
-        setLocale(next);
+        setLocale(normalizeLocale(next));
       },
     }),
     [locale],
