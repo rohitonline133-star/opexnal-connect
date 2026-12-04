@@ -980,9 +980,5 @@ export const PHONE_COUNTRIES: PhoneCountry[] = [
 ];
 
 export function countryFlag(iso2: string): string {
-  return iso2
-    .toUpperCase()
-    .replace(/[A-Z]/g, (letter) =>
-      String.fromCodePoint(letter.charCodeAt(0) + 127397),
-    );
+  return iso2.toUpperCase().replace(/[A-Z]/g, (letter) => String.fromCodePoint(letter.charCodeAt(0) + 127397));
 }
