@@ -131,6 +131,7 @@ function RootComponent() {
     try {
       const savedLocale = window.localStorage.getItem("opexnal-locale") || "en";
       document.documentElement.lang = savedLocale;
+      document.documentElement.dir = ["ar", "fa", "he", "ur"].includes(savedLocale) ? "rtl" : "ltr";
       const colourEnabled = window.localStorage.getItem("opexnal-colour-enabled") === "true";
       const colourTheme = window.localStorage.getItem("opexnal-colour-theme") || "emerald";
       if (colourEnabled) document.documentElement.setAttribute("data-opexnal-theme", colourTheme);
