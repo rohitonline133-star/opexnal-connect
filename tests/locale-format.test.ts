@@ -47,3 +47,18 @@ test("only the configured Arabic-script locales use RTL direction", () => {
   for (const code of ["ar", "fa", "he", "ur"]) assert.equal(isRtlLocale(code), true);
   for (const code of ["en", "hi", "gu", "bn", "zh-TW"]) assert.equal(isRtlLocale(code), false);
 });
+
+
+import { navigationMessages } from "../src/lib/navigation-messages";
+
+test("provides navigation labels for every supported locale", () => {
+  const baseLocales = new Set(["en", "hi", "gu"]);
+  for (const locale of SUPPORTED_LOCALES) {
+    if (baseLocales.has(locale.code)) continue;
+    const labels = navigationMessages[locale.code];
+    assert.ok(labels, `Missing navigation labels for ${locale.code}`);
+    for (const key of ["home", "reels", "create", "search", "profile"] as const) {
+      assert.ok(labels[key].trim(), `Missing ${key} label for ${locale.code}`);
+    }
+  }
+});
