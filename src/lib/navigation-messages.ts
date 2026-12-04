@@ -1,6 +1,6 @@
 import type { SupportedLocale } from "./supported-locales";
 
-type NavigationMessages = Record<"home" | "reels" | "create" | "search" | "profile", string>;
+export type NavigationMessages = Record<"home" | "reels" | "create" | "search" | "profile", string>;
 
 // Reviewed first-pass navigation labels for every language offered in the picker.
 // Other message keys intentionally fall back to English until their full screen
