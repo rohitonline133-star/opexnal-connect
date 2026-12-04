@@ -39,7 +39,12 @@ function SettingsLanguagePage() {
         <div className="p-4 space-y-3">
           <p className="text-xs text-gray-400">{t("languageDescription")}</p>
 
-          <p role="status" className="rounded-lg border border-amber-700/40 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-amber-200">{t("translationCoverageNotice")}</p>
+          <p
+            role="status"
+            className="rounded-lg border border-amber-700/40 bg-amber-950/20 p-3 text-[11px] leading-relaxed text-amber-200"
+          >
+            {t("translationCoverageNotice")}
+          </p>
 
           <div className="space-y-1.5">
             {SUPPORTED_LOCALES.map((language) => (
