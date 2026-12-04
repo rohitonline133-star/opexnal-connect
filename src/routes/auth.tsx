@@ -30,13 +30,13 @@ export function AuthLayout() {
               changeLocale(nextLocale);
             }}
             aria-label="Language"
-            className="appearance-none border-0 bg-transparent px-3 py-2 text-center text            {SUPPORTED_LOCALES.map((language) => (
+            className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[16px] font-normal text-[#737373] outline-none"
+          >
+            {SUPPORTED_LOCALES.map((language) => (
               <option key={language.code} value={language.code}>
                 {language.native}
               </option>
             ))}
-kara</option>
-            <option value="gl">Galego</option>
           </select>
         </div>
         <div className="flex justify-center pt-20" aria-label="Opexnal app logo">
