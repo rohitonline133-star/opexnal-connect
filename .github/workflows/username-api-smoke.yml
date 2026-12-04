@@ -82,10 +82,10 @@ jobs:
             },
           );
 
-          const webProxy = "https://opexnal-connect.rohitonline133.workers.dev";
+          const webProxy = "https://opexnal.com";
           await requestJson(
             `${webProxy}/api/v1/auth/username-availability?username=its_online`,
-            "Cloudflare web proxy username availability",
+            "Opexnal official website username availability",
             (data) => {
               if (data.username !== "its_online" || typeof data.available !== "boolean") {
                 throw new Error("Web proxy did not return { username, available }");
