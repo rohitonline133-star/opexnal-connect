@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useLocale } from "@/components/opexnal/locale-provider";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -40,6 +41,7 @@ const audienceOptions = [
 ];
 
 function Privacy() {
+  const { t } = useLocale();
   const { user } = useSession();
   const queryClient = useQueryClient();
 
@@ -77,9 +79,9 @@ function Privacy() {
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(payload.error || "Failed to update privacy settings.");
       await queryClient.invalidateQueries({ queryKey: ["profile", user.id] });
-      toast.success("Privacy updated");
+      toast.success(t("privacySaved"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update privacy settings");
+      toast.error(err instanceof Error ? err.message : t("privacySaveFailed"));
     }
   }
 
@@ -87,7 +89,7 @@ function Privacy() {
     <AppShell
       header={
         <ScreenHeader
-          title="Privacy"
+          title={t("privacy")}
           left={
             <Link
               to="/settings"

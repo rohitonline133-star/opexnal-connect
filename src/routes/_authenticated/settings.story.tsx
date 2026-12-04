@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocale } from "@/components/opexnal/locale-provider";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Sparkles, Archive, Download, Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/settings/story")({
 });
 
 function SettingsStoryPage() {
+  const { t } = useLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, user } = useSession();
@@ -49,10 +51,10 @@ function SettingsStoryPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", userId] });
-      toast.success("Story settings saved.");
+      toast.success(t("mediaSaved"));
     },
     onError: () => {
-      toast.error("Failed to save story settings.");
+      toast.error(t("mediaSaveFailed"));
     },
   });
 
@@ -60,7 +62,7 @@ function SettingsStoryPage() {
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
         <ScreenHeader
-          title="Story & Live Settings"
+          title={t("storyLiveSettings")}
           showBack
           onBack={() => navigate({ to: "/settings" })}
         />
@@ -73,7 +75,7 @@ function SettingsStoryPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Save Story to Archive</span>
+                <span className="text-sm font-semibold text-white">{t("saveStoryArchive")}</span>
                 <p className="text-xs text-gray-400">
                   Automatically save stories after their 24-hour expiration
                 </p>
@@ -101,7 +103,7 @@ function SettingsStoryPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Allow Sharing to Messages</span>
+                <span className="text-sm font-semibold text-white">{t("allowMessageSharing")}</span>
                 <p className="text-xs text-gray-400">
                   Allow viewers to share your story in direct messages
                 </p>
@@ -120,9 +122,9 @@ function SettingsStoryPage() {
                 }
                 className="w-full h-11 px-3 bg-[#121212] border border-[#262626] rounded-xl text-xs text-white focus:outline-none focus:border-[#8B5CF6]"
               >
-                <option value="everyone">Everyone</option>
-                <option value="following">People You Follow Back</option>
-                <option value="off">Off (Disable Story Replies)</option>
+                <option value="everyone">{t("everyone")}</option>
+                <option value="following">{t("followingBack")}</option>
+                <option value="off">{t("disableReplies")}</option>
               </select>
             </div>
           </div>
@@ -138,7 +140,7 @@ function SettingsStoryPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            <span>Save Preferences</span>
+            <span>{t("savePreferences")}</span>
           </button>
         </div>
       </div>

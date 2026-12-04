@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocale } from "@/components/opexnal/locale-provider";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { Wifi, Video, Image, Save, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/_authenticated/settings/media")({
 });
 
 function SettingsMediaPage() {
+  const { t } = useLocale();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { session, user } = useSession();
@@ -49,17 +51,17 @@ function SettingsMediaPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", userId] });
-      toast.success("Media settings saved.");
+      toast.success(t("mediaSaved"));
     },
     onError: () => {
-      toast.error("Failed to save media settings.");
+      toast.error(t("mediaSaveFailed"));
     },
   });
 
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title="Media Quality" showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader title={t("mediaQuality")} showBack onBack={() => navigate({ to: "/settings" })} />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
@@ -69,15 +71,15 @@ function SettingsMediaPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Use Less Cellular Data</span>
-                <p className="text-xs text-gray-400">When data saver is on, videos won't preload</p>
+                <span className="text-sm font-semibold text-white">{t("useLessCellularData")}</span>
+                <p className="text-xs text-gray-400">{t("dataSaverDescription")}</p>
               </div>
               <Switch checked={dataSaver} onCheckedChange={setDataSaver} />
             </div>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Upload at Highest Quality</span>
+                <span className="text-sm font-semibold text-white">{t("uploadHighestQuality")}</span>
                 <p className="text-xs text-gray-400">
                   Always upload 4K and uncompressed audio even on mobile
                 </p>
@@ -87,7 +89,7 @@ function SettingsMediaPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Autoplay Reels on Cellular</span>
+                <span className="text-sm font-semibold text-white">{t("autoplayReelsCellular")}</span>
                 <p className="text-xs text-gray-400">
                   Stream reels automatically without tapping play
                 </p>
@@ -107,7 +109,7 @@ function SettingsMediaPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            <span>Save Media Preferences</span>
+            <span>{t("saveMediaPreferences")}</span>
           </button>
         </div>
       </div>
