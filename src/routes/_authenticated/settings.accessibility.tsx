@@ -64,7 +64,7 @@ function SettingsAccessibilityPage() {
         <div className="p-4 space-y-6">
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Captions & Visuals
+              {t("captionsVisuals")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
