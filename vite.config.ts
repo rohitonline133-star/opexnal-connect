@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     tanstackStart(),
     viteReact(),
-    nitro({ preset: process.env["NITRO_PRESET"] || "node-server" }),
+    nitro(process.env["NITRO_PRESET"] ? { preset: process.env["NITRO_PRESET"] } : {}),
   ],
   resolve: {
     alias: {
