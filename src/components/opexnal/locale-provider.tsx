@@ -25,7 +25,7 @@ const messages = {
     language: "Language",
     languageTitle: "App Language",
     languageDescription: "Choose your preferred language. Your selection is saved on this device.",
-    translationCoverageNotice: "Translations are currently complete only for English and Hindi. Other languages may show English until their translations are reviewed and added.",
+    translationCoverageNotice: "Translations are currently complete for English, Hindi, and Gujarati. Other languages may show English until their translations are reviewed and added.",
     languageSaved: "Language preference saved",
     phoneNumber: "Phone number",
     back: "Go back",
@@ -154,6 +154,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       locale,
       t: (key) => {
         if (locale === "hi") return messages.hi[key];
+        if (locale === "gu") return messages.gu[key];
         if (locale === "en") return messages.en[key];
         return navigationMessages[locale]?.[key as keyof NavigationMessages] ?? messages.en[key];
       },
