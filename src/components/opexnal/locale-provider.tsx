@@ -26,7 +26,7 @@ const messages = {
     languageTitle: "App Language",
     languageDescription: "Choose your preferred language. Your selection is saved on this device.",
     translationCoverageNotice:
-      "Navigation labels are available in all 59 languages. Settings translations are partial; untranslated text falls back to English while remaining screens are localized and reviewed.",
+      "Navigation labels are available in all 59 languages. Settings and screen translations are still in progress. Any untranslated text currently falls back to English.",
     languageSaved: "Language preference saved",
     phoneNumber: "Phone number",
     back: "Go back",
