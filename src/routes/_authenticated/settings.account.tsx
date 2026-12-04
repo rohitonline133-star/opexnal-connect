@@ -122,7 +122,7 @@ function SettingsAccountPage() {
               <label className="text-xs font-semibold text-gray-300">{t("mobilePhone")}</label>
               <div className="flex gap-2">
                 <select
-                  aria-label={t("countryCallingCode")}
+                  aria-label={t("phoneNumber")}
                   value={phoneCountry}
                   onChange={(event) => setPhoneCountry(event.target.value)}
                   className="h-11 max-w-[48%] rounded-xl border border-[#262626] bg-[#121212] px-2 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
