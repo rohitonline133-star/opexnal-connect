@@ -338,7 +338,7 @@ const messages = {
     storyLiveSettings: "સ્ટોરી અને લાઇવ સેટિંગ",
     saveStoryArchive: "સ્ટોરી આર્કાઇવમાં સાચવો",
     allowMessageSharing: "મેસેજમાં શેર કરવાની મંજૂરી આપો",
-    allowStoryResharingDescription: "લોકોને તમારી સ્ટોરી મેસેજમાં અન્ય લોકો સાથે શેર કરવાની મંજૂરી આપો."
+    allowStoryResharingDescription: "લોકોને તમારી સ્ટોરી મેસેજમાં અન્ય લોકો સાથે શેર કરવાની મંજૂરી આપો.",
     everyone: "દરેક વ્યક્તિ",
     followingBack: "તમે જેમને ફોલો કરો છો અને તેઓ પણ તમને ફોલો કરે છે",
     disableReplies: "બંધ (સ્ટોરીના જવાબો બંધ કરો)",
