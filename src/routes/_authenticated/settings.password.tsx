@@ -34,15 +34,15 @@ function SettingsPasswordPage() {
     setErrorMessage(null);
 
     if (!currentPassword) {
-      setErrorMessage("Please enter your current password.");
+      setErrorMessage(t("currentPasswordRequired"));
       return;
     }
     if (!passwordEval.isValid) {
-      setErrorMessage(passwordEval.errors[0] || "New password is not strong enough.");
+      setErrorMessage(passwordEval.errors[0] || t("newPasswordWeak"));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setErrorMessage("New passwords do not match.");
+      setErrorMessage(t("passwordsDoNotMatch"));
       return;
     }
 
@@ -59,7 +59,7 @@ function SettingsPasswordPage() {
 
       const data = await res.json();
       if (!res.ok) {
-        setErrorMessage(data.error || "Failed to update password");
+        setErrorMessage(data.error || t("passwordUpdateFailed"));
         return;
       }
 
@@ -86,10 +86,7 @@ function SettingsPasswordPage() {
         <div className="p-4 space-y-6">
           <div className="p-3.5 bg-[#121212] border border-[#262626] rounded-xl flex items-center gap-3 text-xs text-gray-300">
             <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-            <p>
-              Your password should be at least 8 characters and include a combination of numbers,
-              letters and special characters.
-            </p>
+            <p>{t("passwordRequirement")}</p>
           </div>
 
           {errorMessage && (
@@ -115,7 +112,7 @@ function SettingsPasswordPage() {
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   required
-                  placeholder="Enter current password"
+                  placeholder={t("currentPasswordPlaceholder")}
                   className="w-full h-11 pl-10 pr-11 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition"
                 />
               </div>
@@ -133,7 +130,7 @@ function SettingsPasswordPage() {
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   required
-                  placeholder="Enter new strong password"
+                  placeholder={t("newPasswordPlaceholder")}
                   className="w-full h-11 pl-10 pr-11 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition"
                 />
                 <button
@@ -190,7 +187,7 @@ function SettingsPasswordPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  placeholder="Re-type new password"
+                  placeholder={t("confirmPasswordPlaceholder")}
                   className="w-full h-11 pl-10 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition"
                 />
               </div>
