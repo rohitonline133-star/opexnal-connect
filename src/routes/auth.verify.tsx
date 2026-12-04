@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { CheckCircle2, Mail, Smartphone } from "lucide-react";
 import { z } from "zod";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 const verifySearchSchema = z.object({
   verified: z.enum(["1"]).optional(),
@@ -15,20 +16,21 @@ export const Route = createFileRoute("/auth/verify")({
 });
 
 function VerifyPage() {
+  const { t } = useLocale();
   const search = Route.useSearch();
   if (search.type === "phone") {
     return (
       <section className="w-full text-center text-[#262626]">
         <Smartphone className="mx-auto mb-4 h-10 w-10 text-[#0866ff]" />
-        <h1 className="mb-2 text-2xl font-semibold">Phone verification</h1>
+        <h1 className="mb-2 text-2xl font-semibold">{t("phoneVerification")}</h1>
         <p className="mb-6 text-sm text-[#737373]">
-          SMS verification is not enabled on this Opexnal deployment yet. No code has been sent.
+          {t("phoneVerificationUnavailable")}
         </p>
         <Link
           to="/auth/signup"
           className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#0866ff] text-sm font-semibold text-white"
         >
-          Continue with email
+          {t("continueWithEmail")}
         </Link>
       </section>
     );
@@ -37,7 +39,7 @@ function VerifyPage() {
     return (
       <section className="w-full text-center text-[#262626]">
         <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-emerald-600" />
-        <h1 className="mb-2 text-2xl font-semibold">Email verified</h1>
+        <h1 className="mb-2 text-2xl font-semibold">{t("emailVerified")}</h1>
         <p className="mb-6 text-sm text-[#737373]">
           Your email address has been confirmed. You can now log in.
         </p>
@@ -45,7 +47,7 @@ function VerifyPage() {
           to="/auth/login"
           className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#0866ff] text-sm font-semibold text-white"
         >
-          Log in
+          {t("logIn")}
         </Link>
       </section>
     );
@@ -53,15 +55,15 @@ function VerifyPage() {
   return (
     <section className="w-full text-center text-[#262626]">
       <Mail className="mx-auto mb-4 h-10 w-10 text-[#0866ff]" />
-      <h1 className="mb-2 text-2xl font-semibold">Check your email</h1>
+      <h1 className="mb-2 text-2xl font-semibold">{t("checkEmail")}</h1>
       <p className="mb-6 text-sm text-[#737373]">
-        Open the verification link sent to your email address. The link expires after 30 minutes.
+        {t("emailVerificationInstructions")}
       </p>
       <Link
         to="/auth/login"
         className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#0866ff] text-sm font-semibold text-white"
       >
-        Back to Log In
+        {t("backToLogin")}
       </Link>
     </section>
   );
