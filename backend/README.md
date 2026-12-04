@@ -15,7 +15,25 @@ Requirements: Node.js 22+, PostgreSQL 15+.
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_archive.sql
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_like_visibility.sql
    psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql
 5. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
+
+
+
+### Username uniqueness migration
+
+The `20261202_username_case_insensitive.sql` migration creates a unique index on `lower(username)`, so usernames that differ only by letter case cannot be registered as separate accounts. Run it after the base schema and preceding migrations, before enabling public signup on an existing database. The migration intentionally stops if existing accounts contain case-only duplicate usernames; resolve those records deliberately before rerunning it. Do not remove the preflight check or bypass the unique index.
+
+For an already-running Render database, confirm the index exists before considering the migration complete:
+
+```sql
+SELECT indexname
+FROM pg_indexes
+WHERE tablename = 'users'
+  AND indexname = 'users_username_lower_unique_idx';
+```
+
+This is a read-only verification query. Apply the migration using a database-owner/migration connection only after reviewing the duplicate-user preflight; do not expose database credentials or add broad public IP access just to run it.
 
 ## Endpoints
 
