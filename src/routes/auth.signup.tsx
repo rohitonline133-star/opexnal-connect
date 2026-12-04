@@ -48,12 +48,14 @@ function SignupPage() {
         apiUrl(`/api/v1/auth/username-availability?username=${encodeURIComponent(value)}`),
         { cache: "no-store", headers: { Accept: "application/json" } },
       );
-      if (
-        !(response.headers.get("content-type") || "").toLowerCase().includes("application/json")
-      ) {
-        return null;
+      const responseText = await response.text();
+      let parsed: unknown = null;
+      try {
+        parsed = responseText ? JSON.parse(responseText) : null;
+      } catch {
+        parsed = null;
       }
-      const payload = (await response.json().catch(() => null)) as {
+      const payload = parsed as {
         available?: boolean;
         data?: { available?: boolean };
         error?: string;
@@ -63,11 +65,14 @@ function SignupPage() {
         setErrorMessage(
           payload?.error ||
             payload?.message ||
-            `Username service returned HTTP ${response.status}. Check OPEXNAL_API_URL and the first-party API deployment.`,
+            `Username service returned HTTP ${response.status}. Check the Opexnal API deployment.`,
         );
         return null;
       }
-      if (!payload) return null;
+      if (!payload || typeof payload !== "object") {
+        setErrorMessage("Opexnal API returned an unreadable username result. Please retry.");
+        return null;
+      }
       if (typeof payload.available === "boolean") return payload.available;
       if (typeof payload.data?.available === "boolean") return payload.data.available;
       return null;
