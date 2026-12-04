@@ -687,10 +687,15 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     () => ({
       locale,
       t: (key) => {
-        if (locale === "hi") return messages.hi[key];
-        if (locale === "gu") return messages.gu[key];
-        if (locale === "en") return messages.en[key];
-        return extraMessages[locale]?.[key] ?? navigationMessages[locale]?.[key as keyof NavigationMessages] ?? messages.en[key];
+        const localized =
+          locale === "hi"
+            ? (messages.hi as Partial<Record<MessageKey, string>>)[key]
+            : locale === "gu"
+              ? (messages.gu as Partial<Record<MessageKey, string>>)[key]
+              : locale === "en"
+                ? messages.en[key]
+                : navigationMessages[locale]?.[key as keyof NavigationMessages];
+        return localized ?? extraMessages[locale]?.[key] ?? messages.en[key];
       },
       changeLocale: (next) => {
         setStoredLocale(next);
