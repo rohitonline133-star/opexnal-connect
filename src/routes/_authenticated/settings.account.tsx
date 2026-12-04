@@ -122,7 +122,7 @@ function SettingsAccountPage() {
               <label className="text-xs font-semibold text-gray-300">{t("mobilePhone")}</label>
               <div className="flex gap-2">
                 <select
-                  aria-label="Country calling code"
+                  aria-label={t("countryCallingCode")}
                   value={phoneCountry}
                   onChange={(event) => setPhoneCountry(event.target.value)}
                   className="h-11 max-w-[48%] rounded-xl border border-[#262626] bg-[#121212] px-2 text-sm text-white focus:outline-none focus:border-[#8B5CF6]"
@@ -143,7 +143,7 @@ function SettingsAccountPage() {
                     autoComplete="tel-national"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Phone number"
+                    placeholder={t("phoneNumberPlaceholder")}
                     className="h-11 w-full rounded-xl border border-[#262626] bg-[#121212] pl-10 pr-4 text-sm text-white placeholder-gray-500 transition focus:border-[#8B5CF6] focus:outline-none"
                   />
                 </div>
