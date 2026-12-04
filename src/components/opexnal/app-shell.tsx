@@ -33,7 +33,7 @@ export function AppShell({
         aria-label="Primary"
         className="safe-bottom fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md items-center justify-around border-t border-border bg-background/95 px-2 pt-2 backdrop-blur"
       >
-        {tabs.map(({ to, label, labelKey, icon: Icon, ...rest }) => {
+        {tabs.map(({ to, labelKey, icon: Icon, ...rest }) => {
           const translatedLabel = t(labelKey);
           const primary = "primary" in rest && rest.primary;
           const active =
