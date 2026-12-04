@@ -12,6 +12,9 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { LocaleProvider } from "@/components/opexnal/locale-provider";
+import { getStoredLocale } from "@/lib/locale";
+import { isRtlLocale } from "@/lib/supported-locales";
 
 function NotFoundComponent() {
   return (
@@ -128,6 +131,9 @@ function RootComponent() {
 
   useEffect(() => {
     try {
+      const savedLocale = getStoredLocale();
+      document.documentElement.lang = savedLocale;
+      document.documentElement.dir = isRtlLocale(savedLocale) ? "rtl" : "ltr";
       const colourEnabled = window.localStorage.getItem("opexnal-colour-enabled") === "true";
       const colourTheme = window.localStorage.getItem("opexnal-colour-theme") || "emerald";
       if (colourEnabled) document.documentElement.setAttribute("data-opexnal-theme", colourTheme);
@@ -166,9 +172,11 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
-      {mounted && <Toaster position="top-center" />}
+      <LocaleProvider>
+        {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
+        <Outlet />
+        {mounted && <Toaster position="top-center" />}
+      </LocaleProvider>
     </QueryClientProvider>
   );
 }
