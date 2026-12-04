@@ -8,7 +8,10 @@ export const Route = createFileRoute("/_authenticated/settings/security")({
   head: () => ({
     meta: [
       { title: "Security Settings - Opexnal" },
-      { name: "description", content: "Manage two-factor authentication and security parameters." },
+      {
+        name: "description",
+        content: "Manage two-factor authentication and security parameters.",
+      },
     ],
   }),
   component: SecuritySettingsPage,
