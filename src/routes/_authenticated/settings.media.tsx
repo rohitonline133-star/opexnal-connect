@@ -70,7 +70,7 @@ function SettingsMediaPage() {
         <div className="p-4 space-y-6">
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Cellular Data Usage
+              {t("cellularDataUsage")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
@@ -87,7 +87,7 @@ function SettingsMediaPage() {
                   {t("uploadHighestQuality")}
                 </span>
                 <p className="text-xs text-gray-400">
-                  Always upload 4K and uncompressed audio even on mobile
+                  {t("highQualityUploadDescription")}
                 </p>
               </div>
               <Switch checked={highQualityUploads} onCheckedChange={setHighQualityUploads} />
@@ -99,7 +99,7 @@ function SettingsMediaPage() {
                   {t("autoplayReelsCellular")}
                 </span>
                 <p className="text-xs text-gray-400">
-                  Stream reels automatically without tapping play
+                  {t("autoplayDescription")}
                 </p>
               </div>
               <Switch checked={autoPlayVideos} onCheckedChange={setAutoPlayVideos} />
