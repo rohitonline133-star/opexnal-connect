@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { User, Mail, Phone, Calendar, ArrowLeft, Save, Loader2, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
@@ -40,6 +40,23 @@ function SettingsAccountPage() {
   const [phoneCountry, setPhoneCountry] = useState("IN");
   const [dob, setDob] = useState(settings?.dateOfBirth || "");
   const [recoveryEmail, setRecoveryEmail] = useState(settings?.recoveryEmail || "");
+
+  useEffect(() => {
+    if (!settings) return;
+    setEmail(settings.email || user?.email || "");
+    const savedPhone = settings.phone || "";
+    const matchedCountry = PHONE_COUNTRIES
+      .filter((country) => savedPhone.startsWith(country.dialCode))
+      .sort((a, b) => b.dialCode.length - a.dialCode.length)[0];
+    if (matchedCountry) {
+      setPhoneCountry(matchedCountry.iso2);
+      setPhone(savedPhone.slice(matchedCountry.dialCode.length));
+    } else {
+      setPhone(savedPhone);
+    }
+    setDob(settings.dateOfBirth || "");
+    setRecoveryEmail(settings.recoveryEmail || "");
+  }, [settings, user?.email]);
 
   const saveMutation = useMutation({
     mutationFn: async () => {
