@@ -26,7 +26,7 @@ const messages = {
     languageTitle: "App Language",
     languageDescription: "Choose your preferred language. Your selection is saved on this device.",
     translationCoverageNotice:
-      "Translations are currently complete for English, Hindi, and Gujarati. Other languages may show English until their translations are reviewed and added.",
+      "Navigation labels are available in all 59 languages. Settings translations are partial; untranslated text falls back to English while remaining screens are localized and reviewed.",
     languageSaved: "Language preference saved",
     phoneNumber: "Phone number",
     back: "Go back",
@@ -88,6 +88,11 @@ const messages = {
     privacySaveFailed: "Failed to update privacy settings",
     accountSecurity: "Account Security",
     twoFactor: "Two-Factor Authentication (2FA)",
+    passwordGuidance: "Use at least 8 characters with a mix of letters, numbers and symbols.",
+    enterCurrentPassword: "Enter current password",
+    enterNewStrongPassword: "Enter a new strong password",
+    countryCallingCode: "Country calling code",
+    phoneNumberPlaceholder: "Phone number",
     offensiveComments: "Offensive Comments",
     offensiveCommentsDescription: "Comments that may be offensive will be automatically filtered.",
     offensiveFilterDescription: "Stricter AI classification of scam and hate speech.",
@@ -131,7 +136,7 @@ const messages = {
     languageTitle: "ऐप की भाषा",
     languageDescription: "अपनी पसंदीदा भाषा चुनें। आपका चयन इस डिवाइस पर सेव रहेगा।",
     translationCoverageNotice:
-      "नेविगेशन के मुख्य शब्द सभी 59 भाषाओं में उपलब्ध हैं। खाता और भाषा सेटिंग के पूरे अनुवाद अभी अंग्रेज़ी, हिंदी और गुजराती में उपलब्ध हैं; अन्य स्क्रीन पर कुछ टेक्स्ट अंग्रेज़ी में दिख सकता है।",
+      "नेविगेशन के मुख्य शब्द सभी 59 भाषाओं में उपलब्ध हैं। सेटिंग्स के अनुवाद अभी आंशिक हैं; जिन शब्दों का अनुवाद नहीं हुआ है वे अंग्रेज़ी में दिखेंगे।",
     languageSaved: "भाषा की पसंद सेव हो गई",
     phoneNumber: "फ़ोन नंबर",
     back: "वापस जाएँ",
@@ -193,6 +198,11 @@ const messages = {
     privacySaveFailed: "प्राइवेसी सेटिंग अपडेट नहीं हो सकीं",
     accountSecurity: "खाता सुरक्षा",
     twoFactor: "दो-चरणीय प्रमाणीकरण (2FA)",
+    passwordGuidance: "कम-से-कम 8 अक्षरों का पासवर्ड रखें, जिसमें अक्षर, अंक और विशेष चिह्न हों।",
+    enterCurrentPassword: "वर्तमान पासवर्ड दर्ज करें",
+    enterNewStrongPassword: "नया मज़बूत पासवर्ड दर्ज करें",
+    countryCallingCode: "देश का कॉलिंग कोड",
+    phoneNumberPlaceholder: "फ़ोन नंबर",
   },
   gu: {
     home: "હોમ",
@@ -217,7 +227,7 @@ const messages = {
     languageTitle: "એપની ભાષા",
     languageDescription: "તમારી પસંદગીની ભાષા પસંદ કરો. તમારી પસંદગી આ ઉપકરણ પર સાચવવામાં આવશે.",
     translationCoverageNotice:
-      "નેવिगેશનના મુખ્ય શબ્દો તમામ 59 ભાષાઓમાં ઉપલબ્ધ છે. ખાતા અને ભાષા સેટિંગના સંપૂર્ણ અનુવાદ અંગ્રેજી, હિન્દી અને ગુજરાતી ભાષામાં ઉપલબ્ધ છે; અન્ય સ્ક્રીન પર કેટલાક શબ્દો અંગ્રેજીમાં દેખાઈ શકે છે.",
+      "નેવિગેશનના મુખ્ય શબ્દો તમામ 59 ભાષાઓમાં ઉપલબ્ધ છે. સેટિંગ્સના અનુવાદ હાલમાં આંશિક છે; અનુવાદ ન થયેલા શબ્દો અંગ્રેજીમાં દેખાશે.",
     languageSaved: "ભાષાની પસંદગી સાચવાઈ",
     phoneNumber: "ફોન નંબર",
     back: "પાછા જાઓ",
@@ -278,6 +288,11 @@ const messages = {
     privacySaveFailed: "ગોપનીયતા સેટિંગ અપડેટ થઈ શક્યાં નથી",
     accountSecurity: "ખાતાની સુરક્ષા",
     twoFactor: "બે-પરિબળ પ્રમાણીકરણ (2FA)",
+    passwordGuidance: "ઓછામાં ઓછા 8 અક્ષરોનો પાસવર્ડ રાખો, જેમાં અક્ષરો, અંકો અને વિશેષ ચિહ્નો હોય.",
+    enterCurrentPassword: "વર્તમાન પાસવર્ડ દાખલ કરો",
+    enterNewStrongPassword: "નવો મજબૂત પાસવર્ડ દાખલ કરો",
+    countryCallingCode: "દેશનો કૉલિંગ કોડ",
+    phoneNumberPlaceholder: "ફોન નંબર",
   },
 } as const;
 
