@@ -2,13 +2,14 @@ import type { ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Home, Search, PlusSquare, User, Clapperboard, ArrowLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 const tabs = [
-  { to: "/home", label: "Home", icon: Home },
-  { to: "/reels", label: "Reels", icon: Clapperboard },
-  { to: "/create", label: "Create", icon: PlusSquare, primary: true },
-  { to: "/explore", label: "Search", icon: Search },
-  { to: "/profile", label: "Profile", icon: User },
+  { to: "/home", label: "Home", labelKey: "home", icon: Home },
+  { to: "/reels", label: "Reels", labelKey: "reels", icon: Clapperboard },
+  { to: "/create", label: "Create", labelKey: "create", icon: PlusSquare, primary: true },
+  { to: "/explore", label: "Search", labelKey: "search", icon: Search },
+  { to: "/profile", label: "Profile", labelKey: "profile", icon: User },
 ] as const;
 
 export function AppShell({
@@ -21,6 +22,7 @@ export function AppShell({
   activeTab?: string;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { t } = useLocale();
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background">
@@ -31,7 +33,8 @@ export function AppShell({
         aria-label="Primary"
         className="safe-bottom fixed inset-x-0 bottom-0 z-40 mx-auto flex w-full max-w-md items-center justify-around border-t border-border bg-background/95 px-2 pt-2 backdrop-blur"
       >
-        {tabs.map(({ to, label, icon: Icon, ...rest }) => {
+        {tabs.map(({ to, label, labelKey, icon: Icon, ...rest }) => {
+          const translatedLabel = t(labelKey);
           const primary = "primary" in rest && rest.primary;
           const active =
             (activeTab && to === `/${activeTab}`) ||
@@ -41,7 +44,7 @@ export function AppShell({
             <Link
               key={to}
               to={to}
-              aria-label={label}
+              aria-label={translatedLabel}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "flex h-11 w-11 items-center justify-center rounded-xl transition-colors",
