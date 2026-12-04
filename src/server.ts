@@ -21,16 +21,13 @@ async function getServerEntry(): Promise<ServerEntry> {
 }
 
 async function proxyFirstPartyApi(request: Request): Promise<Response> {
-  const configuredOrigin = process.env["OPEXNAL_API_URL"] || process.env["VITE_OPEXNAL_API_URL"];
-  if (!configuredOrigin) {
-    return Response.json(
-      {
-        error:
-          "Opexnal's first-party API is not configured. Set OPEXNAL_API_URL on the web server.",
-      },
-      { status: 503, headers: { "Cache-Control": "no-store" } },
-    );
-  }
+  // The browser uses a same-origin /api/v1 proxy by default. Keep the deployed
+  // first-party API origin here so Cloudflare does not need a browser CORS call
+  // or a separately configured build-time VITE_* variable.
+  const configuredOrigin =
+    process.env["OPEXNAL_API_URL"] ||
+    process.env["VITE_OPEXNAL_API_URL"] ||
+    "https://opexnal-api-rik9.onrender.com";
 
   let apiOrigin: URL;
   try {
