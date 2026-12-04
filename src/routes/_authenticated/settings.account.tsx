@@ -45,9 +45,9 @@ function SettingsAccountPage() {
     if (!settings) return;
     setEmail(settings.email || user?.email || "");
     const savedPhone = settings.phone || "";
-    const matchedCountry = PHONE_COUNTRIES
-      .filter((country) => savedPhone.startsWith(country.dialCode))
-      .sort((a, b) => b.dialCode.length - a.dialCode.length)[0];
+    const matchedCountry = PHONE_COUNTRIES.filter((country) =>
+      savedPhone.startsWith(country.dialCode),
+    ).sort((a, b) => b.dialCode.length - a.dialCode.length)[0];
     if (matchedCountry) {
       setPhoneCountry(matchedCountry.iso2);
       setPhone(savedPhone.slice(matchedCountry.dialCode.length));
