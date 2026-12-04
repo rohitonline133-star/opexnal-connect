@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getStoredLocale, setStoredLocale } from "@/lib/locale";
 import { normalizeLocale, isRtlLocale } from "@/lib/supported-locales";
-import { navigationMessages } from "@/lib/navigation-messages";
+import { navigationMessages, type NavigationMessages } from "@/lib/navigation-messages";
+import type { SupportedLocale } from "@/lib/supported-locales";
 
 const messages = {
   en: {
@@ -847,7 +848,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
               ? (messages.gu as Partial<Record<MessageKey, string>>)[key]
               : locale === "en"
                 ? messages.en[key]
-                : navigationMessages[locale]?.[key as keyof NavigationMessages];
+                : navigationMessages[locale as SupportedLocale]?.[key as keyof NavigationMessages];
         return localized ?? extraMessages[locale]?.[key] ?? messages.en[key];
       },
       changeLocale: (next) => {
