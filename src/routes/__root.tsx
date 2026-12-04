@@ -128,6 +128,8 @@ function RootComponent() {
 
   useEffect(() => {
     try {
+      const savedLocale = window.localStorage.getItem("opexnal-locale") || "en";
+      document.documentElement.lang = savedLocale;
       const colourEnabled = window.localStorage.getItem("opexnal-colour-enabled") === "true";
       const colourTheme = window.localStorage.getItem("opexnal-colour-theme") || "emerald";
       if (colourEnabled) document.documentElement.setAttribute("data-opexnal-theme", colourTheme);
