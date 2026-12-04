@@ -4,6 +4,7 @@ import { Loader2, AlertCircle, Eye, EyeOff } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 const loginSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -39,6 +40,7 @@ export const Route = createFileRoute("/auth/login")({
 });
 
 function LoginPage() {
+  const { t } = useLocale();
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [identity, setIdentity] = useState(search.identity || "");
@@ -77,11 +79,11 @@ function LoginPage() {
     e.preventDefault();
     setErrorMessage(null);
     if (!identity.trim()) {
-      setErrorMessage("Enter your username, email or mobile number.");
+      setErrorMessage(t("identityRequired"));
       return;
     }
     if (!password) {
-      setErrorMessage("Enter your password.");
+      setErrorMessage(t("passwordRequired"));
       return;
     }
     setLoading(true);
@@ -120,7 +122,7 @@ function LoginPage() {
           navigate({ to: safeRedirect(search.redirect), replace: true });
         }
       } else {
-        const message = "Sign in could not be completed. Please try again.";
+        const message = t("loginFailed");
         setErrorMessage(message);
         toast.error(message);
       }
@@ -150,8 +152,8 @@ function LoginPage() {
           <input
             id="login-identity-input"
             type="text"
-            placeholder="Username, email or mobile"
-            aria-label="Username, email or mobile number"
+            placeholder={t("authIdentityPlaceholder")}
+            aria-label={t("authIdentityPlaceholder")}
             autoComplete="username"
             autoCapitalize="none"
             value={identity}
@@ -165,7 +167,7 @@ function LoginPage() {
           <input
             id="login-password-input"
             type={showPassword ? "text" : "password"}
-            placeholder="Password"
+            placeholder={t("authPasswordPlaceholder")}
             aria-label="Password"
             autoComplete="current-password"
             value={password}
@@ -177,7 +179,7 @@ function LoginPage() {
           <button
             type="button"
             onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? "Hide password" : "Show password"}
+            aria-label={showPassword ? t("hidePassword") : t("showPassword")}
             className="absolute inset-y-0 right-4 inline-flex items-center justify-center text-[#737373]"
           >
             {showPassword ? <EyeOff size={24} /> : <Eye size={28} />}
@@ -190,7 +192,7 @@ function LoginPage() {
           className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[16px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
         >
           {loading && <Loader2 className="h-5 w-5 animate-spin" />}
-          {loading ? "Logging in…" : "Log in"}
+          {loading ? t("loggingIn") : t("logIn")}
         </button>
       </form>
 
@@ -199,7 +201,7 @@ function LoginPage() {
           to="/auth/forgot-password"
           className="text-[16px] font-medium text-[#262626] hover:underline"
         >
-          Forgot password?
+          {t("forgotPassword")}
         </Link>
       </div>
 
@@ -209,14 +211,14 @@ function LoginPage() {
           search={{ redirect: safeRedirect(search.redirect) }}
           className="flex h-[48px] w-full items-center justify-center rounded-full border border-[#0866ff] text-[16px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
         >
-          Create new account
+          {t("createAccount")}
         </Link>
         {savedProfiles.length > 0 && (
           <Link
             to="/auth/accounts"
             className="mt-4 block text-center text-sm font-medium text-[#0866ff]"
           >
-            Switch accounts
+            {t("switchAccounts")}
           </Link>
         )}
       </div>
