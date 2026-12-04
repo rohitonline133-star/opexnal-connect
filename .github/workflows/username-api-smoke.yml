@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - name: Verify live Render API and database health
+      - name: Verify live Render API, database, username endpoint and AI Studio CORS
         shell: bash
         run: |
           node --input-type=module <<'NODE'
@@ -71,9 +71,8 @@ jobs:
             },
           );
 
-          const usernameUrl = `${api}/api/v1/auth/username-availability?username=its_online`;
           await requestJson(
-            usernameUrl,
+            `${api}/api/v1/auth/username-availability?username=its_online`,
             "Render username availability",
             (data) => {
               if (data.username !== "its_online" || typeof data.available !== "boolean") {
@@ -82,14 +81,22 @@ jobs:
             },
           );
 
-          const webProxy = "https://opexnal.com";
-          await requestJson(
-            `${webProxy}/api/v1/auth/username-availability?username=its_online`,
-            "Opexnal official website username availability",
-            (data) => {
-              if (data.username !== "its_online" || typeof data.available !== "boolean") {
-                throw new Error("Web proxy did not return { username, available }");
-              }
+          const origin = "https://opexnal.ai.studio";
+          const preflight = await fetch(
+            `${api}/api/v1/auth/username-availability?username=its_online`,
+            {
+              method: "OPTIONS",
+              headers: {
+                Origin: origin,
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "accept",
+              },
+              signal: AbortSignal.timeout(10000),
             },
           );
+          const allowedOrigin = preflight.headers.get("access-control-allow-origin");
+          if (preflight.status !== 204 || allowedOrigin !== origin) {
+            throw new Error(`AI Studio CORS failed: HTTP ${preflight.status}, allow-origin=${allowedOrigin}`);
+          }
+          console.log(`PASS AI Studio CORS preflight: ${allowedOrigin}`);
           NODE
