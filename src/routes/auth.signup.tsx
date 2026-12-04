@@ -76,7 +76,12 @@ function SignupPage() {
       if (typeof payload.available === "boolean") return payload.available;
       if (typeof payload.data?.available === "boolean") return payload.data.available;
       return null;
-    } catch {
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error
+          ? `Could not reach Opexnal username service: ${error.message}`
+          : "Could not reach Opexnal username service. Check your connection and try again.",
+      );
       return null;
     }
   };
