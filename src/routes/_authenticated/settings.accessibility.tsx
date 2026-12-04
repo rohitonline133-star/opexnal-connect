@@ -59,7 +59,11 @@ function SettingsAccessibilityPage() {
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title={t("accessibility")} showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader
+          title={t("accessibility")}
+          showBack
+          onBack={() => navigate({ to: "/settings" })}
+        />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
@@ -70,9 +74,7 @@ function SettingsAccessibilityPage() {
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("autoCaptions")}</span>
-                <p className="text-xs text-gray-400">
-                  {t("autoCaptionsDescription")}
-                </p>
+                <p className="text-xs text-gray-400">{t("autoCaptionsDescription")}</p>
               </div>
               <Switch checked={autoCaptions} onCheckedChange={setAutoCaptions} />
             </div>
@@ -80,9 +82,7 @@ function SettingsAccessibilityPage() {
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("highContrast")}</span>
-                <p className="text-xs text-gray-400">
-                  {t("highContrastDescription")}
-                </p>
+                <p className="text-xs text-gray-400">{t("highContrastDescription")}</p>
               </div>
               <Switch checked={highContrast} onCheckedChange={setHighContrast} />
             </div>
