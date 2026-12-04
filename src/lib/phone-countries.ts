@@ -950,7 +950,7 @@ export const PHONE_COUNTRIES: PhoneCountry[] = [
   {
     "name": "Vatican City",
     "iso2": "VA",
-    "dialCode": "+3"
+    "dialCode": "+379"
   },
   {
     "name": "Venezuela",
