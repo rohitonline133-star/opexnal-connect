@@ -84,7 +84,7 @@ function SettingsHiddenWordsPage() {
         <div className="p-4 space-y-6">
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Offensive Comments
+              {t("offensiveComments")}
             </h3>
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
@@ -93,7 +93,7 @@ function SettingsHiddenWordsPage() {
                   {t("hideOffensiveComments")}
                 </span>
                 <p className="text-xs text-gray-400">
-                  Comments that may be offensive will be automatically filtered
+                  {t("offensiveCommentsDescription")}
                 </p>
               </div>
               <Switch checked={hideOffensive} onCheckedChange={setHideOffensive} />
@@ -105,7 +105,7 @@ function SettingsHiddenWordsPage() {
                   {t("advancedCommentFiltering")}
                 </span>
                 <p className="text-xs text-gray-400">
-                  Stricter AI classification of scam and hate speech
+                  {t("offensiveFilterDescription")}
                 </p>
               </div>
               <Switch checked={advancedFilter} onCheckedChange={setAdvancedFilter} />
@@ -114,7 +114,7 @@ function SettingsHiddenWordsPage() {
 
           <div className="space-y-3">
             <h3 className="text-xs font-bold uppercase tracking-wider text-gray-400">
-              Custom Word Blacklist
+              {t("customWordBlacklist")}
             </h3>
 
             <form onSubmit={handleAddWord} className="flex gap-2">
@@ -122,7 +122,7 @@ function SettingsHiddenWordsPage() {
                 type="text"
                 value={wordInput}
                 onChange={(e) => setWordInput(e.target.value)}
-                placeholder="Add a phrase or word to block..."
+                placeholder={t("addPhrasePlaceholder")}
                 className="flex-1 h-10 px-3 bg-[#121212] border border-[#262626] rounded-xl text-xs text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6]"
               />
               <button
