@@ -93,7 +93,7 @@ function Privacy() {
           left={
             <Link
               to="/settings"
-              aria-label="Back"
+              aria-label={t("back")}
               className="text-muted-foreground hover:text-foreground"
             >
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
@@ -111,10 +111,10 @@ function Privacy() {
           <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface px-4 py-3.5">
             <div className="min-w-0 flex-1">
               <Label htmlFor="private-account" className="text-sm font-medium">
-                Private account
+                {t("privateAccount")}
               </Label>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Only approved followers can see your posts.
+                {t("privateAccountDescription")}
               </p>
             </div>
             <Switch
@@ -127,10 +127,10 @@ function Privacy() {
           <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface px-4 py-3.5">
             <div className="min-w-0 flex-1">
               <Label htmlFor="activity-status" className="text-sm font-medium">
-                Show activity status
+                {t("activityStatus")}
               </Label>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                Let people see when you were last active.
+                {t("activityStatusDescription")}
               </p>
             </div>
             <Switch
@@ -142,7 +142,7 @@ function Privacy() {
 
           <div className="rounded-2xl border border-border bg-surface px-4 py-3.5">
             <Label htmlFor="tags" className="text-sm font-medium">
-              Who can tag you
+              {t("whoCanTag")}
             </Label>
             <Select
               value={profile.allow_tags_from}
@@ -163,7 +163,7 @@ function Privacy() {
 
           <div className="rounded-2xl border border-border bg-surface px-4 py-3.5">
             <Label htmlFor="mentions" className="text-sm font-medium">
-              Who can mention you
+              {t("whoCanMention")}
             </Label>
             <Select
               value={profile.allow_mentions_from}
