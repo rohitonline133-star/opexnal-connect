@@ -7,6 +7,7 @@ import { useSession } from "@/hooks/use-session";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getStoredSettings, updateSettings } from "@/lib/settings-store";
 import { PHONE_COUNTRIES, countryFlag } from "@/lib/phone-countries";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 export const Route = createFileRoute("/_authenticated/settings/account")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/settings/account")({
 
 function SettingsAccountPage() {
   const navigate = useNavigate();
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const { session, user } = useSession();
   const userId = user?.id || session?.user?.id || "";
@@ -52,10 +54,10 @@ function SettingsAccountPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", userId] });
-      toast.success("Account information saved successfully.");
+      toast.success(t("saved"));
     },
     onError: () => {
-      toast.error("Failed to update account information.");
+      toast.error(t("saveFailed"));
     },
   });
 
@@ -63,7 +65,7 @@ function SettingsAccountPage() {
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
         <ScreenHeader
-          title="Account Details"
+          title={t("accountDetails")}
           showBack
           onBack={() => navigate({ to: "/settings" })}
         />
@@ -72,8 +74,7 @@ function SettingsAccountPage() {
           <div className="p-3.5 bg-[#121212] border border-[#262626] rounded-xl flex items-center gap-3 text-xs text-gray-300">
             <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
             <p>
-              Your contact details are encrypted and used for account verification and security
-              notifications.
+              {t("contactNotice")}
             </p>
           </div>
 
@@ -86,7 +87,7 @@ function SettingsAccountPage() {
           >
             {/* Email */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-300">Primary Email</label>
+              <label className="text-xs font-semibold text-gray-300">{t("primaryEmail")}</label>
               <div className="relative flex items-center">
                 <span className="absolute left-3.5 text-gray-400">
                   <Mail size={16} />
@@ -103,7 +104,7 @@ function SettingsAccountPage() {
 
             {/* Mobile Phone */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-300">Mobile Phone</label>
+              <label className="text-xs font-semibold text-gray-300">{t("mobilePhone")}</label>
               <div className="flex gap-2">
                 <select
                   aria-label="Country calling code"
@@ -132,12 +133,12 @@ function SettingsAccountPage() {
                   />
                 </div>
               </div>
-              <p className="text-[11px] text-gray-500">Select your country to add its international calling code.</p>
+              <p className="text-[11px] text-gray-500">{t("phoneHint")}</p>
             </div>
 
             {/* Date of Birth */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-300">Date of Birth</label>
+              <label className="text-xs font-semibold text-gray-300">{t("dateOfBirth")}</label>
               <div className="relative flex items-center">
                 <span className="absolute left-3.5 text-gray-400">
                   <Calendar size={16} />
@@ -151,13 +152,13 @@ function SettingsAccountPage() {
                 />
               </div>
               <p className="text-[11px] text-gray-500">
-                Used to verify age compliance and provide age-appropriate experiences.
+                {t("ageHint")}
               </p>
             </div>
 
             {/* Recovery Email */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-300">Backup Recovery Email</label>
+              <label className="text-xs font-semibold text-gray-300">{t("recoveryEmail")}</label>
               <div className="relative flex items-center">
                 <span className="absolute left-3.5 text-gray-400">
                   <Mail size={16} />
@@ -171,7 +172,7 @@ function SettingsAccountPage() {
                 />
               </div>
               <p className="text-[11px] text-gray-500">
-                Used strictly to verify account ownership if your primary email is compromised.
+                {t("recoveryHint")}
               </p>
             </div>
 
@@ -185,7 +186,7 @@ function SettingsAccountPage() {
               ) : (
                 <Save className="w-4 h-4" />
               )}
-              <span>Save Account Information</span>
+              <span>{t("saveAccount")}</span>
             </button>
           </form>
         </div>
