@@ -51,8 +51,8 @@ export function AuthLayout() {
         >
           <span className="text-[14px] leading-none text-[#73788b]">from</span>
           <span className="inline-flex items-center gap-1.5">
-            <OpexAiLogo size={34} alt="" />
-            <span className="text-[22px] font-semibold leading-none tracking-tight text-[#0878f9]">
+            <OpexAiLogo size={24} alt="" />
+            <span className="text-[16px] font-semibold leading-none tracking-tight text-[#0878f9]">
               Opex
             </span>
           </span>
