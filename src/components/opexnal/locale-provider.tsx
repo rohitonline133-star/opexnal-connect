@@ -77,6 +77,7 @@ const messages = {
     storyLiveSettings: "Story & Live Settings",
     saveStoryArchive: "Save Story to Archive",
     allowMessageSharing: "Allow Sharing to Messages",
+    allowStoryResharingDescription: "Let people share your story with others in messages.",
     everyone: "Everyone",
     followingBack: "People You Follow Back",
     disableReplies: "Off (Disable Story Replies)",
@@ -230,6 +231,7 @@ const messages = {
     storyLiveSettings: "स्टोरी और लाइव सेटिंग",
     saveStoryArchive: "स्टोरी को आर्काइव में सेव करें",
     allowMessageSharing: "मैसेज में शेयर करने दें",
+    allowStoryResharingDescription: "लोगों को आपकी स्टोरी मैसेज में दूसरों के साथ शेयर करने दें।"
     everyone: "सभी",
     followingBack: "वे लोग जिन्हें आप फ़ॉलो करते हैं और वे भी आपको फ़ॉलो करते हैं",
     disableReplies: "बंद (स्टोरी जवाब अक्षम करें)",
@@ -332,6 +334,7 @@ const messages = {
     storyLiveSettings: "સ્ટોરી અને લાઇવ સેટિંગ",
     saveStoryArchive: "સ્ટોરી આર્કાઇવમાં સાચવો",
     allowMessageSharing: "મેસેજમાં શેર કરવાની મંજૂરી આપો",
+    allowStoryResharingDescription: "લોકોને તમારી સ્ટોરી મેસેજમાં અન્ય લોકો સાથે શેર કરવાની મંજૂરી આપો."
     everyone: "દરેક વ્યક્તિ",
     followingBack: "તમે જેમને ફોલો કરો છો અને તેઓ પણ તમને ફોલો કરે છે",
     disableReplies: "બંધ (સ્ટોરીના જવાબો બંધ કરો)",
