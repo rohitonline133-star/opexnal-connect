@@ -105,7 +105,7 @@ function SettingsStoryPage() {
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("allowMessageSharing")}</span>
                 <p className="text-xs text-gray-400">
-                  {t("allowMessageSharing")}
+                  {t("allowStoryResharingDescription")}
                 </p>
               </div>
               <Switch checked={allowReshare} onCheckedChange={setAllowReshare} />
