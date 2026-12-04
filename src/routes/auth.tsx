@@ -20,7 +20,11 @@ export function AuthLayout() {
     <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
       <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
         <div className="relative flex h-10 items-center justify-center pt-2">
-          <Link to="/" aria-label="Back" className="absolute left-0 inline-flex h-10 w-10 items-center justify-start text-[#262626]">
+          <Link
+            to="/"
+            aria-label="Back"
+            className="absolute left-0 inline-flex h-10 w-10 items-center justify-start text-[#262626]"
+          >
             <ArrowLeft size={26} strokeWidth={2.2} />
           </Link>
           <label className="sr-only" htmlFor="auth-language">
