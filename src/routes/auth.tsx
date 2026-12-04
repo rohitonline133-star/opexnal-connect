@@ -39,8 +39,8 @@ export function AuthLayout() {
             ))}
           </select>
         </div>
-        <div className="flex justify-center pt-20" aria-label="Opexnal app logo">
-          <OpexnalMark className="h-[104px] w-[104px] rounded-[24px] sm:h-[112px] sm:w-[112px]" />
+        <div className="flex justify-center pt-8" aria-label="Opexnal app logo">
+          <OpexnalMark className="h-[64px] w-[64px] rounded-[16px]" />
         </div>
         <div className="flex min-h-0 flex-1 flex-col py-8">
           <Outlet />
