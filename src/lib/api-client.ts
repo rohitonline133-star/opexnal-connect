@@ -12,7 +12,15 @@ export function apiUrl(path: string): string {
     import.meta.env as ImportMetaEnv & { VITE_OPEXNAL_API_URL?: string }
   )?.VITE_OPEXNAL_API_URL?.trim();
 
-  if (!configuredOrigin) return normalizedPath;
+  if (!configuredOrigin) {
+    // Google AI Studio previews do not run the deployed same-origin API proxy.
+    // The backend explicitly allows this preview origin, so call the first-party
+    // API directly there while keeping production app traffic same-origin.
+    if (typeof window !== "undefined" && window.location.hostname === "aistudio.google.com") {
+      return `https://opexnal-api-rik9.onrender.com${normalizedPath}`;
+    }
+    return normalizedPath;
+  }
 
   const origin = configuredOrigin.replace(/\/+$/, "");
   if (
