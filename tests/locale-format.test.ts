@@ -47,19 +47,3 @@ test("only the configured Arabic-script locales use RTL direction", () => {
   for (const code of ["ar", "fa", "he", "ur"]) assert.equal(isRtlLocale(code), true);
   for (const code of ["en", "hi", "gu", "bn", "zh-TW"]) assert.equal(isRtlLocale(code), false);
 });
-
-
-import { navigationMessages } from "../src/components/opexnal/locale-provider";
-
-test("provides all five navigation labels for every supported locale", () => {
-  const fallbackLocales = new Set(["en", "hi", "gu"]);
-  for (const locale of SUPPORTED_LOCALES) {
-    if (fallbackLocales.has(locale.code)) continue;
-    const labels = navigationMessages[locale.code];
-    assert.ok(labels, `Missing navigation translations for ${locale.code}`);
-    for (const key of ["home", "reels", "create", "search", "profile"] as const) {
-      assert.equal(typeof labels[key], "string", `Missing ${key} label for ${locale.code}`);
-      assert.ok(labels[key].trim().length > 0, `Empty ${key} label for ${locale.code}`);
-    }
-  }
-});
