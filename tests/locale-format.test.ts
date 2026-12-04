@@ -35,7 +35,6 @@ test("sets RTL direction only for supported RTL locales", () => {
   assert.equal(getLocaleDirection("unknown"), "ltr");
 });
 
-
 test("all 59 configured locales normalize and have valid Intl number formatting", () => {
   assert.equal(SUPPORTED_LOCALES.length, 59);
   for (const item of SUPPORTED_LOCALES) {
