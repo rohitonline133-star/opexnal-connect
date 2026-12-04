@@ -30,7 +30,7 @@ function SecuritySettingsPage() {
         <div className="bg-card rounded-lg p-6 border shadow-sm space-y-4">
           <h2 className="text-xl font-semibold">{t("twoFactor")}</h2>
           <p className="text-sm text-muted-foreground">
-            TOTP-आधारित सुरक्षा सक्रिय करें। अपने Google Authenticator या Authy ऐप द्वारा अकाउंट को सुरक्षित करें।
+            {t("securityTwoFactorDescription")}
           </p>
 
           <TwoFactorSetup userEmail={userEmail} />
