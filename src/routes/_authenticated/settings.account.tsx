@@ -73,9 +73,7 @@ function SettingsAccountPage() {
         <div className="p-4 space-y-6">
           <div className="p-3.5 bg-[#121212] border border-[#262626] rounded-xl flex items-center gap-3 text-xs text-gray-300">
             <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
-            <p>
-              {t("contactNotice")}
-</p>
+            <p>{t("contactNotice")}</p>
           </div>
 
           <form
@@ -151,9 +149,7 @@ function SettingsAccountPage() {
                   className="w-full h-11 pl-10 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition"
                 />
               </div>
-              <p className="text-[11px] text-gray-500">
-                {t("ageHint")}
-</p>
+              <p className="text-[11px] text-gray-500">{t("ageHint")}</p>
             </div>
 
             {/* Recovery Email */}
@@ -171,9 +167,7 @@ function SettingsAccountPage() {
                   className="w-full h-11 pl-10 pr-4 bg-[#121212] border border-[#262626] rounded-xl text-sm text-white placeholder-gray-500 focus:outline-none focus:border-[#8B5CF6] transition"
                 />
               </div>
-              <p className="text-[11px] text-gray-500">
-                {t("recoveryHint")}
-</p>
+              <p className="text-[11px] text-gray-500">{t("recoveryHint")}</p>
             </div>
 
             <button
