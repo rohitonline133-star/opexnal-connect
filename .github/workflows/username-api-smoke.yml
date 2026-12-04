@@ -8,6 +8,8 @@ on:
       - "src/lib/api-client.ts"
       - "src/server.ts"
       - "backend/server.js"
+      - "backend/migrate.js"
+      - "package.json"
       - ".github/workflows/username-api-smoke.yml"
 
 permissions:
