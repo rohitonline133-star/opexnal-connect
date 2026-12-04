@@ -377,7 +377,7 @@ type NavigationMessages = Record<"home" | "reels" | "create" | "search" | "profi
 // Reviewed first-pass navigation labels for every language offered in the picker.
 // Other message keys intentionally fall back to English until their full screen
 // translations are added and reviewed.
-const navigationMessages: Partial<Record<string, NavigationMessages>> = {
+export const navigationMessages: Partial<Record<string, NavigationMessages>> = {
   bn: { home: "হোম", reels: "রিলস", create: "তৈরি করুন", search: "খুঁজুন", profile: "প্রোফাইল" },
   te: { home: "హోమ్", reels: "రీల్స్", create: "సృష్టించు", search: "వెతుకు", profile: "ప్రొఫైల్" },
   mr: { home: "मुख्यपृष्ठ", reels: "रील्स", create: "तयार करा", search: "शोधा", profile: "प्रोफाइल" },
