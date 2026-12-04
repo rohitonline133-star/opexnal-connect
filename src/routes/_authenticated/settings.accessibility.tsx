@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { useSession } from "@/hooks/use-session";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { getStoredSettings, updateSettings } from "@/lib/settings-store";
+import { useLocale } from "@/components/opexnal/locale-provider";
 
 export const Route = createFileRoute("/_authenticated/settings/accessibility")({
   head: () => ({
@@ -23,6 +24,7 @@ export const Route = createFileRoute("/_authenticated/settings/accessibility")({
 
 function SettingsAccessibilityPage() {
   const navigate = useNavigate();
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const { session, user } = useSession();
   const userId = user?.id || session?.user?.id || "";
@@ -47,17 +49,17 @@ function SettingsAccessibilityPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", userId] });
-      toast.success("Accessibility settings updated.");
+      toast.success(t("accessibilitySaved"));
     },
     onError: () => {
-      toast.error("Failed to update accessibility settings.");
+      toast.error(t("accessibilityFailed"));
     },
   });
 
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title="Accessibility" showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader title={t("accessibility")} showBack onBack={() => navigate({ to: "/settings" })} />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
@@ -67,9 +69,9 @@ function SettingsAccessibilityPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Always Show Auto-Captions</span>
+                <span className="text-sm font-semibold text-white">{t("autoCaptions")}</span>
                 <p className="text-xs text-gray-400">
-                  Generate real-time subtitles on reels and videos
+                  {t("autoCaptionsDescription")}
                 </p>
               </div>
               <Switch checked={autoCaptions} onCheckedChange={setAutoCaptions} />
@@ -77,9 +79,9 @@ function SettingsAccessibilityPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">High Contrast UI</span>
+                <span className="text-sm font-semibold text-white">{t("highContrast")}</span>
                 <p className="text-xs text-gray-400">
-                  Increase border definition and text visibility
+                  {t("highContrastDescription")}
                 </p>
               </div>
               <Switch checked={highContrast} onCheckedChange={setHighContrast} />
@@ -87,8 +89,8 @@ function SettingsAccessibilityPage() {
 
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-white">Reduced Motion</span>
-                <p className="text-xs text-gray-400">Minimize animations and transition effects</p>
+                <span className="text-sm font-semibold text-white">{t("reducedMotion")}</span>
+                <p className="text-xs text-gray-400">{t("reducedMotionDescription")}</p>
               </div>
               <Switch checked={reducedMotion} onCheckedChange={setReducedMotion} />
             </div>
@@ -105,7 +107,7 @@ function SettingsAccessibilityPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            <span>Save Preferences</span>
+            <span>{t("savePreferences")}</span>
           </button>
         </div>
       </div>
