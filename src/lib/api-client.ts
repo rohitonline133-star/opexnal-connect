@@ -1,9 +1,9 @@
 /**
- * Resolve a first-party API path to the configured API origin.
+ * Resolve a first-party API path.
  *
- * Leave VITE_OPEXNAL_API_URL unset to use the same-origin /api proxy route.
- * The web server must have OPEXNAL_API_URL configured to reach the first-party API.
- * Set VITE_OPEXNAL_API_URL only when the browser should call a public HTTPS API origin directly.
+ * Keep browser requests same-origin so the Cloudflare/TanStack server proxy can
+ * forward them to the first-party API without exposing cross-origin CORS details.
+ * Set VITE_OPEXNAL_API_URL only for an intentional direct browser-to-API setup.
  */
 export function apiUrl(path: string): string {
   if (/^https?:\/\//i.test(path)) return path;
@@ -12,10 +12,8 @@ export function apiUrl(path: string): string {
     import.meta.env as ImportMetaEnv & { VITE_OPEXNAL_API_URL?: string }
   )?.VITE_OPEXNAL_API_URL?.trim();
 
-  if (!configuredOrigin) {
-    if (import.meta.env?.DEV) return normalizedPath;
-    return "https://opexnal-api-rik9.onrender.com" + normalizedPath;
-  }
+  if (!configuredOrigin) return normalizedPath;
+
   const origin = configuredOrigin.replace(/\/+$/, "");
   if (
     !import.meta.env?.DEV &&
