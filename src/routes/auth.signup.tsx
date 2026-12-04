@@ -139,14 +139,14 @@ function SignupPage() {
     }
     if (step === "username") {
       if (username.length < 3) {
-        setErrorMessage(t("signupUsernameTaken"));
+        setErrorMessage(t("signupUsernameTooShort"));
         return false;
       }
       if (usernameStatus !== "available") {
         setErrorMessage(
           usernameStatus === "taken"
             ? t("signupUsernameTaken")
-            : "Wait for the username check to finish.",
+            : t("signupUsernameWait"),
         );
         return false;
       }
@@ -154,12 +154,12 @@ function SignupPage() {
     }
     if (step === "birthday") {
       if (!birthday) {
-        setErrorMessage(t("signupBirthdayTitle"));
+        setErrorMessage(t("signupDateRequired"));
         return false;
       }
       const dateParts = birthday.split("-");
-      if (dateParts.length !== 3 || dateParts.some((part) => !/^\\d+$/.test(part))) {
-        setErrorMessage(t("signupBirthdayTitle"));
+      if (dateParts.length !== 3 || dateParts.some((part) => !/^\d+$/.test(part))) {
+        setErrorMessage(t("signupDateInvalid"));
         return false;
       }
       const year = Number(dateParts[0]);
@@ -171,7 +171,7 @@ function SignupPage() {
         date.getUTCMonth() !== month - 1 ||
         date.getUTCDate() !== day
       ) {
-        setErrorMessage("Enter a valid date.");
+        setErrorMessage(t("signupDateInvalid"));
         return false;
       }
       const now = new Date();
@@ -179,21 +179,21 @@ function SignupPage() {
       if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day))
         age--;
       if (age < 13) {
-        setErrorMessage(t("signupBirthdayTitle"));
+        setErrorMessage(t("signupAgeRestriction"));
         return false;
       }
       return true;
     }
     if (step === "password") {
       if (!passwordEval.isValid) {
-        setErrorMessage(passwordEval.errors[0] || t("signupPasswordDescription"));
+        setErrorMessage(passwordEval.errors[0] || t("signupPasswordInvalid"));
         return false;
       }
       return true;
     }
     if (step === "terms") {
       if (!agreeTerms) {
-        setErrorMessage(t("signupTermsDescription"));
+        setErrorMessage(t("signupTermsRequired"));
         return false;
       }
       return true;
