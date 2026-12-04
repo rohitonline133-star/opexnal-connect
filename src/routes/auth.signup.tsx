@@ -4,6 +4,7 @@ import { Loader2, AlertCircle, CheckCircle2, XCircle, ArrowLeft, ArrowRight } fr
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { useLocale } from "@/components/opexnal/locale-provider";
 import { apiUrl } from "@/lib/api-client";
 import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account-security";
 
@@ -22,6 +23,7 @@ export const Route = createFileRoute("/auth/signup")({
 });
 
 function SignupPage() {
+  const { t } = useLocale();
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>("email");
@@ -122,7 +124,7 @@ function SignupPage() {
     if (step === "email") {
       const value = email.trim().toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-        setErrorMessage("Enter a valid email address.");
+        setErrorMessage(t("emailInvalid"));
         return false;
       }
       setEmail(value);
@@ -130,20 +132,20 @@ function SignupPage() {
     }
     if (step === "name") {
       if (!fullName.trim()) {
-        setErrorMessage("Enter your name.");
+        setErrorMessage(t("signupFullName"));
         return false;
       }
       return true;
     }
     if (step === "username") {
       if (username.length < 3) {
-        setErrorMessage("Username must be at least 3 characters.");
+        setErrorMessage(t("signupUsernameTaken"));
         return false;
       }
       if (usernameStatus !== "available") {
         setErrorMessage(
           usernameStatus === "taken"
-            ? "This username is not available."
+            ? t("signupUsernameTaken")
             : "Wait for the username check to finish.",
         );
         return false;
@@ -152,12 +154,12 @@ function SignupPage() {
     }
     if (step === "birthday") {
       if (!birthday) {
-        setErrorMessage("Enter your date of birth.");
+        setErrorMessage(t("signupBirthdayTitle"));
         return false;
       }
       const dateParts = birthday.split("-");
       if (dateParts.length !== 3 || dateParts.some((part) => !/^\\d+$/.test(part))) {
-        setErrorMessage("Enter a valid date.");
+        setErrorMessage(t("signupBirthdayTitle"));
         return false;
       }
       const year = Number(dateParts[0]);
@@ -177,21 +179,21 @@ function SignupPage() {
       if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day))
         age--;
       if (age < 13) {
-        setErrorMessage("You must be at least 13 years old to create an Opexnal account.");
+        setErrorMessage(t("signupBirthdayTitle"));
         return false;
       }
       return true;
     }
     if (step === "password") {
       if (!passwordEval.isValid) {
-        setErrorMessage(passwordEval.errors[0] || "Choose a stronger password.");
+        setErrorMessage(passwordEval.errors[0] || t("signupPasswordDescription"));
         return false;
       }
       return true;
     }
     if (step === "terms") {
       if (!agreeTerms) {
-        setErrorMessage("Agree to the Terms of Service and Privacy Policy to continue.");
+        setErrorMessage(t("signupTermsDescription"));
         return false;
       }
       return true;
@@ -235,12 +237,12 @@ function SignupPage() {
       }
       if (data?.emailVerificationRequired) {
         setStep("welcome");
-        toast.success("Account created. Enter the verification code sent to your email.");
+        toast.success(t("signupEmailSent"));
       } else {
-        setErrorMessage("The server did not confirm email verification. Please try again later.");
+        setErrorMessage(t("signupServerVerifyError"));
       }
     } catch (err: unknown) {
-      const message = err instanceof Error ? err.message : "Registration failed";
+      const message = err instanceof Error ? err.message : t("signupRegistrationFailed");
       setErrorMessage(message);
       toast.error(message);
     } finally {
@@ -250,7 +252,7 @@ function SignupPage() {
 
   const verifyEmailCode = async () => {
     if (!/^\d{6}$/.test(verificationCode)) {
-      setErrorMessage("Enter the 6-digit code sent to your email.");
+      setErrorMessage(t("signupCodeLabel"));
       return;
     }
     setLoading(true);
@@ -266,9 +268,9 @@ function SignupPage() {
         error?: string;
       };
       if (!response.ok || !payload.success)
-        throw new Error(payload.error || "Verification failed.");
+        throw new Error(payload.error || t("signupVerifyError"));
       setEmailVerified(true);
-      toast.success("Email verified successfully.");
+      toast.success(t("signupVerifySuccess"));
     } catch (err) {
       const message = err instanceof Error ? err.message : "Verification failed.";
       setErrorMessage(message);
@@ -292,10 +294,10 @@ function SignupPage() {
         error?: string;
       };
       if (!response.ok || !payload.success)
-        throw new Error(payload.error || "Could not resend the code.");
+        throw new Error(payload.error || t("signupResendError"));
       setVerificationCode("");
       toast.success(
-        payload.message || "If your account is awaiting verification, a new code will be sent.",
+        payload.message || t("signupResendSuccess"),
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : "Could not resend the code.";
@@ -306,22 +308,22 @@ function SignupPage() {
     }
   };
   const titles: Record<SignupStep, string> = {
-    email: "Enter your email",
-    name: "What's your name?",
-    username: "Create a username",
-    birthday: "What's your date of birth?",
-    password: "Create a password",
-    terms: "Agree to the terms",
-    welcome: "Check your email",
+    email: t("signupEmailTitle"),
+    name: t("signupNameTitle"),
+    username: t("signupUsernameTitle"),
+    birthday: t("signupBirthdayTitle"),
+    password: t("signupPasswordTitle"),
+    terms: t("signupTermsTitle"),
+    welcome: t("checkEmail"),
   };
   const descriptions: Record<SignupStep, string> = {
-    email: "You'll use this to log in and receive updates.",
-    name: "Add the name people know you by.",
-    username: "Choose a username. You can change it later.",
-    birthday: "This won't be part of your public profile.",
-    password: "Choose a strong password for your account.",
-    terms: "Review and accept Opexnal's policies to create your account.",
-    welcome: "Enter the 6-digit code sent to your email. The code expires in 5 minutes.",
+    email: t("signupEmailDescription"),
+    name: t("signupNameDescription"),
+    username: t("signupUsernameDescription"),
+    birthday: t("signupBirthdayDescription"),
+    password: t("signupPasswordDescription"),
+    terms: t("signupTermsDescription"),
+    welcome: t("signupWelcomeDescription"),
   };
 
   return (
@@ -331,7 +333,7 @@ function SignupPage() {
           <button
             type="button"
             onClick={goBack}
-            aria-label="Go back"
+            aria-label={t("signupBack")}
             className="inline-flex h-9 w-9 items-center justify-center text-[#262626]"
           >
             <ArrowLeft className="h-5 w-5" />
@@ -371,7 +373,7 @@ function SignupPage() {
                 }
                 className="h-[52px] w-full rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6]"
               >
-                Continue to Log In
+                {t("signupContinueLogin")}
               </button>
             </>
           ) : (
@@ -382,8 +384,8 @@ function SignupPage() {
                 inputMode="numeric"
                 autoComplete="one-time-code"
                 maxLength={6}
-                placeholder="6-digit code"
-                aria-label="Email verification code"
+                placeholder={t("signupCodePlaceholder")}
+                aria-label={t("signupCodeLabel")}
                 value={verificationCode}
                 onChange={(event) =>
                   setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))
@@ -397,7 +399,7 @@ function SignupPage() {
                 disabled={loading || verificationCode.length !== 6}
                 className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
               >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify code
+                {loading && <Loader2 className="h-4 w-4 animate-spin" />} {t("signupVerifyCode")}
               </button>
               <button
                 type="button"
@@ -405,7 +407,7 @@ function SignupPage() {
                 disabled={loading}
                 className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50"
               >
-                Resend code
+                {t("signupResendCode")}
               </button>
             </>
           )}
@@ -425,8 +427,8 @@ function SignupPage() {
               inputMode="email"
               autoComplete="email"
               autoCapitalize="none"
-              placeholder="Email address"
-              aria-label="Email address"
+              placeholder={t("signupEmailPlaceholder")}
+              aria-label={t("signupEmailPlaceholder")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
@@ -439,8 +441,8 @@ function SignupPage() {
               autoFocus
               type="text"
               autoComplete="name"
-              placeholder="Full name"
-              aria-label="Full name"
+              placeholder={t("signupFullName")}
+              aria-label={t("signupFullName")}
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               disabled={loading}
@@ -457,8 +459,8 @@ function SignupPage() {
                   autoComplete="username"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder="Username"
-                  aria-label="Username"
+                  placeholder={t("signupUsername")}
+                  aria-label={t("signupUsername")}
                   value={username}
                   onChange={(e) => void checkUsername(e.target.value)}
                   disabled={loading}
@@ -476,7 +478,7 @@ function SignupPage() {
                   {username.length > 0 && (
                     <button
                       type="button"
-                      aria-label="Clear username"
+                      aria-label={t("signupClearUsername")}
                       onClick={() => void checkUsername("")}
                       className="flex h-7 w-7 items-center justify-center rounded-full text-[#737373] hover:bg-[#f2f2f2]"
                     >
@@ -486,14 +488,14 @@ function SignupPage() {
                 </span>
               </div>
               {usernameStatus === "available" && (
-                <p className="text-sm text-emerald-700">Username available</p>
+                <p className="text-sm text-emerald-700">{t("signupUsernameAvailable")}</p>
               )}
               {usernameStatus === "taken" && (
-                <p className="text-sm text-red-600">The username {username} is not available.</p>
+                <p className="text-sm text-red-600">{t("signupUsernameTaken")}</p>
               )}
               {usernameSuggestions.length > 0 && (
-                <div className="space-y-2" aria-label="Available username suggestions">
-                  <p className="text-sm font-medium text-[#525252]">Available suggestions</p>
+                <div className="space-y-2" aria-label={t("signupSuggestions")}>
+                  <p className="text-sm font-medium text-[#525252]">{t("signupSuggestions")}</p>
                   <div className="flex flex-wrap gap-2">
                     {usernameSuggestions.map((suggestion) => (
                       <button
@@ -514,7 +516,7 @@ function SignupPage() {
             <input
               autoFocus
               type="date"
-              aria-label="Date of birth"
+              aria-label={t("dateOfBirth")}
               value={birthday}
               onChange={(e) => setBirthday(e.target.value)}
               disabled={loading}
@@ -528,8 +530,8 @@ function SignupPage() {
                 autoFocus
                 type="password"
                 autoComplete="new-password"
-                placeholder="Password"
-                aria-label="Password"
+                placeholder={t("signupPassword")}
+                aria-label={t("signupPassword")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
@@ -537,7 +539,7 @@ function SignupPage() {
                 className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
               />
               {password.length > 0 && (
-                <p className="text-sm text-[#737373]">Password strength: {passwordEval.label}</p>
+                <p className="text-sm text-[#737373]">{t("signupPasswordStrength")} {passwordEval.label}</p>
               )}
             </>
           )}
@@ -550,13 +552,13 @@ function SignupPage() {
                 className="mt-1 h-4 w-4 accent-[#0866ff]"
               />
               <span>
-                I agree to Opexnal's{" "}
+                {t("signupAgreeTerms")}{" "}
                 <Link to="/help" className="text-[#0866ff]">
-                  Terms of Service
+                  {t("signupTermsOfService")}
                 </Link>{" "}
                 and{" "}
                 <Link to="/help" className="text-[#0866ff]">
-                  Privacy Policy
+                  {t("signupPrivacyPolicy")}
                 </Link>
                 .
               </span>
@@ -568,20 +570,20 @@ function SignupPage() {
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {step === "terms" ? "Create account" : "Next"}
+            {step === "terms" ? t("signupCreate") : t("signupNext")}
             {!loading && step !== "terms" && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
       )}
       {step !== "welcome" && (
         <p className="mt-8 text-center text-sm text-[#737373]">
-          Already have an account?{" "}
+          {t("signupAlreadyAccount")}{" "}
           <Link
             to="/auth/login"
             search={{ redirect: search.redirect }}
             className="font-semibold text-[#0866ff]"
           >
-            Log in
+            {t("logIn")}
           </Link>
         </p>
       )}
