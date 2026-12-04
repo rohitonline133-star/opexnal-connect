@@ -75,7 +75,7 @@ function SettingsAccountPage() {
             <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
             <p>
               {t("contactNotice")}
-            </p>
+</p>
           </div>
 
           <form
@@ -153,7 +153,7 @@ function SettingsAccountPage() {
               </div>
               <p className="text-[11px] text-gray-500">
                 {t("ageHint")}
-              </p>
+</p>
             </div>
 
             {/* Recovery Email */}
@@ -173,7 +173,7 @@ function SettingsAccountPage() {
               </div>
               <p className="text-[11px] text-gray-500">
                 {t("recoveryHint")}
-              </p>
+</p>
             </div>
 
             <button
