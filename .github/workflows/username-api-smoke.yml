@@ -1,0 +1,93 @@
+name: Opexnal live username API smoke test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/lib/api-client.ts"
+      - "src/server.ts"
+      - "backend/server.js"
+      - ".github/workflows/username-api-smoke.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: username-api-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  live-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Verify live Render API and database health
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+          async function requestJson(url, label, validate) {
+            let lastError;
+            for (let attempt = 1; attempt <= 24; attempt += 1) {
+              try {
+                const response = await fetch(url, {
+                  headers: { Accept: "application/json", "Cache-Control": "no-cache" },
+                  signal: AbortSignal.timeout(10000),
+                });
+                const body = await response.text();
+                let data;
+                try {
+                  data = JSON.parse(body);
+                } catch {
+                  throw new Error(`${label}: expected JSON, received HTTP ${response.status}`);
+                }
+                if (!response.ok) {
+                  throw new Error(`${label}: HTTP ${response.status}: ${JSON.stringify(data)}`);
+                }
+                validate(data);
+                console.log(`PASS ${label}: ${JSON.stringify(data)}`);
+                return data;
+              } catch (error) {
+                lastError = error;
+                console.log(`Attempt ${attempt}/24 for ${label}: ${error.message}`);
+                if (attempt < 24) await delay(10000);
+              }
+            }
+            throw lastError;
+          }
+
+          const api = "https://opexnal-api-rik9.onrender.com";
+          await requestJson(
+            `${api}/health`,
+            "Render API health + database",
+            (data) => {
+              if (data.status !== "ok" || data.database !== "connected") {
+                throw new Error("API health did not confirm database connectivity");
+              }
+            },
+          );
+
+          const usernameUrl = `${api}/api/v1/auth/username-availability?username=its_online`;
+          await requestJson(
+            usernameUrl,
+            "Render username availability",
+            (data) => {
+              if (data.username !== "its_online" || typeof data.available !== "boolean") {
+                throw new Error("Username endpoint did not return { username, available }");
+              }
+            },
+          );
+
+          const webProxy = "https://opexnal-connect.rohitonline133.workers.dev";
+          await requestJson(
+            `${webProxy}/api/v1/auth/username-availability?username=its_online`,
+            "Cloudflare web proxy username availability",
+            (data) => {
+              if (data.username !== "its_online" || typeof data.available !== "boolean") {
+                throw new Error("Web proxy did not return { username, available }");
+              }
+            },
+          );
+          NODE
