@@ -61,7 +61,11 @@ function SettingsNotificationsPage() {
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title={t("notifications")} showBack onBack={() => navigate({ to: "/settings" })} />
+        <ScreenHeader
+          title={t("notifications")}
+          showBack
+          onBack={() => navigate({ to: "/settings" })}
+        />
 
         <div className="p-4 space-y-6">
           <div className="space-y-3">
@@ -80,9 +84,7 @@ function SettingsNotificationsPage() {
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("quietMode")}</span>
-                <p className="text-xs text-gray-400">
-                  {t("quietModeDescription")}
-                </p>
+                <p className="text-xs text-gray-400">{t("quietModeDescription")}</p>
               </div>
               <Switch checked={quietMode} onCheckedChange={setQuietMode} />
             </div>
@@ -90,9 +92,7 @@ function SettingsNotificationsPage() {
             <div className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-white">{t("bedtimeReminder")}</span>
-                <p className="text-xs text-gray-400">
-                  {t("bedtimeDescription")}
-                </p>
+                <p className="text-xs text-gray-400">{t("bedtimeDescription")}</p>
               </div>
               <Switch checked={bedtimeReminder} onCheckedChange={setBedtimeReminder} />
             </div>
