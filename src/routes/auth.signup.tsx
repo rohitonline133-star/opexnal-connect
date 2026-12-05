@@ -8,7 +8,7 @@ import { apiUrl } from "@/lib/api-client";
 import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account-security";
 
 const signupSearchSchema = z.object({ redirect: z.string().optional() });
-type SignupStep = "email" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
+type SignupStep = "email" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
@@ -25,6 +25,8 @@ function SignupPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>("email");
+  const [accountPurpose, setAccountPurpose] = useState<"personal" | "business" | "creator" | null>(null);
+  const [privateAccount, setPrivateAccount] = useState(false);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
@@ -138,6 +140,7 @@ function SignupPage() {
       setEmail(value);
       return true;
     }
+    if (step === "purpose") return true;
     if (step === "name") {
       if (!fullName.trim()) {
         setErrorMessage("Enter your name.");
@@ -209,7 +212,7 @@ function SignupPage() {
     return true;
   };
 
-  const steps: SignupStep[] = ["email", "name", "username", "birthday", "password", "terms"];
+  const steps: SignupStep[] = ["email", "purpose", "name", "username", "birthday", "password", "terms"];
   const goNext = async () => {
     if (!validateStep()) return;
     if (step === "terms") {
@@ -236,7 +239,7 @@ function SignupPage() {
         email,
         password,
         dateOfBirth: birthday,
-        options: { data: { username: username.trim(), full_name: fullName.trim() } },
+        options: { data: { username: username.trim(), full_name: fullName.trim(), account_purpose: accountPurpose ?? "personal", is_private: privateAccount } },
       });
       if (error) {
         setErrorMessage(error.message);
@@ -317,6 +320,7 @@ function SignupPage() {
   };
   const titles: Record<SignupStep, string> = {
     email: "Enter your email",
+    purpose: "What’s Your Purpose?",
     name: "What's your name?",
     username: "Create a username",
     birthday: "What's your date of birth?",
@@ -428,6 +432,16 @@ function SignupPage() {
           }}
           className="space-y-4"
         >
+          {step === "purpose" && (
+            <div className="space-y-3">
+              {(["personal", "business", "creator"] as const).map((value) => (
+                <button key={value} type="button" onClick={() => setAccountPurpose(value)} aria-pressed={accountPurpose === value} className={accountPurpose === value ? "h-14 w-full rounded-2xl border border-[#0866ff] bg-blue-50 font-semibold capitalize text-[#14213d]" : "h-14 w-full rounded-2xl border border-[#dbeafe] bg-white font-semibold capitalize text-[#14213d]"}>
+                  {value}
+                </button>
+              ))}
+              <button type="button" onClick={() => { setAccountPurpose(null); setPrivateAccount(true); setStep("name"); }} className="h-11 w-full rounded-full border border-[#cfe0ff] bg-white font-semibold text-[#14213d]">Skip</button>
+            </div>
+          )}
           {step === "email" && (
             <input
               autoFocus
@@ -574,7 +588,7 @@ function SignupPage() {
           )}
           <button
             type="submit"
-            disabled={loading || (step === "username" && usernameStatus === "checking")}
+            disabled={loading || (step === "username" && usernameStatus === "checking") || (step === "purpose" && !accountPurpose)}
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
