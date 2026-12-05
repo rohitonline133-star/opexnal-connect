@@ -278,7 +278,6 @@ function SignupPage() {
             full_name: fullName.trim(),
             account_purpose: accountPurpose ?? "personal",
             is_private: privateAccount,
-            gender,
           },
         },
       });
@@ -365,6 +364,7 @@ function SignupPage() {
     name: "What's your name?",
     username: "Create a username",
     birthday: "What's your date of birth?",
+    gender: "What's Your Gender?",
     password: "Create a password",
     terms: "Agree to the terms",
     welcome: "Check your email",
@@ -374,6 +374,7 @@ function SignupPage() {
     name: "Add the name people know you by.",
     username: "Choose a username. You can change it later.",
     birthday: "This won't be part of your public profile.",
+    gender: "Choose an option.",
     password: "Choose a strong password for your account.",
     terms: "Review and accept Opexnal's policies to create your account.",
     purpose: "Choose Personal, Business or Creator. Skip to keep your account private.",
