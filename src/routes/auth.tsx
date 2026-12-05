@@ -1,6 +1,6 @@
 import { createFileRoute, Outlet, Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { OpexnalMark } from "@/components/opexnal/logo";
+import { OpexAiLogo, OpexnalMark } from "@/components/opexnal/logo";
 import { useLocale } from "@/components/opexnal/locale-provider";
 import { SUPPORTED_LOCALES } from "@/lib/supported-locales";
 
@@ -48,9 +48,11 @@ export function AuthLayout() {
             ))}
           </select>
         </div>
-        <div className="flex justify-center pt-12" aria-label="Opexnal app logo">
-          <OpexnalMark className="h-[64px] w-[64px] rounded-[16px]" />
-        </div>
+        {isLoginPage && (
+          <div className="flex justify-center pt-12" aria-label="Opexnal official logo">
+            <OpexnalMark className="h-[64px] w-[64px] rounded-[16px]" />
+          </div>
+        )}
         <div className="flex min-h-0 flex-1 flex-col py-8">
           <Outlet />
         </div>
@@ -58,10 +60,10 @@ export function AuthLayout() {
           className="flex flex-col items-center justify-center gap-1 pb-2 pt-5"
           aria-label="from Opex"
         >
-          <span className="text-[14px] leading-none text-[#73788b]">from</span>
+          <span className="text-[12px] leading-none text-[#73788b]">from</span>
           <span className="inline-flex items-center gap-1.5">
-            <OpexAiLogo size={24} alt="" />
-            <span className="text-[16px] font-semibold leading-none tracking-tight text-[#0878f9]">
+            <OpexAiLogo size={12} alt="" />
+            <span className="text-[12px] font-extrabold leading-none tracking-tight text-[#0878f9]">
               Opex
             </span>
           </span>
