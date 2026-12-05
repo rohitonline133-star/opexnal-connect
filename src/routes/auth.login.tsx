@@ -134,7 +134,7 @@ function LoginPage() {
   };
 
   return (
-    <div className="flex h-full w-full flex-col pt-[clamp(3.5rem,12vh,7rem)]">
+    <div className="flex h-full w-full flex-col pt-[clamp(2.5rem,9vh,5.5rem)]">
       {errorMessage && (
         <div
           role="alert"
@@ -158,7 +158,7 @@ function LoginPage() {
             onChange={(e) => setIdentity(e.target.value)}
             disabled={loading}
             required
-            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-white px-4 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[60px] w-full min-w-0 rounded-[19px] border border-[#d9e7ff] bg-white/95 px-5 text-[16px] text-[#262626] placeholder:text-[#737373] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
         </div>
         <div className="relative">
@@ -172,7 +172,7 @@ function LoginPage() {
             onChange={(e) => setPassword(e.target.value)}
             disabled={loading}
             required
-            className="h-[58px] w-full min-w-0 rounded-[16px] border border-[#dbdbdb] bg-white px-4 pr-14 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
+            className="h-[60px] w-full min-w-0 rounded-[19px] border border-[#d9e7ff] bg-white/95 px-5 pr-14 text-[16px] text-[#262626] placeholder:text-[#73738a] outline-none transition-colors focus:border-[#0866ff] disabled:opacity-60"
           />
           <button
             type="button"
@@ -187,7 +187,7 @@ function LoginPage() {
           id="login-submit-button"
           type="submit"
           disabled={loading}
-          className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[16px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
+          className="mt-1 flex h-[56px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-[16px] font-semibold text-white transition-colors hover:bg-[#005ce6] disabled:opacity-60"
         >
           {loading && <Loader2 className="h-5 w-5 animate-spin" />}
           {loading ? "Logging in…" : "Log in"}
@@ -207,7 +207,7 @@ function LoginPage() {
         <Link
           to="/auth/signup"
           search={{ redirect: safeRedirect(search.redirect) }}
-          className="flex h-[48px] w-full items-center justify-center rounded-full border border-[#0866ff] text-[16px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
+          className="flex h-[56px] w-full items-center justify-center rounded-full border border-[#8db9f2] bg-white/35 text-[16px] font-semibold text-[#0866ff] transition-colors hover:bg-blue-50"
         >
           Create new account
         </Link>
