@@ -8,15 +8,7 @@ import { apiUrl } from "@/lib/api-client";
 import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account-security";
 
 const signupSearchSchema = z.object({ redirect: z.string().optional() });
-type SignupStep =
-  | "email"
-  | "purpose"
-  | "name"
-  | "username"
-  | "birthday"
-  | "password"
-  | "terms"
-  | "welcome";
+type SignupStep = "email" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
@@ -33,9 +25,9 @@ function SignupPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>("email");
-  const [accountPurpose, setAccountPurpose] = useState<
-    "personal" | "business" | "creator" | null
-  >(null);
+  const [accountPurpose, setAccountPurpose] = useState<"personal" | "business" | "creator" | null>(
+    null,
+  );
   const [privateAccount, setPrivateAccount] = useState(false);
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
