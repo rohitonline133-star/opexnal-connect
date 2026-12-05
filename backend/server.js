@@ -508,6 +508,10 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     });
   }
   const { username, email, password, displayName, dateOfBirth } = req.body || {};
+  const accountPurpose = ["personal", "business", "creator"].includes(req.body?.accountPurpose)
+    ? req.body.accountPurpose
+    : "personal";
+  const isPrivate = typeof req.body?.isPrivate === "boolean" ? req.body.isPrivate : true;
   if (!rateLimit("signup:" + String(req.ip || "unknown"), 5)) {
     return res.status(429).json({ error: "Too many signup attempts. Try again later." });
   }
@@ -552,13 +556,15 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     }
     const passwordHash = await hashPassword(password);
     const result = await client.query(
-      "INSERT INTO users (id, username, email, password_hash, display_name, email_verified) VALUES ($1,$2,$3,$4,$5,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
+      "INSERT INTO users (id, username, email, password_hash, display_name, account_type, is_private, email_verified) VALUES ($1,$2,$3,$4,$5,$6,$7,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
       [
         randomUUID(),
         username.toLowerCase(),
         email.toLowerCase(),
         passwordHash,
         typeof displayName === "string" ? displayName.slice(0, 80) : username,
+        accountPurpose,
+        isPrivate,
       ],
     );
     const user = result.rows[0];

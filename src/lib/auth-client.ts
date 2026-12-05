@@ -270,7 +270,14 @@ class AuthClient {
     email: string;
     password: string;
     dateOfBirth?: string;
-    options?: { data?: { username?: string; full_name?: string } };
+    options?: {
+      data?: {
+        username?: string;
+        full_name?: string;
+        account_purpose?: "personal" | "business" | "creator";
+        is_private?: boolean;
+      };
+    };
   }): Promise<{
     data: {
       user: AuthUser;
@@ -290,6 +297,8 @@ class AuthClient {
           password: params.password,
           displayName: params.options?.data?.full_name?.trim() || username,
           dateOfBirth: params.dateOfBirth,
+          accountPurpose: params.options?.data?.account_purpose || "personal",
+          isPrivate: params.options?.data?.is_private ?? true,
         }),
         cache: "no-store",
       });
