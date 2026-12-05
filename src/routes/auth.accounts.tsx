@@ -48,7 +48,7 @@ function SavedAccountsPage() {
       </Link>
       <h1 className="mb-2 text-2xl font-semibold">Choose an account</h1>
       <p className="mb-6 text-sm text-[#737373]">Accounts saved on this device.</p>
-      <div className="divide-y divide-[#ededed] rounded-2xl border border-[#dbdbdb] bg-white">
+      <div className="divide-y divide-[#ededed] rounded-2xl border border-[#d9e7ff] bg-white/95 shadow-sm">
         {profiles.length === 0 ? (
           <p className="p-5 text-sm text-[#737373]">No saved accounts on this device.</p>
         ) : (
