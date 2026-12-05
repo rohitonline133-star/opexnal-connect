@@ -9,7 +9,15 @@ import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account
 
 const signupSearchSchema = z.object({ redirect: z.string().optional() });
 type SignupStep =
-  "email" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
+  | "email"
+  | "purpose"
+  | "name"
+  | "username"
+  | "birthday"
+  | "gender"
+  | "password"
+  | "terms"
+  | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
@@ -34,6 +42,8 @@ function SignupPage() {
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [birthday, setBirthday] = useState("");
+  const [gender, setGender] = useState<"male" | "female" | "other" | "">("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [password, setPassword] = useState("");
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
@@ -198,7 +208,18 @@ function SignupPage() {
       }
       return true;
     }
+    if (step === "gender") {
+      if (!gender) {
+        setErrorMessage("Choose an option to continue.");
+        return false;
+      }
+      return true;
+    }
     if (step === "password") {
+      if (password !== confirmPassword) {
+        setErrorMessage("Passwords do not match.");
+        return false;
+      }
       if (!passwordEval.isValid) {
         setErrorMessage(passwordEval.errors[0] || "Choose a stronger password.");
         return false;
@@ -221,6 +242,7 @@ function SignupPage() {
     "name",
     "username",
     "birthday",
+    "gender",
     "password",
     "terms",
   ];
@@ -342,6 +364,7 @@ function SignupPage() {
     name: "What's your name?",
     username: "Create a username",
     birthday: "What's your date of birth?",
+    gender: "What's Your Gender?",
     password: "Create a password",
     terms: "Agree to the terms",
     welcome: "Check your email",
@@ -351,6 +374,7 @@ function SignupPage() {
     name: "Add the name people know you by.",
     username: "Choose a username. You can change it later.",
     birthday: "This won't be part of your public profile.",
+    gender: "Choose an option.",
     password: "Choose a strong password for your account.",
     terms: "Review and accept Opexnal's policies to create your account.",
     purpose: "Choose Personal, Business or Creator. Skip to keep your account private.",
@@ -585,6 +609,25 @@ function SignupPage() {
               className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] outline-none focus:border-[#0866ff]"
             />
           )}
+          {step === "gender" && (
+            <div className="grid grid-cols-2 gap-3">
+              {(["male", "female", "other"] as const).map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={gender === value}
+                  onClick={() => setGender(value)}
+                  className={
+                    gender === value
+                      ? "h-12 rounded-full border border-[#0866ff] bg-blue-50 font-semibold capitalize text-[#14213d]"
+                      : "h-12 rounded-full border border-[#dbeafe] bg-white font-semibold capitalize text-[#14213d]"
+                  }
+                >
+                  {value}
+                </button>
+              ))}
+            </div>
+          )}
           {step === "password" && (
             <>
               <input
@@ -595,6 +638,17 @@ function SignupPage() {
                 aria-label="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+                required
+                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+              />
+              <input
+                type="password"
+                autoComplete="new-password"
+                placeholder="Confirm password"
+                aria-label="Confirm password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
                 disabled={loading}
                 required
                 className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"

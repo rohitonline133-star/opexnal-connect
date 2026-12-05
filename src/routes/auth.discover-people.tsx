@@ -136,7 +136,7 @@ function DiscoverPeoplePage() {
           event.preventDefault();
           void loadProfiles(query);
         }}
-        className="mb-5 flex h-12 items-center gap-2 rounded-xl border border-[#dbdbdb] px-3"
+        className="mb-5 flex h-12 items-center gap-2 rounded-2xl border border-[#d9e7ff] px-3"
       >
         <Search size={18} className="text-[#8e8e8e]" />
         <input
@@ -165,7 +165,7 @@ function DiscoverPeoplePage() {
             const state = following[profile.id] || "";
             const buttonClass =
               state === "following" || state === "requested"
-                ? "border border-[#dbdbdb] text-[#262626]"
+                ? "border border-[#d9e7ff] text-[#262626]"
                 : "bg-[#0866ff] text-white";
             return (
               <div key={profile.id} className="flex items-center gap-3 py-4">

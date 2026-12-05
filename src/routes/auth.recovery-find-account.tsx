@@ -17,13 +17,13 @@ function FindAccountPage() {
         <h1 className="text-2xl font-bold">Find your Opexnal account</h1>
         <p className="text-sm text-[#737373]">Use your username or original account email.</p>
       </header>
-      <p className="rounded-xl border border-[#dbdbdb] bg-white/[0.03] p-4 text-sm text-[#525252]">
+      <p className="rounded-2xl border border-[#d9e7ff] bg-white/95 shadow-sm/90 shadow-sm p-4 text-sm text-[#525252]">
         For privacy, this page does not reveal whether an account exists. Submit a recovery request
         to support instead.
       </p>
       <Link
         to="/auth/recovery"
-        className="block rounded-xl bg-[#0866ff] p-3 text-center text-sm font-semibold"
+        className="block rounded-full bg-[#0866ff] p-3 text-center text-sm font-semibold"
       >
         Continue to account recovery
       </Link>
