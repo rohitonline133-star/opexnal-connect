@@ -20,7 +20,7 @@ export function AuthLayout() {
     select: (state) => state.location.pathname === "/auth/login",
   });
   return (
-    <div className="relative min-h-[100dvh] overflow-hidden bg-[radial-gradient(ellipse_at_90%_8%,rgba(96,165,250,0.16),transparent_34%),linear-gradient(180deg,#f8fbff_0%,#ffffff_58%,#eaf4ff_100%)] px-5 py-5 font-sans text-[#14213d] selection:bg-blue-100 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-40 before:bg-[radial-gradient(ellipse_at_20%_100%,rgba(59,130,246,0.20),transparent_60%),radial-gradient(ellipse_at_85%_100%,rgba(14,165,233,0.16),transparent_55%)]">
+    <div className="relative min-h-[100dvh] overflow-hidden bg-[radial-gradient(ellipse_at_88%_8%,rgba(59,130,246,0.22),transparent_34%),radial-gradient(ellipse_at_5%_82%,rgba(96,165,250,0.18),transparent_38%),linear-gradient(180deg,#f8fbff_0%,#ffffff_58%,#eaf4ff_100%)] px-5 py-5 font-sans text-[#14213d] selection:bg-blue-100 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-48 before:rounded-t-[48%] before:bg-[radial-gradient(ellipse_at_20%_100%,rgba(59,130,246,0.20),transparent_60%),radial-gradient(ellipse_at_85%_100%,rgba(14,165,233,0.16),transparent_55%)]">
       <main className="relative z-10 mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
         <div className="relative flex h-10 items-center justify-center pt-2">
           <Link
