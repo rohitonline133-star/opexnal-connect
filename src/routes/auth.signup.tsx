@@ -335,6 +335,7 @@ function SignupPage() {
     birthday: "This won't be part of your public profile.",
     password: "Choose a strong password for your account.",
     terms: "Review and accept Opexnal's policies to create your account.",
+    purpose: "Choose Personal, Business or Creator. Skip to keep your account private.",
     welcome: "Enter the 6-digit code sent to your email. The code expires in 5 minutes.",
   };
 
