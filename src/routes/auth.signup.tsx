@@ -612,7 +612,19 @@ function SignupPage() {
           {step === "gender" && (
             <div className="grid grid-cols-2 gap-3">
               {(["male", "female", "other"] as const).map((value) => (
-                <button key={value} type="button" aria-pressed={gender === value} onClick={() => setGender(value)} className={gender === value ? "h-12 rounded-full border border-[#0866ff] bg-blue-50 font-semibold capitalize text-[#14213d]" : "h-12 rounded-full border border-[#dbeafe] bg-white font-semibold capitalize text-[#14213d]"}>{value}</button>
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={gender === value}
+                  onClick={() => setGender(value)}
+                  className={
+                    gender === value
+                      ? "h-12 rounded-full border border-[#0866ff] bg-blue-50 font-semibold capitalize text-[#14213d]"
+                      : "h-12 rounded-full border border-[#dbeafe] bg-white font-semibold capitalize text-[#14213d]"
+                  }
+                >
+                  {value}
+                </button>
               ))}
             </div>
           )}
@@ -630,7 +642,17 @@ function SignupPage() {
                 required
                 className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
               />
-              <input type="password" autoComplete="new-password" placeholder="Confirm password" aria-label="Confirm password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} disabled={loading} required className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]" />
+              <input
+                type="password"
+                autoComplete="new-password"
+                placeholder="Confirm password"
+                aria-label="Confirm password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                disabled={loading}
+                required
+                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+              />
               {password.length > 0 && (
                 <p className="text-sm text-[#737373]">Password strength: {passwordEval.label}</p>
               )}
