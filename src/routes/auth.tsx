@@ -20,8 +20,8 @@ export function AuthLayout() {
     select: (state) => state.location.pathname === "/auth/login",
   });
   return (
-    <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
-      <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
+    <div className="relative min-h-[100dvh] overflow-hidden bg-[radial-gradient(ellipse_at_90%_8%,rgba(96,165,250,0.16),transparent_34%),linear-gradient(180deg,#f8fbff_0%,#ffffff_58%,#eaf4ff_100%)] px-5 py-5 font-sans text-[#14213d] selection:bg-blue-100 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-0 before:h-40 before:bg-[radial-gradient(ellipse_at_20%_100%,rgba(59,130,246,0.20),transparent_60%),radial-gradient(ellipse_at_85%_100%,rgba(14,165,233,0.16),transparent_55%)]">
+      <main className="relative z-10 mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
         <div className="relative flex h-10 items-center justify-center pt-2">
           <Link
             to="/"
@@ -52,7 +52,7 @@ export function AuthLayout() {
         </div>
         {isLoginPage && (
           <div className="flex justify-center pt-12" aria-label="Opexnal official logo">
-            <OpexnalMark className="h-[64px] w-[64px] rounded-[16px]" />
+            <OpexnalMark className="h-[26px] w-[26px] rounded-[7px]" />
           </div>
         )}
         <div className="flex min-h-0 flex-1 flex-col py-8">
