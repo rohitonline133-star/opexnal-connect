@@ -34,7 +34,7 @@ export const Route = createFileRoute("/auth/2fa")({
 
 function TwoFactorPage() {
   const { session, user } = useSession();
-  const username = user?.username || "user_maya";
+  const username = user?.username || "";
 
   const [step, setStep] = useState<"intro" | "setup" | "backup_codes" | "completed">("intro");
   const [secret, setSecret] = useState("");
@@ -47,6 +47,10 @@ function TwoFactorPage() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const startSetup = async () => {
+    if (!user?.id || !username) {
+      setErrorMessage("Sign in to your Opexnal account before setting up 2FA.");
+      return;
+    }
     setLoading(true);
     setErrorMessage(null);
     try {
@@ -77,6 +81,10 @@ function TwoFactorPage() {
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user?.id) {
+      setErrorMessage("Your account session could not be verified. Sign in again.");
+      return;
+    }
     setErrorMessage(null);
     if (!verificationCode.trim()) {
       setErrorMessage("Please enter the 6-digit code from your authenticator app.");
@@ -89,7 +97,7 @@ function TwoFactorPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          userId: user?.id || "user_maya",
+          userId: user?.id,
           token: verificationCode.trim(),
         }),
       });
@@ -166,7 +174,7 @@ function TwoFactorPage() {
       {/* STEP: INTRO */}
       {step === "intro" && (
         <div className="space-y-4">
-          <div className="p-3.5 bg-white border border-[#dbdbdb] rounded-xl space-y-2 text-xs text-[#525252]">
+          <div className="p-3.5 bg-white border border-[#d9e7ff] rounded-xl space-y-2 text-xs text-[#525252]">
             <div className="flex items-center gap-2 text-[#262626] font-semibold">
               <Smartphone className="w-4 h-4 text-[#0866ff]" />
               <span>Authenticator App (TOTP) Recommended</span>
@@ -199,7 +207,7 @@ function TwoFactorPage() {
           )}
 
           {/* Manual Entry Key */}
-          <div className="p-3 bg-white border border-[#dbdbdb] rounded-xl space-y-1.5 text-xs">
+          <div className="p-3 bg-white border border-[#d9e7ff] rounded-xl space-y-1.5 text-xs">
             <span className="text-[11px] text-[#737373] font-medium">
               Or enter key manually in your app:
             </span>
@@ -235,7 +243,7 @@ function TwoFactorPage() {
                 disabled={loading}
                 autoFocus
                 required
-                className="w-full h-11 pl-11 pr-4 bg-white border border-[#dbdbdb] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition font-mono tracking-widest text-center"
+                className="w-full h-11 pl-11 pr-4 bg-white border border-[#d9e7ff] rounded-xl text-sm text-[#262626] placeholder-[#737373] focus:outline-none focus:border-[#0866ff] transition font-mono tracking-widest text-center"
               />
             </div>
 
@@ -264,7 +272,7 @@ function TwoFactorPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-3 bg-white border border-[#dbdbdb] rounded-xl font-mono text-xs text-center text-gray-200">
+          <div className="grid grid-cols-2 gap-2 p-3 bg-white border border-[#d9e7ff] rounded-xl font-mono text-xs text-center text-gray-200">
             {backupCodes.map((code, idx) => (
               <div
                 key={idx}
