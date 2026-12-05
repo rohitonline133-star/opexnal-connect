@@ -1,6 +1,6 @@
-import { createFileRoute, Outlet, Link } from "@tanstack/react-router";
+import { createFileRoute, Outlet, Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { OpexAiLogo, OpexnalMark } from "@/components/opexnal/logo";
+import { OpexnalMark } from "@/components/opexnal/logo";
 import { useLocale } from "@/components/opexnal/locale-provider";
 import { SUPPORTED_LOCALES } from "@/lib/supported-locales";
 
@@ -16,6 +16,7 @@ export const Route = createFileRoute("/auth")({
 
 export function AuthLayout() {
   const { locale, changeLocale } = useLocale();
+  const isLoginPage = useRouterState({ select: (state) => state.location.pathname === "/auth/login" });
   return (
     <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
       <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
