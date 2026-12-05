@@ -16,7 +16,9 @@ export const Route = createFileRoute("/auth")({
 
 export function AuthLayout() {
   const { locale, changeLocale } = useLocale();
-  const isLoginPage = useRouterState({ select: (state) => state.location.pathname === "/auth/login" });
+  const isLoginPage = useRouterState({
+    select: (state) => state.location.pathname === "/auth/login",
+  });
   return (
     <div className="min-h-[100dvh] bg-white px-5 py-5 font-sans text-[#262626] selection:bg-blue-100">
       <main className="mx-auto flex min-h-[calc(100dvh-2.5rem)] w-full max-w-[430px] flex-col">
