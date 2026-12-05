@@ -270,7 +270,14 @@ class AuthClient {
     email: string;
     password: string;
     dateOfBirth?: string;
-    options?: { data?: { username?: string; full_name?: string; account_purpose?: "personal" | "business" | "creator"; is_private?: boolean } };
+    options?: {
+      data?: {
+        username?: string;
+        full_name?: string;
+        account_purpose?: "personal" | "business" | "creator";
+        is_private?: boolean;
+      };
+    };
   }): Promise<{
     data: {
       user: AuthUser;
