@@ -100,7 +100,7 @@ function AddProfilePhotoPage() {
           <img
             src={preview}
             alt="Profile preview"
-            className="h-36 w-36 rounded-full border border-[#dbdbdb] object-cover"
+            className="h-36 w-36 rounded-full border border-[#d9e7ff] object-cover"
           />
         ) : (
           <UserCircle2 className="h-36 w-36 text-[#c7c7c7]" />
