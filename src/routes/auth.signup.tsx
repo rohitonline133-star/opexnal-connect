@@ -9,7 +9,7 @@ import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account
 
 const signupSearchSchema = z.object({ redirect: z.string().optional() });
 type SignupStep =
-  | "email" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
+  "email" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
