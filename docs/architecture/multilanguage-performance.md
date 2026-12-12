@@ -72,6 +72,35 @@ Record hardware/runtime, dataset, load profile, sample count, and commands so re
 7. Run all repository quality checks and review the complete diff.
 8. Open a pull request; merge only after required checks pass.
 
-## Current limitations
+## Repository audit findings (2026-12-12)
 
-This document records an architecture policy, not completed runtime integrations. No Python, Rust, Go, C++, or Kotlin service is added by this change. The source audit and benchmark suite remain to be completed.
+The following findings were verified from the tracked default-branch files. They are engineering gaps to address in separate, narrowly scoped changes; this architecture-policy PR does not silently change production behavior.
+
+| Area | Verified state | Consequence / next action |
+| --- | --- | --- |
+| API runtime | Node.js 22 / Express; PostgreSQL via `pg` | Keep as the primary API until profiling shows a concrete reason to split it. |
+| Rate limiting | `backend/server.js` uses an in-process `Map`; source comment explicitly says to use shared storage for multi-instance production | Per-process counters do not coordinate across replicas or survive restarts. Add a shared limiter only after choosing and configuring a supported shared store; do not pretend local limits are globally enforced. |
+| Media storage | Uploads are written to local `MEDIA_STORAGE_DIR`; README says the volume needs backup and has not been load-tested | Production requires durable object storage, lifecycle/deletion rules, backup/restore tests, and media load tests. |
+| Authentication | Server-side sessions and revocation exist; access JWTs expire after one hour | Refresh-token rotation is not implemented. Design and test it as a separate security change before relying on long-lived mobile sessions. |
+| Signup verification | Email OTP is implemented with a short expiry and attempt limits | SMS/phone OTP is not implemented; do not label phone verification as available. |
+| Account recovery | Recovery intake/ticket tracking exists, but README says ownership verification, notification, and restoration workflow are incomplete | Requires a staffed/authorized review process and abuse controls before describing recovery as end-to-end. |
+| Android project | Tracked `android/` tree contains generated Capacitor web assets and plugin scaffolding, but no tracked Gradle wrapper, `settings.gradle`, or `app/build.gradle` source project | Native Android build/release reproducibility cannot be verified from this checkout. Recreate/restore the native project via the approved Capacitor workflow and verify the complete Gradle project before claiming a signed release. |
+| Media processing | `sharp` is a root dependency, but the audited API source does not call it | Do not add C++ for image/video processing until a real processing path is profiled and a native bottleneck is demonstrated. |
+| AI integration | Existing AI client and AI routes are TypeScript-based | Python is optional, not a prerequisite. Keep the current integration unless a model/runtime dependency requires Python. |
+| Deployment | Backend README documents a separate API host and says the web deployment needs its server-only API origin configured | Verify actual host configuration and live health checks before claiming production API connectivity. Repository access cannot inspect deployment secrets or prove a live database connection. |
+
+### CI validation of this documentation PR
+
+GitHub Actions run `48954244578` completed successfully on commit `41d24492c71f9ce09ba7876db8539c0acd0a435f`. Its steps passed: dependency installation, backend syntax check, production build, TypeScript check, changed-file lint, unit/security tests, Android Capacitor web-asset sync, and tracked-file byte scan. The Android asset sync step is not a native Gradle build or signed APK/AAB validation.
+
+### Work still required before production readiness
+
+- Configure and test a shared rate-limit store for multi-instance deployment.
+- Move media to durable object storage and test upload/download/deletion, backup, and restore.
+- Design refresh-token rotation and complete account-recovery operations.
+- Decide whether SMS OTP is a real product requirement and integrate a legitimate provider if needed.
+- Restore/verify a reproducible Android Gradle project and signed release workflow.
+- Run API integration tests against a disposable PostgreSQL instance, plus load tests and observability checks.
+- Verify the actual deployed API origin, database connectivity, email delivery, and health endpoint using authorized deployment access.
+
+This document records architecture policy and audit findings, not completed runtime integrations. No Python, Rust, Go, C++, or Kotlin service is added by this change. No production deployment, database migration, Android native build, or live service configuration is changed by this PR.
