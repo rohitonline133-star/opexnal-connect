@@ -170,17 +170,17 @@ async function rateLimit(key, max = 10, windowMs = 60_000) {
     try {
       const result = await pool.query(
         `INSERT INTO api_rate_limits (bucket_key, window_started_at, request_count, expires_at)
-         VALUES ($1, NOW(), 1, NOW() + ($3::bigint * INTERVAL '1 millisecond'))
+         VALUES ($1, NOW(), 1, NOW() + ($2::bigint * INTERVAL '1 millisecond'))
          ON CONFLICT (bucket_key) DO UPDATE SET
            window_started_at = CASE
-             WHEN api_rate_limits.window_started_at <= NOW() - ($3::bigint * INTERVAL '1 millisecond')
+             WHEN api_rate_limits.window_started_at <= NOW() - ($2::bigint * INTERVAL '1 millisecond')
              THEN NOW() ELSE api_rate_limits.window_started_at END,
            request_count = CASE
-             WHEN api_rate_limits.window_started_at <= NOW() - ($3::bigint * INTERVAL '1 millisecond')
+             WHEN api_rate_limits.window_started_at <= NOW() - ($2::bigint * INTERVAL '1 millisecond')
              THEN 1 ELSE api_rate_limits.request_count + 1 END,
-           expires_at = NOW() + ($3::bigint * INTERVAL '1 millisecond')
+           expires_at = NOW() + ($2::bigint * INTERVAL '1 millisecond')
          RETURNING request_count`,
-        [bucketKey, max, windowMs],
+        [bucketKey, windowMs],
       );
       return Number(result.rows[0]?.request_count || max + 1) <= max;
     } catch (error) {
