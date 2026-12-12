@@ -58,7 +58,7 @@ The frontend and API are separate processes. Deploy the API on a Node.js host th
 - Email verification uses the configured SMTP server and expiring, single-use hashed tokens. Password reset is email-only; phone OTP/SMS delivery is not implemented. Recovery intake records a request but does not verify ownership, send a notification, or restore account access; a staffed review workflow and operator tooling are still required.
 - Durable access sessions and revocation are implemented; refresh-token rotation is not implemented, and access tokens expire after one hour.
 - WebSocket authorization uses one-time tickets bound to a currently active server-side session; it only broadcasts messages created through authenticated REST routes.
-- Rate limiting is process-local, not distributed. Add Redis rate limiting, stricter request validation, media storage, integration tests, monitoring, backups, and load testing before public launch.
+- API rate limits are shared across backend instances using PostgreSQL atomic upserts; keys are HMAC-hashed, expired buckets are eligible for cleanup, and the limiter fails closed if shared storage is unavailable. This avoids adding a separate Redis dependency for the current deployment scale. Add scheduled cleanup, monitoring, media object storage, integration tests, backups, and load testing before public launch.
 - Never commit .env or production credentials.
 
 ## Web deployment and API proxy
