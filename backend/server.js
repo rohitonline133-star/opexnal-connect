@@ -208,21 +208,24 @@ async function rateLimit(key, max = 10, windowMs = 60_000) {
 // Prune expired shared buckets in small batches; unref keeps this maintenance timer from
 // preventing graceful process shutdown. Multiple API instances may safely run this cleanup.
 if (pool) {
-  const rateLimitCleanup = setInterval(async () => {
-    try {
-      await pool.query(
-        `DELETE FROM api_rate_limits
-         WHERE bucket_key IN (
-           SELECT bucket_key FROM api_rate_limits
-           WHERE expires_at <= NOW()
-           ORDER BY expires_at
-           LIMIT 1000
-         )`,
-      );
-    } catch (error) {
-      console.error("Rate-limit cleanup failed:", error?.message || "unknown error");
-    }
-  }, 15 * 60 * 1000);
+  const rateLimitCleanup = setInterval(
+    async () => {
+      try {
+        await pool.query(
+          `DELETE FROM api_rate_limits
+           WHERE bucket_key IN (
+             SELECT bucket_key FROM api_rate_limits
+             WHERE expires_at <= NOW()
+             ORDER BY expires_at
+             LIMIT 1000
+           )`,
+        );
+      } catch (error) {
+        console.error("Rate-limit cleanup failed:", error?.message || "unknown error");
+      }
+    },
+    15 * 60 * 1000,
+  );
   rateLimitCleanup.unref();
 }
 
