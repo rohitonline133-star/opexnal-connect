@@ -164,9 +164,7 @@ function dbRequired(_req, res, next) {
 async function rateLimit(key, max = 10, windowMs = 60_000) {
   if (pool) {
     // Hash identifiers before persistence so IPs/emails/user IDs are not stored in clear text.
-    const bucketKey = createHmac("sha256", jwtSecret)
-      .update(String(key))
-      .digest("hex");
+    const bucketKey = createHmac("sha256", jwtSecret).update(String(key)).digest("hex");
     try {
       const result = await pool.query(
         `INSERT INTO api_rate_limits (bucket_key, window_started_at, request_count, expires_at)
@@ -207,6 +205,27 @@ async function rateLimit(key, max = 10, windowMs = 60_000) {
   old.count += 1;
   return old.count <= max;
 }
+// Prune expired shared buckets in small batches; unref keeps this maintenance timer from
+// preventing graceful process shutdown. Multiple API instances may safely run this cleanup.
+if (pool) {
+  const rateLimitCleanup = setInterval(async () => {
+    try {
+      await pool.query(
+        `DELETE FROM api_rate_limits
+         WHERE bucket_key IN (
+           SELECT bucket_key FROM api_rate_limits
+           WHERE expires_at <= NOW()
+           ORDER BY expires_at
+           LIMIT 1000
+         )`,
+      );
+    } catch (error) {
+      console.error("Rate-limit cleanup failed:", error?.message || "unknown error");
+    }
+  }, 15 * 60 * 1000);
+  rateLimitCleanup.unref();
+}
+
 async function authRequired(req, res, next) {
   if (!pool) return res.status(503).json({ error: "Database is not configured." });
   if (!jwtSecret || jwtSecret.length < 32) {
@@ -420,7 +439,10 @@ app.post("/api/auth/recovery/request", dbRequired, async (req, res, next) => {
   const ipKey = "recovery-request:" + String(req.ip || "unknown");
   const identityKey =
     "recovery-identity:" + createHmac("sha256", jwtSecret).update(identity).digest("hex");
-  if (!(await rateLimit(ipKey, 5, 60 * 60 * 1000)) || !(await rateLimit(identityKey, 3, 60 * 60 * 1000))) {
+  if (
+    !(await rateLimit(ipKey, 5, 60 * 60 * 1000)) ||
+    !(await rateLimit(identityKey, 3, 60 * 60 * 1000))
+  ) {
     return res.status(429).json({ error: "Too many recovery requests. Try again later." });
   }
   try {
