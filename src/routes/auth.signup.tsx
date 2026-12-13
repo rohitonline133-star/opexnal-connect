@@ -11,6 +11,8 @@ import {
   UserRound,
   AtSign,
   FileText,
+  Smartphone,
+  ShieldCheck,
 } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -469,9 +471,15 @@ function SignupPage() {
       </div>
       <header
         className={`mb-8 space-y-2 ${
-          ["name", "birthday", "username", "terms"].includes(step) ? "text-center" : ""
+          ["name", "birthday", "username", "terms", "phone", "phoneCode"].includes(step) ? "text-center" : ""
         }`}
       >
+        {step === "phone" && (
+          <Smartphone className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
+        )}
+        {step === "phoneCode" && (
+          <ShieldCheck className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
+        )}
         {step === "name" && (
           <UserRound className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
         )}
