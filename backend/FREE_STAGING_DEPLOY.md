@@ -18,7 +18,7 @@ This guide prepares the existing first-party Express API for a **free staging de
 
 ## Database initialization
 
-The service does not automatically mutate a database on boot. After the database is created, run the SQL files in this exact order using a trusted PostgreSQL SQL console:
+For manual database initialization, run the SQL files in this exact order using a trusted PostgreSQL SQL console. The Render Blueprint start command is `npm run backend:start`, which invokes the migration runner before starting the API; confirm the deployment logs show each migration as applied.
 
 1. `backend/schema.sql`
 2. `backend/migrations/20261022_first_party_security_social.sql`
