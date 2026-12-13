@@ -56,6 +56,9 @@ import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-passw
 import { Route as AuthSessionsRouteImport } from './routes/auth.sessions'
 import { Route as AuthSignupRouteImport } from './routes/auth.signup'
 import { Route as AuthVerifyRouteImport } from './routes/auth.verify'
+import { Route as AuthCreatedRouteImport } from './routes/auth.created'
+import { Route as AuthLocationRouteImport } from './routes/auth.location'
+import { Route as AuthNotificationsRouteImport } from './routes/auth.notifications'
 import { Route as AuthenticatedAdsCreateRouteImport } from './routes/_authenticated/ads.create'
 import { Route as AuthenticatedAiChatRouteImport } from './routes/_authenticated/ai.chat'
 import { Route as AuthenticatedAiHistoryRouteImport } from './routes/_authenticated/ai.history'
@@ -337,6 +340,21 @@ const AuthVerifyRoute = AuthVerifyRouteImport.update({
   path: '/verify',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthCreatedRoute = AuthCreatedRouteImport.update({
+  id: '/created',
+  path: '/created',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthLocationRoute = AuthLocationRouteImport.update({
+  id: '/location',
+  path: '/location',
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthNotificationsRoute = AuthNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthenticatedAdsCreateRoute = AuthenticatedAdsCreateRouteImport.update({
   id: '/create',
   path: '/create',
@@ -579,6 +597,9 @@ export interface FileRoutesByFullPath {
   '/auth/recovery': typeof AuthRecoveryRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/sessions': typeof AuthSessionsRoute
+  '/auth/created': typeof AuthCreatedRoute
+  '/auth/location': typeof AuthLocationRoute
+  '/auth/notifications': typeof AuthNotificationsRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/': typeof AuthIndexRoute
@@ -661,6 +682,9 @@ export interface FileRoutesByTo {
   '/auth/recovery': typeof AuthRecoveryRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/sessions': typeof AuthSessionsRoute
+  '/auth/created': typeof AuthCreatedRoute
+  '/auth/location': typeof AuthLocationRoute
+  '/auth/notifications': typeof AuthNotificationsRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth': typeof AuthIndexRoute
@@ -746,6 +770,9 @@ export interface FileRoutesById {
   '/auth/recovery': typeof AuthRecoveryRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/sessions': typeof AuthSessionsRoute
+  '/auth/created': typeof AuthCreatedRoute
+  '/auth/location': typeof AuthLocationRoute
+  '/auth/notifications': typeof AuthNotificationsRoute
   '/auth/signup': typeof AuthSignupRoute
   '/auth/verify': typeof AuthVerifyRoute
   '/auth/': typeof AuthIndexRoute
@@ -1846,6 +1873,9 @@ interface AuthRouteChildren {
   AuthSessionsRoute: typeof AuthSessionsRoute
   AuthSignupRoute: typeof AuthSignupRoute
   AuthVerifyRoute: typeof AuthVerifyRoute
+  AuthCreatedRoute: typeof AuthCreatedRoute
+  AuthLocationRoute: typeof AuthLocationRoute
+  AuthNotificationsRoute: typeof AuthNotificationsRoute
   AuthIndexRoute: typeof AuthIndexRoute
 }
 
@@ -1858,6 +1888,9 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSessionsRoute: AuthSessionsRoute,
   AuthSignupRoute: AuthSignupRoute,
   AuthVerifyRoute: AuthVerifyRoute,
+  AuthCreatedRoute: AuthCreatedRoute,
+  AuthLocationRoute: AuthLocationRoute,
+  AuthNotificationsRoute: AuthNotificationsRoute,
   AuthIndexRoute: AuthIndexRoute,
 }
 
