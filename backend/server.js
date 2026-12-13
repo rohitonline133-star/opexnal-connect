@@ -574,10 +574,10 @@ app.post("/api/v1/auth/phone/check", async (req, res, next) => {
   if (!validE164Phone(phone) || !/^\d{4,10}$/.test(code)) {
     return res.status(400).json({ error: "Enter the phone number and verification code." });
   }
-  if (!twilioVerifyConfigured) {
-    return res.status(503).json({ error: "Phone verification is not configured on this deployment." });
+  if (!twilioVerifyConfigured || jwtSecret.length < 32) {
+    return res.status(503).json({ error: "Phone verification is not securely configured on this deployment." });
   }
-  const phoneKey = createHmac("sha256", jwtSecret || "opexnal-phone-rate-limit")
+  const phoneKey = createHmac("sha256", jwtSecret)
     .update(phone)
     .digest("hex");
   if (
