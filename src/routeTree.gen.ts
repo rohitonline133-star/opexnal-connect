@@ -56,6 +56,7 @@ import { Route as AuthResetPasswordRouteImport } from './routes/auth.reset-passw
 import { Route as AuthSessionsRouteImport } from './routes/auth.sessions'
 import { Route as AuthSignupRouteImport } from './routes/auth.signup'
 import { Route as AuthVerifyRouteImport } from './routes/auth.verify'
+import { Route as AuthDiscoverPeopleRouteImport } from './routes/auth.discover-people'
 import { Route as AuthContactsRouteImport } from './routes/auth.contacts'
 import { Route as AuthCreatedRouteImport } from './routes/auth.created'
 import { Route as AuthLocationRouteImport } from './routes/auth.location'
@@ -336,6 +337,11 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AuthRoute,
 } as any)
+const AuthDiscoverPeopleRoute = AuthDiscoverPeopleRouteImport.update({
+  id: '/discover-people',
+  path: '/discover-people',
+  getParentRoute: () => AuthRoute,
+} as any)
 const AuthVerifyRoute = AuthVerifyRouteImport.update({
   id: '/verify',
   path: '/verify',
@@ -603,6 +609,7 @@ export interface FileRoutesByFullPath {
   '/auth/recovery': typeof AuthRecoveryRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/sessions': typeof AuthSessionsRoute
+  '/auth/discover-people': typeof AuthDiscoverPeopleRoute
   '/auth/contacts': typeof AuthContactsRoute
   '/auth/created': typeof AuthCreatedRoute
   '/auth/location': typeof AuthLocationRoute
@@ -689,6 +696,7 @@ export interface FileRoutesByTo {
   '/auth/recovery': typeof AuthRecoveryRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/sessions': typeof AuthSessionsRoute
+  '/auth/discover-people': typeof AuthDiscoverPeopleRoute
   '/auth/contacts': typeof AuthContactsRoute
   '/auth/created': typeof AuthCreatedRoute
   '/auth/location': typeof AuthLocationRoute
@@ -778,6 +786,7 @@ export interface FileRoutesById {
   '/auth/recovery': typeof AuthRecoveryRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/sessions': typeof AuthSessionsRoute
+  '/auth/discover-people': typeof AuthDiscoverPeopleRoute
   '/auth/contacts': typeof AuthContactsRoute
   '/auth/created': typeof AuthCreatedRoute
   '/auth/location': typeof AuthLocationRoute
@@ -1882,6 +1891,7 @@ interface AuthRouteChildren {
   AuthSessionsRoute: typeof AuthSessionsRoute
   AuthSignupRoute: typeof AuthSignupRoute
   AuthVerifyRoute: typeof AuthVerifyRoute
+  AuthDiscoverPeopleRoute: typeof AuthDiscoverPeopleRoute
   AuthContactsRoute: typeof AuthContactsRoute
   AuthCreatedRoute: typeof AuthCreatedRoute
   AuthLocationRoute: typeof AuthLocationRoute
@@ -1898,6 +1908,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthSessionsRoute: AuthSessionsRoute,
   AuthSignupRoute: AuthSignupRoute,
   AuthVerifyRoute: AuthVerifyRoute,
+  AuthDiscoverPeopleRoute: AuthDiscoverPeopleRoute,
   AuthContactsRoute: AuthContactsRoute,
   AuthCreatedRoute: AuthCreatedRoute,
   AuthLocationRoute: AuthLocationRoute,
