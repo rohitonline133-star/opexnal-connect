@@ -452,6 +452,68 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   }
 });
 
+app.get("/api/v1/public/welcome-photos", async (req, res) => {
+  const accessKey = process.env.UNSPLASH_ACCESS_KEY || "";
+  if (!accessKey) {
+    return res.status(503).json({ error: "Welcome photo service is not configured." });
+  }
+  if (!rateLimit("welcome-photos:" + String(req.ip || "unknown"), 12, 60_000)) {
+    return res.status(429).json({ error: "Please wait before refreshing welcome photos." });
+  }
+
+  const searches = [
+    { query: "mountain landscape travel", orientation: "landscape" },
+    { query: "beautiful lake mountain travel", orientation: "landscape" },
+    { query: "travel portrait sunglasses woman", orientation: "portrait" },
+  ];
+  try {
+    const photos = await Promise.all(
+      searches.map(async ({ query, orientation }) => {
+        const endpoint = new URL("https://api.unsplash.com/photos/random");
+        endpoint.searchParams.set("query", query);
+        endpoint.searchParams.set("orientation", orientation);
+        endpoint.searchParams.set("content_filter", "high");
+        endpoint.searchParams.set("count", "1");
+        const response = await fetch(endpoint, {
+          headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
+          signal: AbortSignal.timeout(10_000),
+        });
+        if (!response.ok) throw new Error("Welcome photo provider request failed.");
+        const payload = await response.json();
+        const photo = Array.isArray(payload) ? payload[0] : payload;
+        if (
+          !photo ||
+          typeof photo.id !== "string" ||
+          typeof photo.urls?.regular !== "string" ||
+          typeof photo.alt_description !== "string" ||
+          typeof photo.user?.name !== "string" ||
+          typeof photo.user?.links?.html !== "string"
+        ) {
+          throw new Error("Welcome photo provider returned an invalid photo.");
+        }
+        const photographer = new URL(photo.user.links.html);
+        photographer.searchParams.set("utm_source", "opexnal");
+        photographer.searchParams.set("utm_medium", "referral");
+        const source = new URL("https://unsplash.com/");
+        source.searchParams.set("utm_source", "opexnal");
+        source.searchParams.set("utm_medium", "referral");
+        return {
+          id: photo.id,
+          src: photo.urls.regular,
+          alt: photo.alt_description,
+          photographer: photo.user.name,
+          photographerUrl: photographer.toString(),
+          sourceUrl: source.toString(),
+        };
+      }),
+    );
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({ photos });
+  } catch {
+    return res.status(502).json({ error: "Fresh welcome photos are temporarily unavailable." });
+  }
+});
+
 app.get("/health", async (_req, res) => {
   if (!pool)
     return res
