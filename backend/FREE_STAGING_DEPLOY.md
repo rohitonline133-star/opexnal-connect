@@ -26,7 +26,7 @@ The service does not automatically mutate a database on boot. After the database
 4. `backend/migrations/20261106_post_archive.sql`
 5. `backend/migrations/20261106_post_like_visibility.sql`
 6. `backend/migrations/20261201_email_signup_otp.sql`
-7. `backend/migrations/20261202_username_case_insensitive.sql`
+7. `backend/migrations/20261202_username_case_insensitive.sql`\n8. `backend/migrations/20261213_twilio_phone_verification.sql`
 
 The last migration deliberately stops if usernames differ only by case. Resolve any duplicate accounts before applying it. Take a database export before applying migrations.
 
@@ -46,6 +46,6 @@ The last migration deliberately stops if usernames differ only by case. Resolve 
 - `CORS_ORIGINS`: exact trusted browser origins, comma-separated. Do not use a wildcard with credentials.
 - `PUBLIC_WEB_URL`: exact public app URL used to build password-reset links.
 - `RESEND_API_KEY`: server-only transactional email API key.
-- `RESEND_FROM`: verified sender, for example `Opexnal <noreply@your-verified-domain>`.
+- `RESEND_FROM`: verified sender, for example `Opexnal <noreply@your-verified-domain>`.\n- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`: Twilio Verify credentials, stored only on the API service. Phone verification returns 503 until all three are configured.
 
 Never expose any of these values in `VITE_*` variables or frontend code.
