@@ -15,8 +15,8 @@ function LocationOnboardingPage() {
   const finish = () => {
     try {
       const raw = sessionStorage.getItem("opexnal_auth_user");
-      const session = raw ? (JSON.parse(raw) as { userId?: string }) : null;
-      if (session?.userId) localStorage.setItem("opexnal_onboarding_done:" + session.userId, "1");
+      const session = raw ? (JSON.parse(raw) as { id?: string }) : null;
+      if (session?.id) localStorage.setItem("opexnal_onboarding_done:" + session.id, "1");
     } catch {
       // Onboarding completion is a convenience flag; it must never block navigation.
     }
