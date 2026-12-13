@@ -136,11 +136,6 @@ function LoginPage() {
   return (
     <div className="flex h-full w-full flex-col pt-[clamp(1.5rem,5vh,3rem)]">
       <div className="mb-8 flex flex-col items-center text-center">
-        <img
-          src="/branding/opexnal-official.webp"
-          alt="Opexnal logo"
-          className="mb-3 h-12 w-12 object-contain"
-        />
         <h1 className="text-[29px] font-extrabold leading-tight tracking-[-0.04em] text-[#101b4c]">
           Log in
         </h1>
