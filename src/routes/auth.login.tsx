@@ -136,8 +136,14 @@ function LoginPage() {
   return (
     <div className="flex h-full w-full flex-col pt-[clamp(1.5rem,5vh,3rem)]">
       <div className="mb-8 flex flex-col items-center text-center">
-        <img src="/branding/opexnal-official.webp" alt="Opexnal logo" className="mb-3 h-12 w-12 object-contain" />
-        <h1 className="text-[29px] font-extrabold leading-tight tracking-[-0.04em] text-[#101b4c]">Log in</h1>
+        <img
+          src="/branding/opexnal-official.webp"
+          alt="Opexnal logo"
+          className="mb-3 h-12 w-12 object-contain"
+        />
+        <h1 className="text-[29px] font-extrabold leading-tight tracking-[-0.04em] text-[#101b4c]">
+          Log in
+        </h1>
         <p className="mt-1 text-[14px] font-medium text-[#24345f]">Welcome back!</p>
       </div>
       {errorMessage && (
@@ -152,7 +158,10 @@ function LoginPage() {
 
       <form onSubmit={handleSubmit} className="space-y-3">
         <div className="relative">
-          <UserRound className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#17254f]" aria-hidden="true" />
+          <UserRound
+            className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#17254f]"
+            aria-hidden="true"
+          />
           <input
             id="login-identity-input"
             type="text"
@@ -168,7 +177,10 @@ function LoginPage() {
           />
         </div>
         <div className="relative">
-          <LockKeyhole className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#17254f]" aria-hidden="true" />
+          <LockKeyhole
+            className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[#17254f]"
+            aria-hidden="true"
+          />
           <input
             id="login-password-input"
             type={showPassword ? "text" : "password"}
@@ -191,7 +203,12 @@ function LoginPage() {
           </button>
         </div>
         <div className="flex justify-end pt-0.5">
-          <Link to="/auth/forgot-password" className="text-[13px] font-semibold text-[#1459e8] hover:underline">Forgot password?</Link>
+          <Link
+            to="/auth/forgot-password"
+            className="text-[13px] font-semibold text-[#1459e8] hover:underline"
+          >
+            Forgot password?
+          </Link>
         </div>
         <button
           id="login-submit-button"
@@ -206,7 +223,9 @@ function LoginPage() {
 
       <div className="mt-auto pt-8">
         <div className="mb-3 flex items-center gap-3 text-[12px] font-medium text-[#7c86a1]">
-          <span className="h-px flex-1 bg-[#e2e9f7]" /><span>or</span><span className="h-px flex-1 bg-[#e2e9f7]" />
+          <span className="h-px flex-1 bg-[#e2e9f7]" />
+          <span>or</span>
+          <span className="h-px flex-1 bg-[#e2e9f7]" />
         </div>
         <Link
           to="/auth/signup"
