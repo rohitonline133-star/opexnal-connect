@@ -476,7 +476,8 @@ app.get("/api/v1/public/welcome-photos", async (req, res) => {
     const selected = [choose("mountain_"), choose("lake_"), choose("portrait_")];
     if (selected.some((name) => !name) || new Set(selected).size !== 3) {
       return res.status(503).json({
-        error: "Add more unique photos to the Opexnal welcome photo library to rotate all three cards.",
+        error:
+          "Add more unique photos to the Opexnal welcome photo library to rotate all three cards.",
       });
     }
     res.setHeader("Cache-Control", "no-store");
@@ -489,7 +490,9 @@ app.get("/api/v1/public/welcome-photos", async (req, res) => {
     });
   } catch (error) {
     if (error?.code === "ENOENT") {
-      return res.status(503).json({ error: "The Opexnal welcome photo library is not populated yet." });
+      return res
+        .status(503)
+        .json({ error: "The Opexnal welcome photo library is not populated yet." });
     }
     return res.status(500).json({ error: "Unable to load the Opexnal welcome photo library." });
   }
