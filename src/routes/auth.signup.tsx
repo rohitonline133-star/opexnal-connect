@@ -21,7 +21,16 @@ import { apiUrl } from "@/lib/api-client";
 import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account-security";
 
 const signupSearchSchema = z.object({ redirect: z.string().optional() });
-type SignupStep = "email" | "phone" | "phoneCode" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
+type SignupStep =
+  | "email"
+  | "phone"
+  | "phoneCode"
+  | "name"
+  | "username"
+  | "birthday"
+  | "password"
+  | "terms"
+  | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
@@ -158,8 +167,13 @@ function SignupPage() {
         body: JSON.stringify({ phone: phone.trim() }),
         cache: "no-store",
       });
-      const payload = (await response.json().catch(() => ({}))) as { success?: boolean; error?: string };
-      if (!response.ok || !payload.success) throw new Error(payload.error || "Could not send a verification code.");
+      const payload = (await response.json().catch(() => ({}))) as {
+        success?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !payload.success) {
+        throw new Error(payload.error || "Could not send a verification code.");
+      }
       setPhoneCode("");
       setPhoneVerificationTicket("");
       setStep("phoneCode");
@@ -476,7 +490,9 @@ function SignupPage() {
       </div>
       <header
         className={`mb-8 space-y-2 ${
-          ["name", "birthday", "username", "terms", "phone", "phoneCode"].includes(step) ? "text-center" : ""
+          ["name", "birthday", "username", "terms", "phone", "phoneCode"].includes(step)
+            ? "text-center"
+            : ""
         }`}
       >
         {step === "phone" && (
@@ -497,9 +513,7 @@ function SignupPage() {
         {step === "terms" && (
           <FileText className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
         )}
-        <h1 className="text-[26px] font-semibold tracking-tight text-[#101b4c]">
-          {titles[step]}
-        </h1>
+        <h1 className="text-[26px] font-semibold tracking-tight text-[#101b4c]">{titles[step]}</h1>
         <p className="text-[14px] leading-6 text-[#596783]">{descriptions[step]}</p>
       </header>
 
@@ -604,7 +618,9 @@ function SignupPage() {
                 placeholder="Verification code"
                 aria-label="SMS verification code"
                 value={phoneCode}
-                onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 10))}
+                onChange={(event) =>
+                  setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 10))
+                }
                 disabled={loading}
                 required
                 className="h-[58px] w-full rounded-[16px] border border-[#dbe4ff] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#17254f] outline-none focus:border-[#0866ff]"
@@ -773,7 +789,13 @@ function SignupPage() {
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {step === "terms" ? "Create account" : step === "phoneCode" ? "Verify code" : step === "phone" ? "Send code" : "Next"}
+            {step === "terms"
+              ? "Create account"
+              : step === "phoneCode"
+                ? "Verify code"
+                : step === "phone"
+                  ? "Send code"
+                  : "Next"}
             {!loading && step !== "terms" && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
