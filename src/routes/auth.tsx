@@ -35,7 +35,9 @@ export function AuthLayout() {
             </Link>
             {!isLoginPage && (
               <>
-                <label className="sr-only" htmlFor="auth-language">Language</label>
+                <label className="sr-only" htmlFor="auth-language">
+                  Language
+                </label>
                 <select
                   id="auth-language"
                   value={locale}
@@ -65,8 +67,8 @@ export function AuthLayout() {
             <span className="inline-flex items-center gap-1.5">
               <OpexAiLogo size={12} alt="" />
               <span className="text-[12px] font-extrabold leading-none tracking-tight text-[#0878f9]">
-                  Opex
-                </span>
+                Opex
+              </span>
             </span>
           </footer>
         )}
