@@ -485,7 +485,7 @@ app.get("/api/v1/public/welcome-photos", async (req, res) => {
           !photo ||
           typeof photo.id !== "string" ||
           typeof photo.urls?.regular !== "string" ||
-          typeof photo.alt_description !== "string" ||
+          typeof (photo.alt_description || photo.description) !== "string" ||
           typeof photo.user?.name !== "string" ||
           typeof photo.user?.links?.html !== "string"
         ) {
@@ -500,7 +500,7 @@ app.get("/api/v1/public/welcome-photos", async (req, res) => {
         return {
           id: photo.id,
           src: photo.urls.regular,
-          alt: photo.alt_description,
+          alt: photo.alt_description || photo.description,
           photographer: photo.user.name,
           photographerUrl: photographer.toString(),
           sourceUrl: source.toString(),
