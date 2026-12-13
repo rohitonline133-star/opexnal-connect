@@ -453,21 +453,31 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   }
 });
 
-app.get("/api/v1/public/welcome-photos", async (_req, res) => {
+app.get("/api/v1/public/welcome-photos", async (req, res) => {
   const welcomeRoot = path.join(mediaRoot, "welcome");
   try {
     const entries = await readdir(welcomeRoot, { withFileTypes: true });
     const files = entries
       .filter((entry) => entry.isFile() && /\.(?:avif|jpe?g|png|webp)$/i.test(entry.name))
       .map((entry) => entry.name);
+    const excluded = new Set(
+      String(req.query.exclude || "")
+        .split(",")
+        .filter((name) => /^[A-Za-z0-9_-]+\.(?:avif|jpe?g|png|webp)$/i.test(name))
+        .slice(0, 3),
+    );
     const choose = (prefix) => {
-      const candidates = files.filter((name) => name.toLowerCase().startsWith(prefix));
+      const candidates = files.filter(
+        (name) => name.toLowerCase().startsWith(prefix) && !excluded.has(name),
+      );
       if (candidates.length === 0) return null;
       return candidates[randomInt(candidates.length)];
     };
     const selected = [choose("mountain_"), choose("lake_"), choose("portrait_")];
     if (selected.some((name) => !name) || new Set(selected).size !== 3) {
-      return res.status(503).json({ error: "The Opexnal welcome photo library needs one mountain, one lake, and one portrait image." });
+      return res.status(503).json({
+        error: "Add more unique photos to the Opexnal welcome photo library to rotate all three cards.",
+      });
     }
     res.setHeader("Cache-Control", "no-store");
     return res.json({
@@ -478,7 +488,9 @@ app.get("/api/v1/public/welcome-photos", async (_req, res) => {
       })),
     });
   } catch (error) {
-    if (error?.code === "ENOENT") return res.status(503).json({ error: "The Opexnal welcome photo library is not populated yet." });
+    if (error?.code === "ENOENT") {
+      return res.status(503).json({ error: "The Opexnal welcome photo library is not populated yet." });
+    }
     return res.status(500).json({ error: "Unable to load the Opexnal welcome photo library." });
   }
 });
