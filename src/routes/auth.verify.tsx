@@ -22,7 +22,7 @@ function VerifyPage() {
         <Smartphone className="mx-auto mb-4 h-10 w-10 text-[#0866ff]" />
         <h1 className="mb-2 text-2xl font-semibold">Phone verification</h1>
         <p className="mb-6 text-sm text-[#737373]">
-          SMS verification is not enabled on this Opexnal deployment yet. No code has been sent.
+          Phone verification is handled during signup. Start or resume account creation to request a secure SMS code.
         </p>
         <Link
           to="/auth/signup"
