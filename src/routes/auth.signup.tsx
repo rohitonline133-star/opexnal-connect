@@ -394,8 +394,13 @@ function SignupPage() {
       };
       if (!response.ok || !payload.success)
         throw new Error(payload.error || "Verification failed.");
+      const loginResult = await authClient.signInWithPassword({ email, password });
+      if (loginResult.error || !loginResult.data?.session) {
+        throw new Error(loginResult.error?.message || "Email verified. Please log in to continue.");
+      }
       setEmailVerified(true);
       toast.success("Email verified successfully.");
+      await navigate({ to: "/auth/discover-people", replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Verification failed.";
       setErrorMessage(message);
