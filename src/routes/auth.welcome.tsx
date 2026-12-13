@@ -58,6 +58,7 @@ function WelcomePage() {
                 loading="eager"
                 referrerPolicy="strict-origin-when-cross-origin"
                 className={`absolute h-[142px] w-[112px] rounded-[18px] border-[5px] border-white object-cover shadow-[0_8px_18px_rgba(18,42,95,0.22)] ${index === 0 ? "z-10 -translate-x-[78px] -rotate-[14deg]" : index === 1 ? "z-20 translate-y-[-5px] rotate-[-2deg]" : "z-30 translate-x-[78px] rotate-[12deg]"}`}
+                onError={() => setWelcomePhotos(null)}
                 draggable={false}
               />
             ))}
