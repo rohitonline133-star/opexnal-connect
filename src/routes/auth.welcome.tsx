@@ -85,7 +85,7 @@ function WelcomePage() {
             </span>
           ))}{" "}
           on{" "}
-          <a href={welcomePhotos[0].sourceUrl} target="_blank" rel="noreferrer" className="underline">
+          <a href={welcomePhotos[0]?.sourceUrl || "https://unsplash.com/"} target="_blank" rel="noreferrer" className="underline">
             Unsplash
           </a>
         </p>
