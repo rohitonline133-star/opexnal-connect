@@ -143,7 +143,7 @@ function SignupPage() {
   };
 
   const requestPhoneCode = async () => {
-    if (!/^\\+[1-9]\\d{7,14}$/.test(phone.trim())) {
+    if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
       setErrorMessage("Enter your mobile number with country code, for example +91 98765 43210.");
       return;
     }
@@ -214,14 +214,14 @@ function SignupPage() {
       return true;
     }
     if (step === "phone") {
-      if (!/^\\+[1-9]\\d{7,14}$/.test(phone.trim())) {
+      if (!/^\+[1-9]\d{7,14}$/.test(phone.trim())) {
         setErrorMessage("Enter your mobile number with country code, for example +91 98765 43210.");
         return false;
       }
       return true;
     }
     if (step === "phoneCode") {
-      if (!/^\\d{4,10}$/.test(phoneCode)) {
+      if (!/^\d{4,10}$/.test(phoneCode)) {
         setErrorMessage("Enter the verification code sent to your mobile number.");
         return false;
       }
@@ -574,7 +574,7 @@ function SignupPage() {
               placeholder="+91 98765 43210"
               aria-label="Mobile number with country code"
               value={phone}
-              onChange={(event) => setPhone(event.target.value.replace(/[^\\d+]/g, ""))}
+              onChange={(event) => setPhone(event.target.value.replace(/[^\d+]/g, ""))}
               disabled={loading}
               required
               className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
@@ -591,7 +591,7 @@ function SignupPage() {
                 placeholder="Verification code"
                 aria-label="SMS verification code"
                 value={phoneCode}
-                onChange={(event) => setPhoneCode(event.target.value.replace(/\\D/g, "").slice(0, 10))}
+                onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 10))}
                 disabled={loading}
                 required
                 className="h-[58px] w-full rounded-[16px] border border-[#dbe4ff] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#17254f] outline-none focus:border-[#0866ff]"
@@ -755,7 +755,7 @@ function SignupPage() {
             disabled={
               loading ||
               (step === "username" && usernameStatus === "checking") ||
-              (step === "phoneCode" && !/^\\d{4,10}$/.test(phoneCode))
+              (step === "phoneCode" && !/^\d{4,10}$/.test(phoneCode))
             }
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
           >
