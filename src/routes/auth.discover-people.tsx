@@ -81,12 +81,7 @@ function DiscoverPeoplePage() {
   }, [session?.token]);
 
   const finish = () => {
-    try {
-      if (session?.userId) localStorage.setItem("opexnal_onboarding_done:" + session.userId, "1");
-    } catch {
-      /* Optional onboarding preference. */
-    }
-    navigate({ to: "/home", replace: true });
+    navigate({ to: "/auth/notifications" });
   };
 
   const follow = async (profile: Profile) => {
