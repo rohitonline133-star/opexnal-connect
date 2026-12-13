@@ -400,7 +400,7 @@ function SignupPage() {
       }
       setEmailVerified(true);
       toast.success("Email verified successfully.");
-      await navigate({ to: "/auth/discover-people", replace: true });
+      await navigate({ to: "/auth/contacts", replace: true });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Verification failed.";
       setErrorMessage(message);
