@@ -7,7 +7,11 @@ const { Client } = pg;
 const databaseUrl = process.env.DATABASE_URL || "";
 
 if (!databaseUrl) {
-  console.log("DATABASE_URL is not configured; skipping database migrations.");
+  if (process.env.NODE_ENV === "production") {
+    console.error("DATABASE_URL is required in production; refusing to start without database migrations.");
+    process.exit(1);
+  }
+  console.log("DATABASE_URL is not configured; skipping database migrations in local development.");
   process.exit(0);
 }
 
