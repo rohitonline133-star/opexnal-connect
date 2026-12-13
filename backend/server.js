@@ -738,7 +738,12 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     if (error?.code === "23505") {
-      return res.status(409).json({ error: "Username or email is already registered." });
+      const constraint = String(error?.constraint || "");
+      return res.status(409).json({
+        error: constraint.includes("phone")
+          ? "This mobile number is already linked to an Opexnal account."
+          : "Username or email is already registered.",
+      });
     }
     next(error);
   } finally {
