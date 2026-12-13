@@ -353,6 +353,40 @@ function validEmail(value) {
     typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
   );
 }
+
+function validE164Phone(value) {
+  return typeof value === "string" && /^\+[1-9]\d{7,14}$/.test(value);
+}
+
+const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID || "";
+const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN || "";
+const twilioVerifyServiceSid = process.env.TWILIO_VERIFY_SERVICE_SID || "";
+const twilioVerifyConfigured = Boolean(
+  twilioAccountSid && twilioAuthToken && twilioVerifyServiceSid,
+);
+
+async function twilioVerifyRequest(pathname, fields) {
+  const endpoint = "https://verify.twilio.com/v2/Services/" +
+    encodeURIComponent(twilioVerifyServiceSid) + pathname;
+  const body = new URLSearchParams(fields);
+  const authorization = Buffer.from(twilioAccountSid + ":" + twilioAuthToken).toString("base64");
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: "Basic " + authorization,
+      "Content-Type": "application/x-www-form-urlencoded",
+      Accept: "application/json",
+    },
+    body,
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error("SMS verification provider could not complete the request.");
+    error.status = response.status === 429 ? 429 : 502;
+    throw error;
+  }
+  return payload;
+}
 function validPassword(value) {
   return (
     typeof value === "string" &&
@@ -501,13 +535,114 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
   }
 });
 
+app.post("/api/v1/auth/phone/start", async (req, res, next) => {
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  if (!validE164Phone(phone)) {
+    return res.status(400).json({ error: "Enter a valid phone number in international format." });
+  }
+  if (!twilioVerifyConfigured || jwtSecret.length < 32) {
+    return res.status(503).json({ error: "Phone verification is not securely configured on this deployment." });
+  }
+  const phoneKey = createHmac("sha256", jwtSecret)
+    .update(phone)
+    .digest("hex");
+  if (
+    !rateLimit("phone-otp-start-ip:" + String(req.ip || "unknown"), 5, 60 * 60_000) ||
+    !rateLimit("phone-otp-start-number:" + phoneKey, 3, 60 * 60_000)
+  ) {
+    return res.status(429).json({ error: "Too many code requests. Try again later." });
+  }
+  try {
+    const result = await twilioVerifyRequest("/Verifications", { To: phone, Channel: "sms" });
+    if (result.status !== "pending") {
+      return res.status(502).json({ error: "The SMS provider did not accept the verification request." });
+    }
+    res.setHeader("Cache-Control", "no-store");
+    return res.status(202).json({
+      success: true,
+      phone,
+      message: "A verification code was requested. It expires according to your Verify Service settings.",
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.post("/api/v1/auth/phone/check", async (req, res, next) => {
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim() : "";
+  const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+  if (!validE164Phone(phone) || !/^\d{4,10}$/.test(code)) {
+    return res.status(400).json({ error: "Enter the phone number and verification code." });
+  }
+  if (!twilioVerifyConfigured || jwtSecret.length < 32) {
+    return res.status(503).json({ error: "Phone verification is not securely configured on this deployment." });
+  }
+  const phoneKey = createHmac("sha256", jwtSecret)
+    .update(phone)
+    .digest("hex");
+  if (
+    !rateLimit("phone-otp-check-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000) ||
+    !rateLimit("phone-otp-check-number:" + phoneKey, 5, 10 * 60_000)
+  ) {
+    return res.status(429).json({ error: "Too many verification attempts. Try again later." });
+  }
+  try {
+    const result = await twilioVerifyRequest("/VerificationCheck", { To: phone, Code: code });
+    if (result.status !== "approved") {
+      return res.status(400).json({ error: "The verification code is invalid or expired." });
+    }
+    const phoneVerificationTicket = jwt.sign(
+      { phone, purpose: "phone_signup_verified" },
+      jwtSecret,
+      {
+        expiresIn: "10m",
+        issuer: "opexnal-api",
+        audience: "opexnal-phone-signup",
+        algorithm: "HS256",
+      },
+    );
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      success: true,
+      phone,
+      phoneVerificationTicket,
+      expiresIn: 600,
+      message: "Phone number verified.",
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   if (!emailConfigured || otpPepper.length < 32) {
     return res.status(503).json({
       error: "Email verification is not securely configured. No account was created.",
     });
   }
-  const { username, email, password, displayName, dateOfBirth } = req.body || {};
+  const { username, email, password, displayName, dateOfBirth, phone, phoneVerificationTicket } =
+    req.body || {};
+  let verifiedPhone = "";
+  if (typeof phone !== "string" || !validE164Phone(phone) ||
+      typeof phoneVerificationTicket !== "string") {
+    return res.status(400).json({ error: "Verify your mobile number before creating your account." });
+  }
+  try {
+    const phoneClaims = jwt.verify(phoneVerificationTicket, jwtSecret, {
+      algorithms: ["HS256"],
+      issuer: "opexnal-api",
+      audience: "opexnal-phone-signup",
+    });
+    if (
+      !phoneClaims || typeof phoneClaims !== "object" ||
+      phoneClaims.purpose !== "phone_signup_verified" || phoneClaims.phone !== phone
+    ) {
+      return res.status(400).json({ error: "Mobile verification expired. Verify your number again." });
+    }
+    verifiedPhone = phone;
+  } catch {
+    return res.status(400).json({ error: "Mobile verification expired. Verify your number again." });
+  }
   const accountPurpose = ["personal", "business", "creator"].includes(req.body?.accountPurpose)
     ? req.body.accountPurpose
     : "personal";
@@ -556,11 +691,12 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     }
     const passwordHash = await hashPassword(password);
     const result = await client.query(
-      "INSERT INTO users (id, username, email, password_hash, display_name, account_type, is_private, email_verified) VALUES ($1,$2,$3,$4,$5,$6,$7,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
+      "INSERT INTO users (id, username, email, phone_e164, phone_verified, password_hash, display_name, account_type, is_private, email_verified) VALUES ($1,$2,$3,$4,TRUE,$5,$6,$7,$8,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
       [
         randomUUID(),
         username.toLowerCase(),
         email.toLowerCase(),
+        verifiedPhone,
         passwordHash,
         typeof displayName === "string" ? displayName.slice(0, 80) : username,
         accountPurpose,
@@ -602,7 +738,12 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     if (error?.code === "23505") {
-      return res.status(409).json({ error: "Username or email is already registered." });
+      const constraint = String(error?.constraint || "");
+      return res.status(409).json({
+        error: constraint.includes("phone")
+          ? "This mobile number is already linked to an Opexnal account."
+          : "Username or email is already registered.",
+      });
     }
     next(error);
   } finally {
@@ -1753,6 +1894,38 @@ app.patch("/api/v1/users/me", dbRequired, authRequired, async (req, res, next) =
   } catch (error) {
     if (error?.code === "23505")
       return res.status(409).json({ error: "Username is already taken." });
+    return next(error);
+  }
+});
+
+app.post("/api/v1/users/contact-matches", dbRequired, authRequired, async (req, res, next) => {
+  const supplied = Array.isArray(req.body?.phones) ? req.body.phones : [];
+  if (supplied.length > 500) {
+    return res.status(400).json({ error: "Select no more than 500 contacts at a time." });
+  }
+  const phones = [...new Set(supplied.filter(validE164Phone))];
+  if (!rateLimit("contact-matches-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000) ||
+      !rateLimit("contact-matches-user:" + req.user.id, 5, 60 * 60_000)) {
+    return res.status(429).json({ error: "Too many contact matching requests. Try again later." });
+  }
+  if (phones.length === 0) return res.json({ profiles: [], matchedCount: 0 });
+  try {
+    const result = await pool.query(
+      "SELECT id,username,display_name,avatar_url FROM users WHERE phone_verified=TRUE AND phone_e164=ANY($1::varchar[]) AND id<>$2 AND is_deactivated=FALSE ORDER BY username LIMIT 100",
+      [phones, req.user.id],
+    );
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      profiles: result.rows.map((row) => ({
+        id: row.id,
+        username: row.username,
+        displayName: row.display_name,
+        avatarUrl: row.avatar_url,
+      })),
+      matchedCount: result.rowCount || 0,
+      contactsStored: false,
+    });
+  } catch (error) {
     return next(error);
   }
 });
@@ -3135,6 +3308,14 @@ app.use((error, _req, res, _next) => {
   }
   if (error?.type === "entity.too.large") {
     return res.status(413).json({ error: "Request body exceeds the allowed size." });
+  }
+  if (Number.isInteger(error?.status) && error.status >= 400 && error.status < 600) {
+    return res.status(error.status).json({
+      error:
+        error.status === 429
+          ? "The SMS verification provider is rate limiting requests. Try again later."
+          : "The SMS verification provider could not complete the request.",
+    });
   }
   return res.status(500).json({ error: "Internal server error." });
 });

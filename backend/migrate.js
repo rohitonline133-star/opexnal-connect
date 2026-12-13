@@ -7,7 +7,11 @@ const { Client } = pg;
 const databaseUrl = process.env.DATABASE_URL || "";
 
 if (!databaseUrl) {
-  console.log("DATABASE_URL is not configured; skipping database migrations.");
+  if (process.env.NODE_ENV === "production") {
+    console.error("DATABASE_URL is required in production; refusing to start without database migrations.");
+    process.exit(1);
+  }
+  console.log("DATABASE_URL is not configured; skipping database migrations in local development.");
   process.exit(0);
 }
 
@@ -33,6 +37,10 @@ const migrations = [
   {
     id: "20261202_username_case_insensitive",
     file: "backend/migrations/20261202_username_case_insensitive.sql",
+  },
+  {
+    id: "20261213_twilio_phone_verification",
+    file: "backend/migrations/20261213_twilio_phone_verification.sql",
   },
 ];
 

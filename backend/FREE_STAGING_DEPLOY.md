@@ -18,7 +18,7 @@ This guide prepares the existing first-party Express API for a **free staging de
 
 ## Database initialization
 
-The service does not automatically mutate a database on boot. After the database is created, run the SQL files in this exact order using a trusted PostgreSQL SQL console:
+For manual database initialization, run the SQL files in this exact order using a trusted PostgreSQL SQL console. The Render Blueprint start command is `npm run backend:start`, which invokes the migration runner before starting the API; confirm the deployment logs show each migration as applied.
 
 1. `backend/schema.sql`
 2. `backend/migrations/20261022_first_party_security_social.sql`
@@ -27,6 +27,7 @@ The service does not automatically mutate a database on boot. After the database
 5. `backend/migrations/20261106_post_like_visibility.sql`
 6. `backend/migrations/20261201_email_signup_otp.sql`
 7. `backend/migrations/20261202_username_case_insensitive.sql`
+8. `backend/migrations/20261213_twilio_phone_verification.sql`
 
 The last migration deliberately stops if usernames differ only by case. Resolve any duplicate accounts before applying it. Take a database export before applying migrations.
 
@@ -47,5 +48,6 @@ The last migration deliberately stops if usernames differ only by case. Resolve 
 - `PUBLIC_WEB_URL`: exact public app URL used to build password-reset links.
 - `RESEND_API_KEY`: server-only transactional email API key.
 - `RESEND_FROM`: verified sender, for example `Opexnal <noreply@your-verified-domain>`.
+- `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID`: Twilio Verify credentials, stored only on the API service. Phone verification returns 503 until all three are configured.
 
 Never expose any of these values in `VITE_*` variables or frontend code.
