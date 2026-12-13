@@ -77,11 +77,9 @@ UPDATE users SET role = 'admin' WHERE email = 'owner@example.com';
 
 Replace the example email with the verified owner account. Do not expose database credentials in the web app or commit them to Git.
 
-## Dynamic welcome photos
+## Opexnal welcome photo library
 
-The welcome page requests three fresh, high-content-filter Unsplash photos when it opens (mountain landscape, lake scenery, and a travel portrait). The API key is read only by the backend from `UNSPLASH_ACCESS_KEY`; never add it to a `VITE_*` variable or commit it to Git. Add the key as a secret environment variable on the Render API service. If the key is missing or the provider is unavailable, the page keeps the supplied reference artwork instead of showing broken images. The UI credits each photographer and links to Unsplash.
-
-Unsplash API demo applications are rate-limited to 50 API requests per hour; three photos are requested per page opening. Production use requires Unsplash approval for a higher limit and compliance with its attribution and hotlinking guidelines.
+Welcome photos are served only by the Opexnal API from `MEDIA_STORAGE_DIR/welcome`. No third-party photo API is called. Add at least one image per category using these filename prefixes: `mountain_*.jpg|png|webp`, `lake_*.jpg|png|webp`, and `portrait_*.jpg|png|webp`. The API randomly selects one image from each category on each welcome-page load and returns three distinct local media URLs. If any category is empty, the API reports that the library needs setup and the UI retains the supplied reference artwork.
 
 ## First-party media
 
