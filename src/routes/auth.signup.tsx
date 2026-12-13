@@ -523,7 +523,7 @@ function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
               required
-              className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
+              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
             />
           )}
           {step === "name" && (
@@ -626,7 +626,7 @@ function SignupPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
                 required
-                className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
+                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
               />
               {password.length > 0 && (
                 <p className="text-sm text-[#737373]">Password strength: {passwordEval.label}</p>
