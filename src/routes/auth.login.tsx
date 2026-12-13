@@ -4,6 +4,7 @@ import { Loader2, AlertCircle, Eye, EyeOff, UserRound, LockKeyhole } from "lucid
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { OpexAiLogo } from "@/components/opexnal/logo";
 
 const loginSearchSchema = z.object({
   redirect: z.string().optional(),
@@ -135,11 +136,8 @@ function LoginPage() {
 
   return (
     <div className="flex h-full w-full flex-col pt-[clamp(1.5rem,5vh,3rem)]">
-      <div className="mb-8 flex flex-col items-center text-center">
-        <h1 className="text-[29px] font-extrabold leading-tight tracking-[-0.04em] text-[#101b4c]">
-          Log in
-        </h1>
-        <p className="mt-1 text-[14px] font-medium text-[#24345f]">Welcome back!</p>
+      <div className="mb-8 flex justify-center" aria-label="Opexnal logo">
+        <OpexAiLogo size={26} alt="Opexnal logo" />
       </div>
       {errorMessage && (
         <div
@@ -160,8 +158,8 @@ function LoginPage() {
           <input
             id="login-identity-input"
             type="text"
-            placeholder="Username, email or mobile number"
-            aria-label="Username, email or mobile number"
+            placeholder="Username/email/phone number"
+            aria-label="Username/email/phone number"
             autoComplete="username"
             autoCapitalize="none"
             value={identity}
