@@ -12,7 +12,16 @@ function LocationOnboardingPage() {
   const [status, setStatus] = useState<"idle" | "asking" | "granted" | "denied" | "unsupported">("idle");
   const [message, setMessage] = useState("");
 
-  const finish = () => navigate({ to: "/home", replace: true });
+  const finish = () => {
+    try {
+      const raw = localStorage.getItem("opexnal_session");
+      const session = raw ? (JSON.parse(raw) as { userId?: string }) : null;
+      if (session?.userId) localStorage.setItem("opexnal_onboarding_done:" + session.userId, "1");
+    } catch {
+      // Onboarding completion is a convenience flag; it must never block navigation.
+    }
+    navigate({ to: "/home", replace: true });
+  };
 
   const allow = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
