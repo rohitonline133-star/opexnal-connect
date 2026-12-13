@@ -318,10 +318,10 @@ function SignupPage() {
     "email",
     "phone",
     "phoneCode",
+    "password",
+    "birthday",
     "name",
     "username",
-    "birthday",
-    "password",
     "terms",
   ];
   const goNext = async () => {
