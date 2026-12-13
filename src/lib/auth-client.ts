@@ -270,6 +270,8 @@ class AuthClient {
     email: string;
     password: string;
     dateOfBirth?: string;
+    phone?: string;
+    phoneVerificationTicket?: string;
     options?: {
       data?: {
         username?: string;
@@ -297,6 +299,8 @@ class AuthClient {
           password: params.password,
           displayName: params.options?.data?.full_name?.trim() || username,
           dateOfBirth: params.dateOfBirth,
+          phone: params.phone,
+          phoneVerificationTicket: params.phoneVerificationTicket,
           accountPurpose: params.options?.data?.account_purpose || "personal",
           isPrivate: params.options?.data?.is_private ?? true,
         }),
