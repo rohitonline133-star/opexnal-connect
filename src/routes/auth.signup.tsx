@@ -1,6 +1,17 @@
 import React, { useRef, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { Loader2, AlertCircle, CheckCircle2, XCircle, ArrowLeft, ArrowRight, CalendarDays, UserRound, AtSign, FileText } from "lucide-react";
+import {
+  Loader2,
+  AlertCircle,
+  CheckCircle2,
+  XCircle,
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  UserRound,
+  AtSign,
+  FileText,
+} from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -371,12 +382,26 @@ function SignupPage() {
           </button>
         )}
       </div>
-      <header className={`mb-8 space-y-2 ${["name", "birthday", "username", "terms"].includes(step) ? "text-center" : ""}`}>
-        {step === "name" && <UserRound className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
-        {step === "birthday" && <CalendarDays className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
-        {step === "username" && <AtSign className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
-        {step === "terms" && <FileText className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
-        <h1 className="text-[26px] font-semibold tracking-tight text-[#101b4c]">{titles[step]}</h1>
+      <header
+        className={`mb-8 space-y-2 ${
+          ["name", "birthday", "username", "terms"].includes(step) ? "text-center" : ""
+        }`}
+      >
+        {step === "name" && (
+          <UserRound className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
+        )}
+        {step === "birthday" && (
+          <CalendarDays className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
+        )}
+        {step === "username" && (
+          <AtSign className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
+        )}
+        {step === "terms" && (
+          <FileText className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />
+        )}
+        <h1 className="text-[26px] font-semibold tracking-tight text-[#101b4c]">
+          {titles[step]}
+        </h1>
         <p className="text-[14px] leading-6 text-[#596783]">{descriptions[step]}</p>
       </header>
 
