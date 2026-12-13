@@ -14,7 +14,7 @@ function LocationOnboardingPage() {
 
   const finish = () => {
     try {
-      const raw = localStorage.getItem("opexnal_session");
+      const raw = sessionStorage.getItem("opexnal_auth_user");
       const session = raw ? (JSON.parse(raw) as { userId?: string }) : null;
       if (session?.userId) localStorage.setItem("opexnal_onboarding_done:" + session.userId, "1");
     } catch {
