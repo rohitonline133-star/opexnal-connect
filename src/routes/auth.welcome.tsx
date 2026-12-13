@@ -16,9 +16,6 @@ type WelcomePhoto = {
   id: string;
   src: string;
   alt: string;
-  photographer: string;
-  photographerUrl: string;
-  sourceUrl: string;
 };
 
 function WelcomePage() {
@@ -56,7 +53,6 @@ function WelcomePage() {
                 src={photo.src}
                 alt={photo.alt}
                 loading="eager"
-                referrerPolicy="strict-origin-when-cross-origin"
                 className={`absolute h-[142px] w-[112px] rounded-[18px] border-[5px] border-white object-cover shadow-[0_8px_18px_rgba(18,42,95,0.22)] ${index === 0 ? "z-10 -translate-x-[78px] -rotate-[14deg]" : index === 1 ? "z-20 translate-y-[-5px] rotate-[-2deg]" : "z-30 translate-x-[78px] rotate-[12deg]"}`}
                 onError={() => setWelcomePhotos(null)}
                 draggable={false}
@@ -73,23 +69,6 @@ function WelcomePage() {
   
         )}
       </div>
-      {welcomePhotos ? (
-        <p className="-mt-5 mb-5 max-w-full text-[9px] leading-tight text-[#68728d]">
-          Photos by{" "}
-          {welcomePhotos.map((photo, index) => (
-            <span key={photo.id}>
-              {index > 0 ? ", " : ""}
-              <a href={photo.photographerUrl} target="_blank" rel="noreferrer" className="underline">
-                {photo.photographer}
-              </a>
-            </span>
-          ))}{" "}
-          on{" "}
-          <a href={welcomePhotos[0]?.sourceUrl || "https://unsplash.com/"} target="_blank" rel="noreferrer" className="underline">
-            Unsplash
-          </a>
-        </p>
-      ) : null}
       <h1 className="text-[32px] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#101b4c]">
         Welcome to<br />Opexnal
       </h1>
