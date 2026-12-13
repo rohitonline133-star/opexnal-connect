@@ -85,11 +85,7 @@ function NotificationsOnboardingPage() {
         does not register a push-notification service.
       </p>
       {status === "granted" && (
-        <button
-          type="button"
-          onClick={next}
-          className="mt-3 text-sm font-semibold text-[#075ee8]"
-        >
+        <button type="button" onClick={next} className="mt-3 text-sm font-semibold text-[#075ee8]">
           Next
         </button>
       )}
