@@ -1898,6 +1898,38 @@ app.patch("/api/v1/users/me", dbRequired, authRequired, async (req, res, next) =
   }
 });
 
+app.post("/api/v1/users/contact-matches", dbRequired, authRequired, async (req, res, next) => {
+  const supplied = Array.isArray(req.body?.phones) ? req.body.phones : [];
+  if (supplied.length > 500) {
+    return res.status(400).json({ error: "Select no more than 500 contacts at a time." });
+  }
+  const phones = [...new Set(supplied.filter(validE164Phone))];
+  if (!rateLimit("contact-matches-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000) ||
+      !rateLimit("contact-matches-user:" + req.user.id, 5, 60 * 60_000)) {
+    return res.status(429).json({ error: "Too many contact matching requests. Try again later." });
+  }
+  if (phones.length === 0) return res.json({ profiles: [], matchedCount: 0 });
+  try {
+    const result = await pool.query(
+      "SELECT id,username,display_name,avatar_url FROM users WHERE phone_verified=TRUE AND phone_e164=ANY($1::varchar[]) AND id<>$2 AND is_deactivated=FALSE ORDER BY username LIMIT 100",
+      [phones, req.user.id],
+    );
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      profiles: result.rows.map((row) => ({
+        id: row.id,
+        username: row.username,
+        displayName: row.display_name,
+        avatarUrl: row.avatar_url,
+      })),
+      matchedCount: result.rowCount || 0,
+      contactsStored: false,
+    });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.get("/api/v1/users/:username/posts", dbRequired, authRequired, async (req, res, next) => {
   const cursor = typeof req.query.cursor === "string" ? new Date(req.query.cursor) : null;
   if (cursor && !Number.isFinite(cursor.getTime()))
