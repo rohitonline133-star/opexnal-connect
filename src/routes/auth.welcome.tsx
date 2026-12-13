@@ -89,10 +89,8 @@ function WelcomePage() {
       </h1>
       <p className="mt-4 text-[16px] font-medium tracking-[-0.02em] text-[#17254f]">
         Connect{" "}
-         <span className="px-1 text-[#0878f9]">•</span>{" "}
-         Share{" "}
-         <span className="px-1 text-[#0878f9]">•</span>{" "}
-         Explore
+ <span className="px-1 text-[#0878f9]">•</span> Share{" "}
+        <span className="px-1 text-[#0878f9]">•</span> Explore
       </p>
       <div className="mt-8 flex w-full flex-col gap-3">
         <Link
