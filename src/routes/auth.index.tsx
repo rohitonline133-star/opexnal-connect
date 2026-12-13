@@ -16,7 +16,7 @@ export const Route = createFileRoute("/auth/")({
       });
     }
     throw redirect({
-      to: "/auth/login",
+      to: "/auth/welcome",
       search: { redirect: search.redirect },
     });
   },
