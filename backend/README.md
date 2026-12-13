@@ -15,8 +15,8 @@ Requirements: Node.js 22+, PostgreSQL 15+.
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_archive.sql
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_like_visibility.sql
    psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql
-5. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql\n   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261213_twilio_phone_verification.sql
+5. Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID in the API server environment. Keep all three values server-only.\n6. Apply backend/migrations/20261213_twilio_phone_verification.sql (or run the migration runner) before deploying the updated signup API.\n7. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
 
 
 
@@ -37,7 +37,7 @@ This is a read-only verification query. If the preflight detects case-only dupli
 
 ## Endpoints
 
-- POST /api/v1/auth/signup — username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
+- POST /api/v1/auth/phone/start and POST /api/v1/auth/phone/check — send and verify SMS codes through Twilio Verify; the check endpoint returns a 10-minute signed phone-verification ticket.\n- POST /api/v1/auth/signup — verified-phone + username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
 - POST /api/v1/auth/verify-signup-otp — verifies the 6-digit signup email OTP (5-minute expiry, single-use, 3 attempts); OTP is HMAC-hashed in PostgreSQL.
 - POST /api/v1/auth/resend-signup-otp — rate-limited resend for unverified signup email addresses (60-second cooldown).
 - POST /api/v1/auth/login — returns a short-lived HS256 JWT only after email verification.
@@ -55,7 +55,7 @@ The frontend and API are separate processes. Deploy the API on a Node.js host th
 
 ## Not yet production complete
 
-- Email verification uses the configured SMTP server and expiring, single-use hashed tokens. Password reset is email-only; phone OTP/SMS delivery is not implemented. Recovery intake records a request but does not verify ownership, send a notification, or restore account access; a staffed review workflow and operator tooling are still required.
+- Email verification uses the configured SMTP server and expiring, single-use hashed tokens. Password reset is email-only. Signup phone verification is implemented through Twilio Verify when the three server-only Twilio variables are configured; no SMS is sent while they are absent. Recovery intake records a request but does not verify ownership, send a notification, or restore account access; a staffed review workflow and operator tooling are still required.
 - Durable access sessions and revocation are implemented; refresh-token rotation is not implemented, and access tokens expire after one hour.
 - WebSocket authorization uses one-time tickets bound to a currently active server-side session; it only broadcasts messages created through authenticated REST routes.
 - Rate limiting is process-local, not distributed. Add Redis rate limiting, stricter request validation, media storage, integration tests, monitoring, backups, and load testing before public launch.
