@@ -82,14 +82,17 @@ function WelcomePage() {
             className="h-full w-full object-contain"
             draggable={false}
           />
-  
         )}
       </div>
       <h1 className="text-[32px] font-extrabold leading-[1.08] tracking-[-0.045em] text-[#101b4c]">
         Welcome to<br />Opexnal
       </h1>
       <p className="mt-4 text-[16px] font-medium tracking-[-0.02em] text-[#17254f]">
-        Connect <span className="px-1 text-[#0878f9]">•</span> Share <span className="px-1 text-[#0878f9]">•</span> Explore
+        Connect{" "}
+         <span className="px-1 text-[#0878f9]">•</span>{" "}
+         Share{" "}
+         <span className="px-1 text-[#0878f9]">•</span>{" "}
+         Explore
       </p>
       <div className="mt-8 flex w-full flex-col gap-3">
         <Link
