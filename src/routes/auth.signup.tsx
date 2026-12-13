@@ -1,6 +1,6 @@
 import React, { useRef, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { Loader2, AlertCircle, CheckCircle2, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
+import { Loader2, AlertCircle, CheckCircle2, XCircle, ArrowLeft, ArrowRight, CalendarDays, UserRound, AtSign, FileText } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
@@ -172,7 +172,7 @@ function SignupPage() {
         return false;
       }
       const dateParts = birthday.split("-");
-      if (dateParts.length !== 3 || dateParts.some((part) => !/^\\d+$/.test(part))) {
+      if (dateParts.length !== 3 || dateParts.some((part) => !/^\d+$/.test(part))) {
         setErrorMessage("Enter a valid date.");
         return false;
       }
@@ -371,9 +371,13 @@ function SignupPage() {
           </button>
         )}
       </div>
-      <header className="mb-8 space-y-2">
-        <h1 className="text-[26px] font-semibold tracking-tight text-[#262626]">{titles[step]}</h1>
-        <p className="text-[15px] leading-6 text-[#737373]">{descriptions[step]}</p>
+      <header className={`mb-8 space-y-2 ${["name", "birthday", "username", "terms"].includes(step) ? "text-center" : ""}`}>
+        {step === "name" && <UserRound className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
+        {step === "birthday" && <CalendarDays className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
+        {step === "username" && <AtSign className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
+        {step === "terms" && <FileText className="mx-auto mb-3 h-10 w-10 rounded-full bg-[#edf4ff] p-2 text-[#075ee8]" />}
+        <h1 className="text-[26px] font-semibold tracking-tight text-[#101b4c]">{titles[step]}</h1>
+        <p className="text-[14px] leading-6 text-[#596783]">{descriptions[step]}</p>
       </header>
 
       {errorMessage && (
@@ -428,7 +432,7 @@ function SignupPage() {
                 type="button"
                 onClick={() => void verifyEmailCode()}
                 disabled={loading || verificationCode.length !== 6}
-                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
+                className="flex h-[50px] w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#0787ff] to-[#123bdc] text-[15px] font-bold text-white shadow-[0_6px_14px_rgba(0,81,220,0.18)] transition hover:brightness-105 disabled:opacity-60"
               >
                 {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify code
               </button>
@@ -494,7 +498,7 @@ function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
               required
-              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+              className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
             />
           )}
           {step === "name" && (
@@ -508,7 +512,7 @@ function SignupPage() {
               onChange={(e) => setFullName(e.target.value)}
               disabled={loading}
               required
-              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+              className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
             />
           )}
           {step === "username" && (
@@ -526,7 +530,7 @@ function SignupPage() {
                   onChange={(e) => void checkUsername(e.target.value)}
                   disabled={loading}
                   required
-                  className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 pr-12 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+                  className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 pr-12 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
                 />
                 <span className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-2">
                   {usernameStatus === "checking" && (
@@ -582,7 +586,7 @@ function SignupPage() {
               onChange={(e) => setBirthday(e.target.value)}
               disabled={loading}
               required
-              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] outline-none focus:border-[#0866ff]"
+              className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
             />
           )}
           {step === "password" && (
@@ -597,7 +601,7 @@ function SignupPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
                 required
-                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+                className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
               />
               {password.length > 0 && (
                 <p className="text-sm text-[#737373]">Password strength: {passwordEval.label}</p>
