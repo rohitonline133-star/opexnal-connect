@@ -11,10 +11,10 @@ export const Route = createFileRoute("/")({
       if (data?.session?.user) {
         throw redirect({ to: "/home" });
       }
-      throw redirect({ to: "/auth", search: { mode: "login" } });
+      throw redirect({ to: "/auth/splash" });
     } catch (error) {
       if (error && typeof error === "object" && "to" in error) throw error;
-      throw redirect({ to: "/auth", search: { mode: "login" } });
+      throw redirect({ to: "/auth/splash" });
     }
   },
   head: () => ({
@@ -39,7 +39,7 @@ function IndexRedirect() {
       if (user) {
         navigate({ to: "/home", replace: true });
       } else {
-        navigate({ to: "/auth", search: { mode: "login" }, replace: true });
+        navigate({ to: "/auth/splash", replace: true });
       }
     }
   }, [user, loading, navigate]);

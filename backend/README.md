@@ -77,6 +77,10 @@ UPDATE users SET role = 'admin' WHERE email = 'owner@example.com';
 
 Replace the example email with the verified owner account. Do not expose database credentials in the web app or commit them to Git.
 
+## Opexnal welcome photo library
+
+Welcome photos are served only by the Opexnal API from `MEDIA_STORAGE_DIR/welcome`. No third-party photo API is called. Add at least two different images per category so a fresh set can be shown on each subsequent page open, using these filename prefixes: `mountain_*.jpg|png|webp`, `lake_*.jpg|png|webp`, and `portrait_*.jpg|png|webp`. The API randomly selects one image from each category on each welcome-page load and returns three distinct local media URLs. If any category is empty, the API reports that the library needs setup and the UI retains the supplied reference artwork.
+
 ## First-party media
 
 Media uploads use the API's local `MEDIA_STORAGE_DIR` volume, enforce file-size and MIME/signature checks, and store ownership metadata in PostgreSQL. Private media uses short-lived HMAC-signed URLs. The volume must be backed up and has not been load-tested; use durable object storage for a larger production deployment.

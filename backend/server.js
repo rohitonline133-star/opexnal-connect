@@ -3,6 +3,7 @@ import express from "express";
 import http from "node:http";
 import path from "node:path";
 import { mkdirSync, unlinkSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import {
   createHash,
   createHmac,
@@ -450,6 +451,66 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   } catch (error) {
     return next(error);
   }
+});
+
+app.get("/api/v1/public/welcome-photos", async (req, res) => {
+  const welcomeRoot = path.join(mediaRoot, "welcome");
+  try {
+    const entries = await readdir(welcomeRoot, { withFileTypes: true });
+    const files = entries
+      .filter((entry) => entry.isFile() && /\.(?:avif|jpe?g|png|webp)$/i.test(entry.name))
+      .map((entry) => entry.name);
+    const excluded = new Set(
+      String(req.query.exclude || "")
+        .split(",")
+        .filter((name) => /^[A-Za-z0-9_-]+\.(?:avif|jpe?g|png|webp)$/i.test(name))
+        .slice(0, 3),
+    );
+    const choose = (prefix) => {
+      const candidates = files.filter(
+        (name) => name.toLowerCase().startsWith(prefix) && !excluded.has(name),
+      );
+      if (candidates.length === 0) return null;
+      return candidates[randomInt(candidates.length)];
+    };
+    const selected = [choose("mountain_"), choose("lake_"), choose("portrait_")];
+    if (selected.some((name) => !name) || new Set(selected).size !== 3) {
+      return res.status(503).json({
+        error:
+          "Add more unique photos to the Opexnal welcome photo library to rotate all three cards.",
+      });
+    }
+    res.setHeader("Cache-Control", "no-store");
+    return res.json({
+      photos: selected.map((name, index) => ({
+        id: name,
+        src: `/api/v1/public/welcome-photo/${encodeURIComponent(name)}`,
+        alt: ["Mountain travel landscape", "Lake and mountain landscape", "Travel portrait"][index],
+      })),
+    });
+  } catch (error) {
+    if (error?.code === "ENOENT") {
+      return res
+        .status(503)
+        .json({ error: "The Opexnal welcome photo library is not populated yet." });
+    }
+    return res.status(500).json({ error: "Unable to load the Opexnal welcome photo library." });
+  }
+});
+
+app.get("/api/v1/public/welcome-photo/:filename", async (req, res) => {
+  const filename = req.params.filename || "";
+  if (
+    path.basename(filename) !== filename ||
+    !/^(?:mountain|lake|portrait)_[A-Za-z0-9_-]+\.(?:avif|jpe?g|png|webp)$/i.test(filename)
+  ) {
+    return res.status(404).end();
+  }
+  const welcomeRoot = path.join(mediaRoot, "welcome");
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  return res.sendFile(path.join(welcomeRoot, filename), (error) => {
+    if (error && !res.headersSent) res.status(error.statusCode || 404).end();
+  });
 });
 
 app.get("/health", async (_req, res) => {
