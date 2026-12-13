@@ -13,7 +13,17 @@ function AccountCreatedPage() {
   const { session, loading } = useSession();
 
   useEffect(() => {
-    if (!loading && !session) navigate({ to: "/auth/login", replace: true });
+    if (!loading && !session) {
+      navigate({ to: "/auth/login", replace: true });
+      return;
+    }
+    if (session?.userId) {
+      try {
+        localStorage.setItem("opexnal_onboarding_done:" + session.userId, "1");
+      } catch {
+        // A storage restriction must not block the account-created screen.
+      }
+    }
   }, [loading, session, navigate]);
 
   const goHome = () => navigate({ to: "/home", replace: true });
