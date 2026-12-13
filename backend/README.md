@@ -9,16 +9,17 @@ Requirements: Node.js 22+, PostgreSQL 15+.
 1. Copy .env.example to .env and set DATABASE_URL and a unique JWT_SECRET of at least 32 characters.
 2. Configure transactional email using either SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM or the HTTPS provider RESEND_API_KEY and RESEND_FROM. The Resend sender domain must be verified. Set PUBLIC_WEB_URL for password-reset links. Generate a separate random OTP_PEPPER with at least 32 characters and keep it only in the API server's secret environment. Never place it in VITE_ variables or client bundles. Signup deliberately returns 503 and creates no account if secure OTP or email delivery is not configured.
 3. Install dependencies at repository root with npm install.
-4. Create a PostgreSQL database and run: psql "$DATABASE_URL" -f backend/schema.sql
+4. Create a PostgreSQL database and run the migrations in order:
+   psql "$DATABASE_URL" -f backend/schema.sql
    psql "$DATABASE_URL" -f backend/migrations/20261022_first_party_security_social.sql
    psql "$DATABASE_URL" -f backend/migrations/20261104_account_recovery.sql
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_archive.sql
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_like_visibility.sql
    psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
-   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql\n   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261213_twilio_phone_verification.sql
-5. Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID in the API server environment. Keep all three values server-only.\n6. Apply backend/migrations/20261213_twilio_phone_verification.sql (or run the migration runner) before deploying the updated signup API.\n7. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
-
-
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261213_twilio_phone_verification.sql
+5. Configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, and TWILIO_VERIFY_SERVICE_SID in the API server environment. Keep all three values server-only.
+6. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
 
 ### Username uniqueness migration
 
@@ -37,7 +38,8 @@ This is a read-only verification query. If the preflight detects case-only dupli
 
 ## Endpoints
 
-- POST /api/v1/auth/phone/start and POST /api/v1/auth/phone/check — send and verify SMS codes through Twilio Verify; the check endpoint returns a 10-minute signed phone-verification ticket.\n- POST /api/v1/auth/signup — verified-phone + username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
+- POST /api/v1/auth/phone/start and POST /api/v1/auth/phone/check — send and verify SMS codes through Twilio Verify; the check endpoint returns a 10-minute signed phone-verification ticket.
+- POST /api/v1/auth/signup — verified-phone + username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
 - POST /api/v1/auth/verify-signup-otp — verifies the 6-digit signup email OTP (5-minute expiry, single-use, 3 attempts); OTP is HMAC-hashed in PostgreSQL.
 - POST /api/v1/auth/resend-signup-otp — rate-limited resend for unverified signup email addresses (60-second cooldown).
 - POST /api/v1/auth/login — returns a short-lived HS256 JWT only after email verification.
