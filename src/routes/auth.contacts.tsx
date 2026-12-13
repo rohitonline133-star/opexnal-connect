@@ -37,7 +37,9 @@ function ConnectContactsPage() {
   const connect = async () => {
     const picker = (navigator as ContactPickerNavigator).contacts;
     if (!picker?.select) {
-      setMessage("Contact selection is not supported by this browser. You can skip and find people later.");
+      setMessage(
+        "Contact selection is not supported by this browser. You can skip and find people later.",
+      );
       return;
     }
     setLoading(true);
@@ -45,13 +47,18 @@ function ConnectContactsPage() {
     try {
       // The device picker opens only after this explicit user action.
       const selected = await picker.select(["name", "tel"], { multiple: true });
-      const phones = [...new Set(
-        selected.flatMap((contact) => contact.tel || [])
-          .map(toE164)
-          .filter((phone): phone is string => Boolean(phone)),
-      )].slice(0, 500);
+      const phones = [
+        ...new Set(
+          selected
+            .flatMap((contact) => contact.tel || [])
+            .map(toE164)
+            .filter((phone): phone is string => Boolean(phone)),
+        ),
+      ].slice(0, 500);
       if (phones.length === 0) {
-        setMessage("No international-format phone numbers were selected. You can skip and continue.");
+        setMessage(
+          "No international-format phone numbers were selected. You can skip and continue.",
+        );
         return;
       }
       const response = await fetch(apiUrl("/api/v1/users/contact-matches"), {
@@ -80,7 +87,11 @@ function ConnectContactsPage() {
       if (error instanceof DOMException && error.name === "AbortError") {
         setMessage("Contact selection was cancelled. You can try again or skip.");
       } else {
-        setMessage(error instanceof Error ? error.message : "Contact matching is unavailable right now.");
+        setMessage(
+          error instanceof Error
+            ? error.message
+            : "Contact matching is unavailable right now.",
+        );
       }
     } finally {
       setLoading(false);
@@ -114,12 +125,17 @@ function ConnectContactsPage() {
       {matches.length > 0 && (
         <div className="mb-6 space-y-3 text-left">
           {matches.slice(0, 5).map((profile) => (
-            <div key={profile.id} className="flex items-center gap-3 rounded-xl border border-[#e2eaff] bg-white p-3">
+            <div
+              key={profile.id}
+              className="flex items-center gap-3 rounded-xl border border-[#e2eaff] bg-white p-3"
+            >
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#edf4ff] text-sm font-bold text-[#075ee8]">
                 {(profile.displayName || profile.username).slice(0, 1).toUpperCase()}
               </div>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold">{profile.displayName || profile.username}</p>
+                <p className="truncate text-sm font-semibold">
+                  {profile.displayName || profile.username}
+                </p>
                 <p className="truncate text-xs text-[#71809d]">@{profile.username}</p>
               </div>
             </div>
@@ -143,11 +159,15 @@ function ConnectContactsPage() {
         Skip
       </button>
       <p className="mt-6 text-xs leading-5 text-[#71809d]">
-        Only phone numbers you select are sent securely for matching. Opexnal does not save your address book.
-        Phone numbers must include a country code to match.
+        Only phone numbers you select are sent securely for matching. Opexnal does not save your
+        address book. Phone numbers must include a country code to match.
       </p>
       {matches.length > 0 && (
-        <button type="button" onClick={next} className="mt-3 text-sm font-semibold text-[#075ee8]">
+        <button
+          type="button"
+          onClick={next}
+          className="mt-3 text-sm font-semibold text-[#075ee8]"
+        >
           Continue
         </button>
       )}
