@@ -34,6 +34,10 @@ const migrations = [
     id: "20261202_username_case_insensitive",
     file: "backend/migrations/20261202_username_case_insensitive.sql",
   },
+  {
+    id: "20261213_twilio_phone_verification",
+    file: "backend/migrations/20261213_twilio_phone_verification.sql",
+  },
 ];
 
 async function main() {
