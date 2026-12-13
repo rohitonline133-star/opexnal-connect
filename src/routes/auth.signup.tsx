@@ -143,7 +143,10 @@ function SignupPage() {
   };
 
   const requestPhoneCode = async () => {
-    if (!validateStep()) return;
+    if (!/^\\+[1-9]\\d{7,14}$/.test(phone.trim())) {
+      setErrorMessage("Enter your mobile number with country code, for example +91 98765 43210.");
+      return;
+    }
     setLoading(true);
     setErrorMessage(null);
     try {
