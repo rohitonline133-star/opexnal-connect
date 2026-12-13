@@ -9,4 +9,4 @@ CREATE UNIQUE INDEX IF NOT EXISTS users_phone_e164_unique_idx
 
 ALTER TABLE users
   ADD CONSTRAINT users_phone_e164_format_check
-  CHECK (phone_e164 IS NULL OR phone_e164 ~ '^\\+[1-9][0-9]{7,14}$');
+  CHECK (phone_e164 IS NULL OR phone_e164 ~ '^\+[1-9][0-9]{7,14}$');
