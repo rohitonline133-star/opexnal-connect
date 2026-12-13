@@ -44,7 +44,9 @@ export function AuthLayout() {
                   className="appearance-none border-0 bg-transparent px-3 py-2 text-center text-[16px] font-normal text-[#737373] outline-none"
                 >
                   {SUPPORTED_LOCALES.map((language) => (
-                    <option key={language.code} value={language.code}>{language.native}</option>
+                    <option key={language.code} value={language.code}>
+                      {language.native}
+                    </option>
                   ))}
                 </select>
               </>
@@ -55,11 +57,16 @@ export function AuthLayout() {
           <Outlet />
         </div>
         {!isSplashPage && !isWelcomePage && (
-          <footer className="flex flex-col items-center justify-center gap-1 pb-2 pt-5" aria-label="from Opex">
+          <footer
+            className="flex flex-col items-center justify-center gap-1 pb-2 pt-5"
+            aria-label="from Opex"
+          >
             <span className="text-[12px] leading-none text-[#73788b]">from</span>
             <span className="inline-flex items-center gap-1.5">
               <OpexAiLogo size={12} alt="" />
-              <span className="text-[12px] font-extrabold leading-none tracking-tight text-[#0878f9]">Opex</span>
+              <span className="text-[12px] font-extrabold leading-none tracking-tight text-[#0878f9]">
+                  Opex
+                </span>
             </span>
           </footer>
         )}
