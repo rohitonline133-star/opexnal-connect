@@ -3309,6 +3309,14 @@ app.use((error, _req, res, _next) => {
   if (error?.type === "entity.too.large") {
     return res.status(413).json({ error: "Request body exceeds the allowed size." });
   }
+  if (Number.isInteger(error?.status) && error.status >= 400 && error.status < 600) {
+    return res.status(error.status).json({
+      error:
+        error.status === 429
+          ? "The SMS verification provider is rate limiting requests. Try again later."
+          : "The SMS verification provider could not complete the request.",
+    });
+  }
   return res.status(500).json({ error: "Internal server error." });
 });
 app.use((_req, res) => res.status(404).json({ error: "Route not found." }));
