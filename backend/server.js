@@ -3,6 +3,7 @@ import express from "express";
 import http from "node:http";
 import path from "node:path";
 import { mkdirSync, unlinkSync } from "node:fs";
+import { readdir } from "node:fs/promises";
 import {
   createHash,
   createHmac,
@@ -452,65 +453,33 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   }
 });
 
-app.get("/api/v1/public/welcome-photos", async (req, res) => {
-  const accessKey = process.env.UNSPLASH_ACCESS_KEY || "";
-  if (!accessKey) {
-    return res.status(503).json({ error: "Welcome photo service is not configured." });
-  }
-  if (!rateLimit("welcome-photos:" + String(req.ip || "unknown"), 12, 60_000)) {
-    return res.status(429).json({ error: "Please wait before refreshing welcome photos." });
-  }
-
-  const searches = [
-    { query: "mountain landscape travel", orientation: "landscape" },
-    { query: "beautiful lake mountain travel", orientation: "landscape" },
-    { query: "travel portrait sunglasses woman", orientation: "portrait" },
-  ];
+app.get("/api/v1/public/welcome-photos", async (_req, res) => {
+  const welcomeRoot = path.join(mediaRoot, "welcome");
   try {
-    const photos = await Promise.all(
-      searches.map(async ({ query, orientation }) => {
-        const endpoint = new URL("https://api.unsplash.com/photos/random");
-        endpoint.searchParams.set("query", query);
-        endpoint.searchParams.set("orientation", orientation);
-        endpoint.searchParams.set("content_filter", "high");
-        endpoint.searchParams.set("count", "1");
-        const response = await fetch(endpoint, {
-          headers: { Authorization: `Client-ID ${accessKey}`, "Accept-Version": "v1" },
-          signal: AbortSignal.timeout(10_000),
-        });
-        if (!response.ok) throw new Error("Welcome photo provider request failed.");
-        const payload = await response.json();
-        const photo = Array.isArray(payload) ? payload[0] : payload;
-        if (
-          !photo ||
-          typeof photo.id !== "string" ||
-          typeof photo.urls?.regular !== "string" ||
-          typeof (photo.alt_description || photo.description) !== "string" ||
-          typeof photo.user?.name !== "string" ||
-          typeof photo.user?.links?.html !== "string"
-        ) {
-          throw new Error("Welcome photo provider returned an invalid photo.");
-        }
-        const photographer = new URL(photo.user.links.html);
-        photographer.searchParams.set("utm_source", "opexnal");
-        photographer.searchParams.set("utm_medium", "referral");
-        const source = new URL("https://unsplash.com/");
-        source.searchParams.set("utm_source", "opexnal");
-        source.searchParams.set("utm_medium", "referral");
-        return {
-          id: photo.id,
-          src: photo.urls.regular,
-          alt: photo.alt_description || photo.description,
-          photographer: photo.user.name,
-          photographerUrl: photographer.toString(),
-          sourceUrl: source.toString(),
-        };
-      }),
-    );
+    const entries = await readdir(welcomeRoot, { withFileTypes: true });
+    const files = entries
+      .filter((entry) => entry.isFile() && /\.(?:avif|jpe?g|png|webp)$/i.test(entry.name))
+      .map((entry) => entry.name);
+    const choose = (prefix) => {
+      const candidates = files.filter((name) => name.toLowerCase().startsWith(prefix));
+      if (candidates.length === 0) return null;
+      return candidates[randomInt(candidates.length)];
+    };
+    const selected = [choose("mountain_"), choose("lake_"), choose("portrait_")];
+    if (selected.some((name) => !name) || new Set(selected).size !== 3) {
+      return res.status(503).json({ error: "The Opexnal welcome photo library needs one mountain, one lake, and one portrait image." });
+    }
     res.setHeader("Cache-Control", "no-store");
-    return res.json({ photos });
-  } catch {
-    return res.status(502).json({ error: "Fresh welcome photos are temporarily unavailable." });
+    return res.json({
+      photos: selected.map((name, index) => ({
+        id: name,
+        src: `/api/v1/media/welcome/${encodeURIComponent(name)}`,
+        alt: ["Mountain travel landscape", "Lake and mountain landscape", "Travel portrait"][index],
+      })),
+    });
+  } catch (error) {
+    if (error?.code === "ENOENT") return res.status(503).json({ error: "The Opexnal welcome photo library is not populated yet." });
+    return res.status(500).json({ error: "Unable to load the Opexnal welcome photo library." });
   }
 });
 
