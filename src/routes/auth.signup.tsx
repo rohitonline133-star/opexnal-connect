@@ -19,8 +19,7 @@ import { apiUrl } from "@/lib/api-client";
 import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account-security";
 
 const signupSearchSchema = z.object({ redirect: z.string().optional() });
-type SignupStep =
-  "email" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
+type SignupStep = "email" | "phone" | "phoneCode" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
@@ -37,10 +36,10 @@ function SignupPage() {
   const search = Route.useSearch();
   const navigate = useNavigate();
   const [step, setStep] = useState<SignupStep>("email");
-  const [accountPurpose, setAccountPurpose] = useState<"personal" | "business" | "creator" | null>(
-    null,
-  );
-  const [privateAccount, setPrivateAccount] = useState(false);
+  const [privateAccount] = useState(false);
+  const [phone, setPhone] = useState("+91");
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phoneVerificationTicket, setPhoneVerificationTicket] = useState("");
   const [email, setEmail] = useState("");
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
@@ -143,6 +142,63 @@ function SignupPage() {
     }
   };
 
+  const requestPhoneCode = async () => {
+    if (!validateStep()) return;
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/phone/start"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ phone: phone.trim() }),
+        cache: "no-store",
+      });
+      const payload = (await response.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "Could not send a verification code.");
+      setPhoneCode("");
+      setPhoneVerificationTicket("");
+      setStep("phoneCode");
+      toast.success("Verification code requested.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not send a verification code.";
+      setErrorMessage(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const verifyPhoneCode = async () => {
+    if (!validateStep()) return;
+    setLoading(true);
+    setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/phone/check"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ phone: phone.trim(), code: phoneCode }),
+        cache: "no-store",
+      });
+      const payload = (await response.json().catch(() => ({}))) as {
+        success?: boolean;
+        phoneVerificationTicket?: string;
+        error?: string;
+      };
+      if (!response.ok || !payload.success || !payload.phoneVerificationTicket) {
+        throw new Error(payload.error || "Phone verification failed.");
+      }
+      setPhoneVerificationTicket(payload.phoneVerificationTicket);
+      setStep("name");
+      toast.success("Mobile number verified.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Phone verification failed.";
+      setErrorMessage(message);
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const validateStep = () => {
     setErrorMessage(null);
     if (step === "email") {
@@ -154,7 +210,20 @@ function SignupPage() {
       setEmail(value);
       return true;
     }
-    if (step === "purpose") return true;
+    if (step === "phone") {
+      if (!/^\\+[1-9]\\d{7,14}$/.test(phone.trim())) {
+        setErrorMessage("Enter your mobile number with country code, for example +91 98765 43210.");
+        return false;
+      }
+      return true;
+    }
+    if (step === "phoneCode") {
+      if (!/^\\d{4,10}$/.test(phoneCode)) {
+        setErrorMessage("Enter the verification code sent to your mobile number.");
+        return false;
+      }
+      return true;
+    }
     if (step === "name") {
       if (!fullName.trim()) {
         setErrorMessage("Enter your name.");
@@ -228,7 +297,8 @@ function SignupPage() {
 
   const steps: SignupStep[] = [
     "email",
-    "purpose",
+    "phone",
+    "phoneCode",
     "name",
     "username",
     "birthday",
@@ -239,6 +309,14 @@ function SignupPage() {
     if (!validateStep()) return;
     if (step === "terms") {
       await createAccount();
+      return;
+    }
+    if (step === "phone") {
+      await requestPhoneCode();
+      return;
+    }
+    if (step === "phoneCode") {
+      await verifyPhoneCode();
       return;
     }
     const index = steps.indexOf(step);
@@ -261,11 +339,13 @@ function SignupPage() {
         email,
         password,
         dateOfBirth: birthday,
+        phone,
+        phoneVerificationTicket,
         options: {
           data: {
             username: username.trim(),
             full_name: fullName.trim(),
-            account_purpose: accountPurpose ?? "personal",
+            account_purpose: "personal",
             is_private: privateAccount,
           },
         },
@@ -349,7 +429,8 @@ function SignupPage() {
   };
   const titles: Record<SignupStep, string> = {
     email: "Enter your email",
-    purpose: "What’s Your Purpose?",
+    phone: "Enter your mobile number",
+    phoneCode: "Enter verification code",
     name: "What's your name?",
     username: "Create a username",
     birthday: "What's your date of birth?",
@@ -364,7 +445,8 @@ function SignupPage() {
     birthday: "This won't be part of your public profile.",
     password: "Choose a strong password for your account.",
     terms: "Review and accept Opexnal's policies to create your account.",
-    purpose: "Choose Personal, Business or Creator. Skip to keep your account private.",
+    phone: "We’ll send you a verification code by SMS.",
+    phoneCode: "Enter the code sent to " + phone + ". It is valid for a limited time.",
     welcome: "Enter the 6-digit code sent to your email. The code expires in 5 minutes.",
   };
 
@@ -480,35 +562,46 @@ function SignupPage() {
           }}
           className="space-y-4"
         >
-          {step === "purpose" && (
-            <div className="space-y-3">
-              {(["personal", "business", "creator"] as const).map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setAccountPurpose(value)}
-                  aria-pressed={accountPurpose === value}
-                  className={
-                    accountPurpose === value
-                      ? "h-14 w-full rounded-2xl border border-[#0866ff] bg-blue-50 font-semibold capitalize text-[#14213d]"
-                      : "h-14 w-full rounded-2xl border border-[#dbeafe] bg-white font-semibold capitalize text-[#14213d]"
-                  }
-                >
-                  {value}
-                </button>
-              ))}
+          {step === "phone" && (
+            <input
+              autoFocus
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="+91 98765 43210"
+              aria-label="Mobile number with country code"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value.replace(/[^\\d+]/g, ""))}
+              disabled={loading}
+              required
+              className="h-[50px] w-full rounded-[14px] border border-[#dbe4ff] bg-white/95 px-5 text-[14px] text-[#17254f] placeholder:text-[#65718e] outline-none transition focus:border-[#0866ff] focus:ring-2 focus:ring-blue-100"
+            />
+          )}
+          {step === "phoneCode" && (
+            <>
+              <input
+                autoFocus
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={10}
+                placeholder="Verification code"
+                aria-label="SMS verification code"
+                value={phoneCode}
+                onChange={(event) => setPhoneCode(event.target.value.replace(/\\D/g, "").slice(0, 10))}
+                disabled={loading}
+                required
+                className="h-[58px] w-full rounded-[16px] border border-[#dbe4ff] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#17254f] outline-none focus:border-[#0866ff]"
+              />
               <button
                 type="button"
-                onClick={() => {
-                  setAccountPurpose(null);
-                  setPrivateAccount(true);
-                  setStep("name");
-                }}
-                className="h-11 w-full rounded-full border border-[#cfe0ff] bg-white font-semibold text-[#14213d]"
+                onClick={() => void requestPhoneCode()}
+                disabled={loading}
+                className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50"
               >
-                Skip
+                Resend code
               </button>
-            </div>
+            </>
           )}
           {step === "email" && (
             <input
@@ -659,12 +752,12 @@ function SignupPage() {
             disabled={
               loading ||
               (step === "username" && usernameStatus === "checking") ||
-              (step === "purpose" && !accountPurpose)
+              (step === "phoneCode" && !/^\\d{4,10}$/.test(phoneCode))
             }
             className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {step === "terms" ? "Create account" : "Next"}
+            {step === "terms" ? "Create account" : step === "phoneCode" ? "Verify code" : step === "phone" ? "Send code" : "Next"}
             {!loading && step !== "terms" && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
