@@ -23,21 +23,37 @@ function WelcomePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/v1/public/welcome-photos", {
+    let previousPhotoIds: string[] = [];
+    try {
+      previousPhotoIds = JSON.parse(
+        window.sessionStorage.getItem("opexnal-welcome-photo-ids") || "[]",
+      ) as string[];
+    } catch {
+      previousPhotoIds = [];
+    }
+    const exclude = previousPhotoIds.filter((id) => typeof id === "string").slice(0, 3);
+    const query = exclude.length ? `?exclude=${encodeURIComponent(exclude.join(","))}` : "";
+    fetch(`/api/v1/public/welcome-photos${query}`, {
       headers: { Accept: "application/json" },
+      cache: "no-store",
       signal: controller.signal,
     })
       .then((response) => {
-        if (!response.ok) throw new Error("Fresh welcome photos are unavailable.");
+        if (!response.ok) throw new Error("Fresh Opexnal welcome photos are unavailable.");
         return response.json() as Promise<{ photos?: WelcomePhoto[] }>;
       })
       .then((payload) => {
         if (Array.isArray(payload.photos) && payload.photos.length === 3) {
+          const ids = payload.photos.map((photo) => photo.id);
+          if (new Set(ids).size !== 3 || ids.some((id) => exclude.includes(id))) {
+            throw new Error("The welcome photo library returned repeated images.");
+          }
+          window.sessionStorage.setItem("opexnal-welcome-photo-ids", JSON.stringify(ids));
           setWelcomePhotos(payload.photos);
         }
       })
       .catch(() => {
-        // Keep the supplied reference artwork visible if the network or photo service is unavailable.
+        // Keep the supplied reference artwork visible if the Opexnal photo library is unavailable.
       });
     return () => controller.abort();
   }, []);
