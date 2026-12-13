@@ -38,9 +38,7 @@ function AccountCreatedPage() {
         <Check size={44} strokeWidth={3} />
       </div>
       <h1 className="mb-3 text-2xl font-bold tracking-tight">Account Created!</h1>
-      <p className="mb-8 text-sm leading-6 text-[#596783]">
-        Welcome to Opexnal. Enjoy connecting!
-      </p>
+      <p className="mb-8 text-sm leading-6 text-[#596783]">Welcome to Opexnal. Enjoy connecting!</p>
       <button
         type="button"
         onClick={goHome}
