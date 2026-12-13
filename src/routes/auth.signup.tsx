@@ -172,7 +172,7 @@ function SignupPage() {
         return false;
       }
       const dateParts = birthday.split("-");
-      if (dateParts.length !== 3 || dateParts.some((part) => !/^\\d+$/.test(part))) {
+      if (dateParts.length !== 3 || dateParts.some((part) => !/^\d+$/.test(part))) {
         setErrorMessage("Enter a valid date.");
         return false;
       }
