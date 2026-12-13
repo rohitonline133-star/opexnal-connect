@@ -39,6 +39,7 @@ This is a read-only verification query. If the preflight detects case-only dupli
 ## Endpoints
 
 - POST /api/v1/auth/phone/start and POST /api/v1/auth/phone/check — send and verify SMS codes through Twilio Verify; the check endpoint returns a 10-minute signed phone-verification ticket.
+- POST /api/v1/users/contact-matches — matches only phone numbers the signed-in user explicitly selected through the device contact picker; submitted numbers are not persisted.
 - POST /api/v1/auth/signup — verified-phone + username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
 - POST /api/v1/auth/verify-signup-otp — verifies the 6-digit signup email OTP (5-minute expiry, single-use, 3 attempts); OTP is HMAC-hashed in PostgreSQL.
 - POST /api/v1/auth/resend-signup-otp — rate-limited resend for unverified signup email addresses (60-second cooldown).
