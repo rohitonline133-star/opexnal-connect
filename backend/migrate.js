@@ -35,6 +35,7 @@ const migrations = [
     file: "backend/migrations/20261202_username_case_insensitive.sql",
   },
   { id: "20261214_event_outbox", file: "backend/migrations/20261214_event_outbox.sql" },
+  { id: "20261214_multi_monetization_core", file: "backend/migrations/20261214_multi_monetization_core.sql" },
 ];
 
 async function main() {
