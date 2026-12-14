@@ -17,7 +17,7 @@ from typing import Any
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 logger = logging.getLogger("opexnal.worker")
 
-EVENT_TYPE = re.compile(r"^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+$")
+EVENT_TYPE = re.compile(r"^[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+$")
 REQUIRED_FIELDS = {"id", "type", "occurredAt", "version", "payload"}
 
 
@@ -51,7 +51,9 @@ def parse_event(raw: str) -> EventEnvelope:
     if not isinstance(occurred_at, str):
         raise ValueError("occurredAt must be an ISO-8601 date-time")
     try:
-        datetime.fromisoformat(occurred_at.replace("Z", "+00:00"))
+        parsed_time = datetime.fromisoformat(occurred_at.replace("Z", "+00:00"))
+        if parsed_time.tzinfo is None:
+            raise ValueError("occurredAt must include a timezone")
     except ValueError as exc:
         raise ValueError("occurredAt must be an ISO-8601 date-time") from exc
     if isinstance(version, bool) or not isinstance(version, int) or version < 1:
