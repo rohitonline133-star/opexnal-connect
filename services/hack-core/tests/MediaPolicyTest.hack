@@ -1,4 +1,3 @@
-<?hh // strict
 require_once(__DIR__.'/../src/MediaPolicy.hack');
 
 function expect(bool $condition, string $message): void {
