@@ -37,6 +37,16 @@ class ParseEventTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             parse_event(raw)
 
+    def test_rejects_invalid_event_type(self):
+        raw = self.VALID.replace("feed.post.created", "Feed Post")
+        with self.assertRaises(ValueError):
+            parse_event(raw)
+
+    def test_rejects_timestamp_without_timezone(self):
+        raw = self.VALID.replace("2026-12-14T00:00:00Z", "2026-12-14T00:00:00")
+        with self.assertRaises(ValueError):
+            parse_event(raw)
+
     def test_rejects_invalid_version(self):
         raw = self.VALID.replace('"version":1', '"version":0')
         with self.assertRaises(ValueError):
