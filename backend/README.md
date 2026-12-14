@@ -80,3 +80,31 @@ Replace the example email with the verified owner account. Do not expose databas
 ## First-party media
 
 Media uploads use the API's local `MEDIA_STORAGE_DIR` volume, enforce file-size and MIME/signature checks, and store ownership metadata in PostgreSQL. Private media uses short-lived HMAC-signed URLs. The volume must be backed up and has not been load-tested; use durable object storage for a larger production deployment.
+
+
+## Transactional event delivery
+
+The API writes `message.created` events to PostgreSQL `opexnal_event_outbox` in the
+same transaction as the message row. This prevents a committed message from losing
+its event when the process exits between the two writes.
+
+Apply the new `20261214_event_outbox` migration through `npm run backend:migrate`.
+Run the publisher as a separate Render Background Worker using `npm run backend:outbox`.
+Configure these server-only variables on that worker:
+
+- `DATABASE_URL`: the same PostgreSQL database used by the API.
+- `OUTBOX_WEBHOOK_URL`: HTTPS URL of the authenticated polyglot event consumer.
+- `OUTBOX_WEBHOOK_SECRET`: independent random secret with at least 32 characters.
+- Optional: `OUTBOX_POLL_MS` (default 1500), `OUTBOX_BATCH_SIZE` (default 10),
+  and `OUTBOX_MAX_ATTEMPTS` (default 12).
+
+Each delivery includes the versioned event envelope and HMAC-SHA256 signature headers
+(`x-opexnal-event-timestamp`, `x-opexnal-event-signature`, `x-opexnal-event-id`).
+The consumer must verify the signature using a constant-time comparison, reject stale
+timestamps, and use `opexnal_event_inbox` with a unique (consumer_name,event_id) key
+inside the same transaction as its side effect. HTTP 2xx acknowledges delivery;
+non-2xx responses are retried with exponential backoff. After the configured attempt
+limit, events are marked dead-lettered for operator review and replay.
+
+Do not expose the webhook secret to the browser. Do not deploy the publisher until a
+real HTTPS consumer endpoint is available and its signature/idempotency tests pass.
