@@ -1,0 +1,45 @@
+name: Format monetization PR files
+
+on:
+  push:
+    branches:
+      - feature/multi-monetization-core
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Format monetization changes
+        run: |
+          npx prettier --write \
+            backend/migrate.js \
+            backend/monetization-router.js \
+            backend/server.js \
+            src/routes/_authenticated/bonuses.tsx \
+            src/routes/_authenticated/creator.tsx \
+            src/routes/_authenticated/monetization.tsx \
+            tests/monetization-core.test.js \
+            tests/monetization-core.test.ts
+      - name: Commit formatted source and remove temporary workflow
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm .github/workflows/format-monetization-pr.yml
+          git add backend/migrate.js backend/monetization-router.js backend/server.js src/routes/_authenticated/bonuses.tsx src/routes/_authenticated/creator.tsx src/routes/_authenticated/monetization.tsx tests/monetization-core.test.js tests/monetization-core.test.ts
+          git commit -m "Format monetization implementation"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
