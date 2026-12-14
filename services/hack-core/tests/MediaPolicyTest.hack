@@ -1,5 +1,3 @@
-require_once(__DIR__.'/../src/MediaPolicy.hack');
-
 function expect(bool $condition, string $message): void {
   if (!$condition) {
     throw new Exception($message);
@@ -8,6 +6,8 @@ function expect(bool $condition, string $message): void {
 
 <<__EntryPoint>>
 function main(): void {
+  require_once(__DIR__.'/../src/MediaPolicy.hack');
+
   expect(
     MediaPolicy::isAllowedUpload('image/jpeg', 1024, null),
     'JPEG image should be accepted',
@@ -36,5 +36,5 @@ function main(): void {
     !MediaPolicy::isAllowedUpload('image/png', 104857601, null),
     'Uploads above 100 MiB must be rejected',
   );
-  echo "Hack media policy checks passed\n";
+  echo "Hack media policy checks passed\\n";
 }
