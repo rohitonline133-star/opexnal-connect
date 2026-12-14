@@ -603,10 +603,12 @@ export function AdminPage() {
         {activeTab === "finance" && (
           <div className="space-y-3">
             <div className="rounded-2xl border border-amber-500/30 bg-amber-500/5 p-3">
-              <p className="text-xs font-bold text-amber-500">Test-only calculator — no money movement</p>
+              <p className="text-xs font-bold text-amber-500">
+                Test-only calculator — no money movement
+              </p>
               <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-                Sample figures only. This screen does not connect to a payment provider, approve earnings,
-                save financial records, or initiate payouts.
+                Sample figures only. This screen does not connect to a payment provider, approve
+                earnings, save financial records, or initiate payouts.
               </p>
             </div>
             <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
@@ -615,54 +617,104 @@ export function AdminPage() {
                 <h2 className="text-sm font-bold">Monthly revenue waterfall</h2>
               </div>
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Settled Gross Revenue (₹)</span>
-                <Input type="number" min="0" value={grossRevenue} onChange={(event) => setGrossRevenue(event.target.value)} />
+                <span className="text-[11px] text-muted-foreground">
+                  Settled Gross Revenue (₹)
+                </span>
+                <Input
+                  type="number"
+                  min="0"
+                  value={grossRevenue}
+                  onChange={(event) => setGrossRevenue(event.target.value)}
+                />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Verified expenses and restricted reserves (₹)</span>
-                <Input type="number" min="0" value={verifiedCosts} onChange={(event) => setVerifiedCosts(event.target.value)} />
+                <span className="text-[11px] text-muted-foreground">
+                  Verified expenses and restricted reserves (₹)
+                </span>
+                <Input
+                  type="number"
+                  min="0"
+                  value={verifiedCosts}
+                  onChange={(event) => setVerifiedCosts(event.target.value)}
+                />
               </label>
               <div className="rounded-xl bg-surface p-3 space-y-1">
-                <div className="flex justify-between text-xs"><span>Net Revenue</span><strong>{formatINR(netRevenue)}</strong></div>
-                <div className="flex justify-between text-[11px] text-muted-foreground"><span>Rewards cap (3.5%)</span><span>{formatINR(rewardCap)}</span></div>
-                <div className="flex justify-between text-[11px] text-muted-foreground"><span>Bonus cap (1.5%)</span><span>{formatINR(bonusCap)}</span></div>
+                <div className="flex justify-between text-xs">
+                  <span>Net Revenue</span>
+                  <strong>{formatINR(netRevenue)}</strong>
+                </div>
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>Rewards cap (3.5%)</span>
+                  <span>{formatINR(rewardCap)}</span>
+                </div>
+                <div className="flex justify-between text-[11px] text-muted-foreground">
+                  <span>Bonus cap (1.5%)</span>
+                  <span>{formatINR(bonusCap)}</span>
+                </div>
               </div>
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Actually approved Rewards spend (₹)</span>
-                <Input type="number" min="0" value={approvedRewardSpend} onChange={(event) => setApprovedRewardSpend(event.target.value)} />
+                <span className="text-[11px] text-muted-foreground">
+                  Actually approved Rewards spend (₹)
+                </span>
+                <Input
+                  type="number"
+                  min="0"
+                  value={approvedRewardSpend}
+                  onChange={(event) => setApprovedRewardSpend(event.target.value)}
+                />
               </label>
               <label className="block space-y-1">
-                <span className="text-[11px] text-muted-foreground">Actually approved Bonus spend (₹)</span>
-                <Input type="number" min="0" value={approvedBonusSpend} onChange={(event) => setApprovedBonusSpend(event.target.value)} />
+                <span className="text-[11px] text-muted-foreground">
+                  Actually approved Bonus spend (₹)
+                </span>
+                <Input
+                  type="number"
+                  min="0"
+                  value={approvedBonusSpend}
+                  onChange={(event) => setApprovedBonusSpend(event.target.value)}
+                />
               </label>
               {allocationBlocked && (
                 <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-[11px] text-destructive">
-                  Allocation blocked: approved campaign spend exceeds its cap or available Net Revenue.
-                  Reduce the entered amounts before reviewing the split.
+                  Allocation blocked: approved campaign spend exceeds its cap or available Net
+                  Revenue. Reduce the entered amounts before reviewing the split.
                 </div>
               )}
               <div className="rounded-xl border border-border p-3 space-y-2">
-                <div className="flex justify-between text-xs"><span>Distributable Revenue</span><strong>{formatINR(distributable)}</strong></div>
-                <div className="flex justify-between text-xs"><span>Opexnal commission (60%)</span><strong>{formatINR(opexnalCommission)}</strong></div>
-                <div className="flex justify-between text-xs"><span>Creator allocation (40%)</span><strong>{formatINR(creatorAllocation)}</strong></div>
+                <div className="flex justify-between text-xs">
+                  <span>Distributable Revenue</span>
+                  <strong>{formatINR(distributable)}</strong>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span>Opexnal commission (60%)</span>
+                  <strong>{formatINR(opexnalCommission)}</strong>
+                </div>
+                <div className="flex justify-between text-xs">
+                  <span>Creator allocation (40%)</span>
+                  <strong>{formatINR(creatorAllocation)}</strong>
+                </div>
                 <p className="text-[10px] leading-4 text-muted-foreground">
                   The split applies only after verified costs and actual approved campaign spend.
                   Unused reward/bonus caps are not treated as spent.
                 </p>
               </div>
-              <button type="button" onClick={() => {
-                setGrossRevenue("1000000");
-                setVerifiedCosts("150000");
-                setApprovedRewardSpend("0");
-                setApprovedBonusSpend("0");
-              }} className="w-full rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground">
+              <button
+                type="button"
+                onClick={() => {
+                  setGrossRevenue("1000000");
+                  setVerifiedCosts("150000");
+                  setApprovedRewardSpend("0");
+                  setApprovedBonusSpend("0");
+                }}
+                className="w-full rounded-xl border border-border px-3 py-2 text-xs font-semibold text-muted-foreground"
+              >
                 Reset sample values
               </button>
             </div>
           </div>
         )}
 
-        {/* ============================================================== */}
+              {/* ============================================================== */}
         {/* 5. SYSTEM HEALTH */}
         {/* ============================================================== */}
         {activeTab === "health" && (
