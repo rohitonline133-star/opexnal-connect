@@ -2,19 +2,10 @@ name: Polyglot service checks
 
 on:
   pull_request:
-    paths:
-      - "services/**"
-      - ".github/workflows/polyglot-services.yml"
-      - "package.json"
-      - "package-lock.json"
-      - "src/**"
-      - "backend/**"
-      - "tests/**"
+    paths: ["services/**", ".github/workflows/polyglot-services.yml", "package.json", "package-lock.json", "src/**", "backend/**", "tests/**"]
   push:
     branches: [main]
-    paths:
-      - "services/**"
-      - ".github/workflows/polyglot-services.yml"
+    paths: ["services/**", ".github/workflows/polyglot-services.yml"]
 
 permissions:
   contents: read
@@ -24,45 +15,114 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  go:
+  go-rust-python-node:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
-        with:
-          go-version: "1.23"
-          cache-dependency-path: services/go-edge/go.mod
-      - name: Test Go edge service
+        with: { go-version: "1.23", cache-dependency-path: services/go-edge/go.mod }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "22", cache: npm }
+      - name: Go tests
         working-directory: services/go-edge
         run: go test -race ./...
-
-  rust:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Test Rust core
+      - name: Rust tests
         working-directory: services/rust-core
         run: cargo test
-
-  python:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Test Python worker parser
+      - name: Python tests
         run: python -m unittest discover -s services/python-worker -p "test_*.py"
+      - name: Existing app checks
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
 
-  existing-app:
+  jvm:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm test
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - uses: actions/setup-gradle@v4
+      - name: Java core tests
+        working-directory: services/java-core
+        run: mvn --batch-mode test
+      - name: Kotlin Android utility tests
+        working-directory: services/kotlin-android
+        run: gradle test
+
+  swift:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Swift iOS core tests
+        working-directory: services/swift-ios
+        run: swift test
+
+  cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: C++ media policy tests
+        run: |
+          cmake -S services/cpp-media -B /tmp/opexnal-cpp-build
+          cmake --build /tmp/opexnal-cpp-build --parallel
+          ctest --test-dir /tmp/opexnal-cpp-build --output-on-failure
+
+  dotnet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: "8.0.x" }
+      - name: C# core tests
+        working-directory: services/csharp-core/Opexnal.Core.Tests
+        run: dotnet test
+
+  scripting:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: { ruby-version: "3.3" }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3" }
+      - uses: erlef/setup-beam@v1
+        with: { elixir-version: "1.17", otp-version: "27" }
+      - name: Ruby tests
+        run: ruby services/ruby-core/test_media_policy.rb
+      - name: PHP tests
+        run: php -d zend.assertions=1 -d assert.exception=1 services/php-core/test.php
+      - name: Elixir tests
+        working-directory: services/elixir-core
+        run: mix test
+      - name: Erlang compile and tests
+        working-directory: services/erlang-core
+        run: |
+          rebar3 compile
+          rebar3 eunit
+
+  scala:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: coursier/setup-action@v1
+        with: { jvm: temurin:21, apps: sbt }
+      - name: Scala compile and executable checks
+        working-directory: services/scala-core
+        run: |
+          sbt compile
+          sbt "Test / runMain com.opexnal.core.MediaPolicySpec"
+
+  julia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with: { version: "1.10" }
+      - name: Julia media policy tests
+        working-directory: services/julia-core
+        run: julia --project=. test/runtests.jl
