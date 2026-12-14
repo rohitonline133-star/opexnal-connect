@@ -7,23 +7,31 @@ final class MediaPolicy {
   const int MAX_UPLOAD_BYTES = 104857600; // 100 MiB
   const int MAX_VIDEO_SECONDS = 600;
 
-  const keyset<string> IMAGE_MIME_TYPES = keyset[
-    'image/jpeg',
-    'image/png',
-    'image/webp',
-    'image/gif',
-  ];
+  private static function isImageMime(string $mime): bool {
+    switch ($mime) {
+      case 'image/jpeg':
+      case 'image/png':
+      case 'image/webp':
+      case 'image/gif':
+        return true;
+      default:
+        return false;
+    }
+  }
 
-  const keyset<string> VIDEO_MIME_TYPES = keyset[
-    'video/mp4',
-    'video/webm',
-    'video/quicktime',
-  ];
+  private static function isVideoMime(string $mime): bool {
+    switch ($mime) {
+      case 'video/mp4':
+      case 'video/webm':
+      case 'video/quicktime':
+        return true;
+      default:
+        return false;
+    }
+  }
 
   public static function isSupportedMime(string $mime): bool {
-    return
-      self::IMAGE_MIME_TYPES->contains($mime) ||
-      self::VIDEO_MIME_TYPES->contains($mime);
+    return self::isImageMime($mime) || self::isVideoMime($mime);
   }
 
   /**
@@ -39,11 +47,11 @@ final class MediaPolicy {
       return false;
     }
 
-    if (self::IMAGE_MIME_TYPES->contains($mime)) {
+    if (self::isImageMime($mime)) {
       return $durationSeconds is null;
     }
 
-    if (self::VIDEO_MIME_TYPES->contains($mime)) {
+    if (self::isVideoMime($mime)) {
       return
         $durationSeconds is nonnull &&
         $durationSeconds >= 1 &&
