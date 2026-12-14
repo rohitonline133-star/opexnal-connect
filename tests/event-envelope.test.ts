@@ -25,8 +25,14 @@ test("rejects invalid event type", () => {
 });
 
 test("rejects timestamps without timezone or with invalid dates", () => {
-  assert.throws(() => parseEventEnvelope({ ...valid, occurredAt: "2026-12-14T00:00:00" }), TypeError);
-  assert.throws(() => parseEventEnvelope({ ...valid, occurredAt: "2026-02-30T00:00:00Z" }), TypeError);
+  assert.throws(
+    () => parseEventEnvelope({ ...valid, occurredAt: "2026-12-14T00:00:00" }),
+    TypeError,
+  );
+  assert.throws(
+    () => parseEventEnvelope({ ...valid, occurredAt: "2026-02-30T00:00:00Z" }),
+    TypeError,
+  );
 });
 
 test("rejects invalid version and non-object payload", () => {
