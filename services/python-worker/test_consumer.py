@@ -27,12 +27,12 @@ class SignedEventTests(unittest.TestCase):
             def __init__(self, row): self.row = row
             def execute(self, sql, params): self.params = params
             def fetchone(self): return self.row
-        self.assertTrue(insert_inbox_once(Cursor(("evt",)), "feed-consumer", "123e4567-e89b-12d3-a456-426614174000"))
-        self.assertFalse(insert_inbox_once(Cursor(None), "feed-consumer", "123e4567-e89b-12d3-a456-426614174000"))
+        self.assertTrue(insert_inbox_once(Cursor(("evt",)), "feed-consumer", "123e4567-e89b-12d3-a456-426614174000", "feed.post.created", 1, {"postId": "p1"}))
+        self.assertFalse(insert_inbox_once(Cursor(None), "feed-consumer", "123e4567-e89b-12d3-a456-426614174000", "feed.post.created", 1, {"postId": "p1"}))
 
     def test_rejects_invalid_consumer_name(self):
         with self.assertRaises(ValueError):
-            insert_inbox_once(object(), "bad consumer name", "123e4567-e89b-12d3-a456-426614174000")
+            insert_inbox_once(object(), "bad consumer name", "123e4567-e89b-12d3-a456-426614174000", "feed.post.created", 1, {})
 
 
 if __name__ == "__main__":
