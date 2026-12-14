@@ -60,14 +60,9 @@ async function withServer(run) {
     next();
   };
   const adminRequired = (_req, _res, next) => next();
-  app.use(
-    "/api/v1/monetization",
-    createMonetizationRouter({ pool, authRequired, adminRequired }),
-  );
+  app.use("/api/v1/monetization", createMonetizationRouter({ pool, authRequired, adminRequired }));
   const server = createServer(app);
-  await new Promise((resolve) =>
-    server.listen(0, "127.0.0.1", resolve),
-  );
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   try {
     await run(`http://127.0.0.1:${server.address().port}`, calls);
   } finally {
@@ -87,39 +82,30 @@ test("creator summary returns server-derived ledger balance", async () => {
 
 test("creator ledger is scoped to the authenticated user", async () => {
   await withServer(async (base, calls) => {
-    const response = await fetch(
-      base + "/api/v1/monetization/ledger?limit=5000",
-    );
+    const response = await fetch(base + "/api/v1/monetization/ledger?limit=5000");
     assert.equal(response.status, 200);
     assert.ok(
-      calls.some(
-        (call) =>
-          call.sql.includes("a.owner_user_id=$1") &&
-          call.params[0] === creatorId,
-      ),
+      calls.some((call) => call.sql.includes("a.owner_user_id=$1") && call.params[0] === creatorId),
     );
   });
 });
 
 test("unbalanced accounting transaction is rejected before database writes", async () => {
   await withServer(async (base, calls) => {
-    const response = await fetch(
-      base + "/api/v1/monetization/admin/transactions",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          idempotencyKey: "provider:event:0001",
-          source: "tip",
-          description: "Creator tip",
-          currency: "INR",
-          postings: [
-            { accountId: accountA, direction: "debit", amountMinor: 1000 },
-            { accountId: accountB, direction: "credit", amountMinor: 900 },
-          ],
-        }),
-      },
-    );
+    const response = await fetch(base + "/api/v1/monetization/admin/transactions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        idempotencyKey: "provider:event:0001",
+        source: "tip",
+        description: "Creator tip",
+        currency: "INR",
+        postings: [
+          { accountId: accountA, direction: "debit", amountMinor: 1000 },
+          { accountId: accountB, direction: "credit", amountMinor: 900 },
+        ],
+      }),
+    });
     assert.equal(response.status, 400);
     assert.equal(calls.length, 0);
   });
@@ -127,29 +113,24 @@ test("unbalanced accounting transaction is rejected before database writes", asy
 
 test("balanced transaction is posted atomically with two ledger entries", async () => {
   await withServer(async (base, calls) => {
-    const response = await fetch(
-      base + "/api/v1/monetization/admin/transactions",
-      {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          idempotencyKey: "provider:event:0002",
-          source: "tip",
-          description: "Creator tip",
-          currency: "INR",
-          postings: [
-            { accountId: accountA, direction: "debit", amountMinor: 1000 },
-            { accountId: accountB, direction: "credit", amountMinor: 1000 },
-          ],
-        }),
-      },
-    );
+    const response = await fetch(base + "/api/v1/monetization/admin/transactions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        idempotencyKey: "provider:event:0002",
+        source: "tip",
+        description: "Creator tip",
+        currency: "INR",
+        postings: [
+          { accountId: accountA, direction: "debit", amountMinor: 1000 },
+          { accountId: accountB, direction: "credit", amountMinor: 1000 },
+        ],
+      }),
+    });
     assert.equal(response.status, 201);
     assert.equal((await response.json()).status, "posted");
     assert.equal(
-      calls.filter((call) =>
-        call.sql.includes("INSERT INTO monetization_entries"),
-      ).length,
+      calls.filter((call) => call.sql.includes("INSERT INTO monetization_entries")).length,
       2,
     );
     assert.ok(calls.some((call) => call.sql === "COMMIT"));

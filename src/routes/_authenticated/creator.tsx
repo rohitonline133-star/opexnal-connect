@@ -17,7 +17,8 @@ export const Route = createFileRoute("/_authenticated/creator")({
       { title: "Professional Creator Dashboard — Opexnal" },
       {
         name: "description",
-        content: "Review creator insights, planned earning programs and bonus categories on Opexnal.",
+        content:
+          "Review creator insights, planned earning programs and bonus categories on Opexnal.",
       },
     ],
   }),
@@ -48,11 +49,13 @@ function CreatorDashboardPage() {
     >
       <main className="mx-auto max-w-md space-y-4 px-4 py-4">
         <div className="grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1">
-          {([
-            { id: "insights", label: "Insights", icon: BarChart3 },
-            { id: "programs", label: "Earning programs", icon: CircleDollarSign },
-            { id: "bonuses", label: "Bonuses", icon: Gift },
-          ] as const).map((tab) => {
+          {(
+            [
+              { id: "insights", label: "Insights", icon: BarChart3 },
+              { id: "programs", label: "Earning programs", icon: CircleDollarSign },
+              { id: "bonuses", label: "Bonuses", icon: Gift },
+            ] as const
+          ).map((tab) => {
             const Icon = tab.icon;
             return (
               <button
@@ -82,8 +85,8 @@ function CreatorDashboardPage() {
               </div>
               <p className="text-xs leading-5 text-muted-foreground">
                 Reach, impressions, engagement and audience analytics will appear here when the
-                production analytics service is connected. No sample figures are presented as
-                real account data.
+                production analytics service is connected. No sample figures are presented as real
+                account data.
               </p>
               <span className="mt-3 inline-flex rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-500">
                 Analytics connection pending
@@ -139,8 +142,8 @@ function CreatorDashboardPage() {
                 <h2 className="text-sm font-bold">Creator bonus categories</h2>
               </div>
               <p className="text-xs leading-5 text-muted-foreground">
-                Review the eight proposed bonus categories. A bonus is not payable unless a
-                campaign is funded, approved and published with clear criteria.
+                Review the eight proposed bonus categories. A bonus is not payable unless a campaign
+                is funded, approved and published with clear criteria.
               </p>
               <Link
                 to="/bonuses"
@@ -158,10 +161,13 @@ function CreatorDashboardPage() {
             <span>Creator learning and setup</span>
           </div>
           <p className="mt-1 text-[11px] leading-5 text-muted-foreground">
-            Learn the program rules before participating. Opexnal will show an offer here only
-            after its funding source, campaign limits and review policy are confirmed.
+            Learn the program rules before participating. Opexnal will show an offer here only after
+            its funding source, campaign limits and review policy are confirmed.
           </p>
-          <Link to="/ai" className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+          <Link
+            to="/ai"
+            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-primary"
+          >
             <Sparkles className="h-3.5 w-3.5" />
             Open Opexnal AI
           </Link>
@@ -170,4 +176,3 @@ function CreatorDashboardPage() {
     </AppShell>
   );
 }
-

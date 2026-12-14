@@ -68,12 +68,12 @@ function MonetizationPage() {
               <h2 className="text-sm font-semibold text-white">Program information</h2>
               <p className="text-xs leading-5 text-gray-300">
                 These are planned earning programs, not active offers. Availability, funding,
-                eligibility and rules must be approved before a program can launch. Earnings
-                are never guaranteed.
+                eligibility and rules must be approved before a program can launch. Earnings are
+                never guaranteed.
               </p>
               <p className="text-xs leading-5 text-gray-400">
-                Payment collection and payouts are unavailable here. Real-money services
-                require an eligible adult-owned provider account and applicable legal checks.
+                Payment collection and payouts are unavailable here. Real-money services require an
+                eligible adult-owned provider account and applicable legal checks.
               </p>
             </div>
           </div>
@@ -97,7 +97,9 @@ function MonetizationPage() {
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-xs font-semibold text-white">{index + 1}. {program.title}</h4>
+                    <h4 className="text-xs font-semibold text-white">
+                      {index + 1}. {program.title}
+                    </h4>
                     <p className="text-[11px] text-gray-500">{program.group}</p>
                   </div>
                   <span className="text-[10px] px-2 py-1 rounded-full border border-[#454545] text-gray-400">

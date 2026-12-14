@@ -3148,7 +3148,11 @@ wss.on("connection", (ws) => {
     if (!userSockets.size) socketsByUser.delete(ws.userId);
   });
 });
-app.use("/api/v1/monetization", dbRequired, createMonetizationRouter({ pool, authRequired, adminRequired }));
+app.use(
+  "/api/v1/monetization",
+  dbRequired,
+  createMonetizationRouter({ pool, authRequired, adminRequired }),
+);
 app.use((error, _req, res, _next) => {
   console.error("API request failed", error?.message || "unknown error");
   if (res.headersSent) return;

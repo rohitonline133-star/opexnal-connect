@@ -32,7 +32,11 @@ function BonusesPage() {
   return (
     <AppShell activeTab="profile">
       <div className="min-h-screen bg-black text-white pb-20 max-w-xl mx-auto">
-        <ScreenHeader title="Creator Bonuses" showBack onBack={() => navigate({ to: "/monetization" })} />
+        <ScreenHeader
+          title="Creator Bonuses"
+          showBack
+          onBack={() => navigate({ to: "/monetization" })}
+        />
 
         <div className="p-4 space-y-4">
           <div className="p-4 bg-[#121212] border border-[#343434] rounded-2xl flex items-start gap-3">
@@ -40,15 +44,18 @@ function BonusesPage() {
             <div>
               <h2 className="text-sm font-semibold text-white">Bonus programs are planned</h2>
               <p className="text-xs text-gray-400 leading-5 mt-1">
-                No bonus is currently promised or payable. Each campaign needs a published
-                budget, dates, eligibility rules, review process and fraud checks before launch.
+                No bonus is currently promised or payable. Each campaign needs a published budget,
+                dates, eligibility rules, review process and fraud checks before launch.
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
             {bonuses.map(([title, description]) => (
-              <div key={title} className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex gap-3">
+              <div
+                key={title}
+                className="p-4 bg-[#121212] border border-[#262626] rounded-xl flex gap-3"
+              >
                 <div className="p-2 rounded-lg bg-[#202020] text-purple-300 h-fit">
                   <Award className="w-4 h-4" />
                 </div>
