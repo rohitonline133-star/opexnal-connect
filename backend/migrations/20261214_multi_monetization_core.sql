@@ -65,3 +65,15 @@ CREATE TABLE IF NOT EXISTS monetization_payout_requests (
 );
 CREATE INDEX IF NOT EXISTS monetization_payout_queue_idx
   ON monetization_payout_requests (status, created_at ASC);
+
+-- Ledger postings are append-only; corrections must be represented by compensating transactions.
+CREATE OR REPLACE FUNCTION reject_monetization_entry_mutation()
+RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  RAISE EXCEPTION 'Monetization ledger entries are immutable; post a compensating transaction.';
+END;
+$$;
+DROP TRIGGER IF EXISTS monetization_entries_immutable ON monetization_entries;
+CREATE TRIGGER monetization_entries_immutable
+  BEFORE UPDATE OR DELETE ON monetization_entries
+  FOR EACH ROW EXECUTE FUNCTION reject_monetization_entry_mutation();
