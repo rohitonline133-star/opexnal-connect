@@ -10,7 +10,7 @@ deployment, authentication, observability and integration tests are complete.
 
 | Language | Package responsibility | Executable validation |
 |---|---|---|
-| TypeScript / JavaScript | Main web app, API gateway and existing business API | Existing npm typecheck and test suite |
+| TypeScript / JavaScript | Main web app, API gateway, existing business API and shared event-envelope validator (`backend/event-envelope.js`) | Existing npm typecheck and test suite, including `tests/event-envelope.test.ts` |
 | Go | Edge HTTP health service with graceful shutdown | `go test -race ./...` |
 | Rust | Bounded identifiers, pagination and minor-currency amount validation | `cargo test` |
 | Python | Bounded JSON event-envelope parser / worker entry point | `python -m unittest` |
@@ -33,7 +33,8 @@ deployment, authentication, observability and integration tests are complete.
   and video MIME types, and a 10-minute maximum duration for video.
 - These native/helper packages validate inputs; they do not bypass the Node API's
   authentication, database authorization, moderation or storage policy.
-- The Python module validates envelopes but is not yet connected to a durable queue.
+- Node.js and Python now validate the same versioned envelope field names and reject unknown fields; Java uses the same field model. These validators do not yet publish or consume durable events.
+- The Python module is not yet connected to a durable queue.
 - The Go endpoint is a health service, not yet the production API gateway.
 - No language package is permitted to write directly to production PostgreSQL until
   a reviewed data-access contract is added.
