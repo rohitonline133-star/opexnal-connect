@@ -41,11 +41,11 @@ deployment, authentication, observability and integration tests are complete.
 
 ## Production integration still required
 
-1. Add service-to-service authentication and versioned HTTP/event adapters.
-2. Provision the chosen durable queue and idempotent consumer/outbox workflow.
-3. Add tracing, metrics, structured logs, resource limits and deployment manifests.
-4. Wire each service to a real product flow behind feature flags and run end-to-end tests.
-5. Deploy and verify on Render only after CI is green and required secrets/resources exist.
+1. Implement and deploy the authenticated Python HTTP consumer adapter; run signature, stale-timestamp and duplicate-event end-to-end tests.
+2. Provision a Render Background Worker for `npm run backend:outbox` and configure the HTTPS consumer URL plus independent webhook secret.
+3. Add tracing, metrics, structured logs, resource limits, dead-letter replay tooling and operational alerts.
+4. Wire additional service languages to bounded product flows behind feature flags and run end-to-end tests.
+5. Deploy and verify on Render only after CI is green, secrets/resources exist, and the consumer endpoint is ready.
 
 These packages are real, testable language-specific utilities and service foundations.
 They are not a claim that all app features have been rewritten in every language, nor
