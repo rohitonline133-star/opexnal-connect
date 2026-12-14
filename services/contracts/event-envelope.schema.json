@@ -1,0 +1,15 @@
+{
+  "$schema":"https://json-schema.org/draft/2020-12/schema",
+  "$id":"https://opexnal.com/contracts/event-envelope.schema.json",
+  "title":"Opexnal Event Envelope",
+  "type":"object",
+  "additionalProperties":false,
+  "required":["id","type","occurredAt","version","payload"],
+  "properties":{
+    "id":{"type":"string","minLength":1,"maxLength":128},
+    "type":{"type":"string","pattern":"^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+$","maxLength":160},
+    "occurredAt":{"type":"string","format":"date-time"},
+    "version":{"type":"integer","minimum":1},
+    "payload":{"type":"object"}
+  }
+}
