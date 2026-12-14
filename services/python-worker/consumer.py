@@ -41,7 +41,7 @@ def insert_inbox_once(cursor: Any, consumer_name: str, event_id: str, event_type
         raise ValueError("Invalid consumer name.")
     if not re.fullmatch(r"[0-9a-fA-F-]{36}", event_id):
         raise ValueError("Invalid event id.")
-    if not re.fullmatch(r"[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+", event_type):
+    if not re.fullmatch(r"[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+", event_type):
         raise ValueError("Invalid event type.")
     if isinstance(version, bool) or not isinstance(version, int) or version < 1:
         raise ValueError("Invalid event version.")
