@@ -1,0 +1,6 @@
+{application, opexnal_core,
+ [{description, "Opexnal BEAM media policy"},
+  {vsn, "1.0.0"},
+  {modules, [opexnal_media_policy]},
+  {registered, []},
+  {applications, [kernel, stdlib]}]}.
