@@ -1,33 +1,51 @@
 # Opexnal polyglot services
 
-The existing TypeScript/Node.js API and PostgreSQL database remain the system of
-record. New language runtimes are introduced as isolated services behind explicit
-HTTP/event contracts; they must not connect directly to production tables without
-a reviewed data-access contract.
+Opexnal uses a polyglot architecture, not duplicated copies of the entire app in
+every language. The existing TypeScript/Node.js API and PostgreSQL database remain
+the system of record. Each language package owns a bounded workload and communicates
+through versioned contracts; production traffic is not routed to a service until its
+deployment, authentication, observability and integration tests are complete.
 
-## Initial foundations
+## Implemented language packages in this branch
 
-- `go-edge/`: Go HTTP health endpoint and graceful shutdown foundation.
-- `rust-core/`: dependency-free validation primitives with unit tests.
-- `python-worker/`: bounded event-envelope parser. It does not consume a queue yet.
+| Language | Package responsibility | Executable validation |
+|---|---|---|
+| TypeScript / JavaScript | Main web app, API gateway and existing business API | Existing npm typecheck and test suite |
+| Go | Edge HTTP health service with graceful shutdown | `go test -race ./...` |
+| Rust | Bounded identifiers, pagination and minor-currency amount validation | `cargo test` |
+| Python | Bounded JSON event-envelope parser / worker entry point | `python -m unittest` |
+| Java | JVM event-envelope validation using ISO-8601 and typed payloads | Maven/JUnit |
+| Kotlin | Android media upload policy validation | Gradle/Kotlin tests |
+| Swift | iOS media upload policy validation | Swift Package Manager tests |
+| C++ | Native media type, size and duration policy | CMake/CTest |
+| C# | .NET media upload policy validation | dotnet test |
+| Ruby | Integration/background-job media policy | Minitest |
+| PHP | Server-side media policy helper | PHP assertions |
+| Elixir | Functional media policy helper | ExUnit |
+| Erlang | BEAM media policy helper | EUnit |
+| Scala | JVM media policy helper | sbt compile + executable checks |
+| Julia | Numerical/media policy helper | Julia Test |
 
-## Integration rules
+## Shared contract and boundaries
 
-1. Keep TypeScript/Node.js as the current API gateway and source of truth.
-2. Add Go/Rust/Python workloads only behind versioned contracts and health checks.
-3. Use PostgreSQL transactions and durable idempotency keys for monetization events.
-4. Do not enable payment capture, creator credits, refunds or payouts from starter
-   code. Those flows require provider verification, reconciliation and integration tests.
-5. Add Redis/NATS/Kafka only after selecting and provisioning the actual service.
-6. Kotlin/Swift, Java, C/C++, C#, Elixir/Erlang and other runtimes are added only
-   when a concrete workload and deployment target are defined. Empty placeholder
-   services are not counted as implemented features.
+- `contracts/event-envelope.schema.json` defines the versioned event envelope.
+- All media policies currently use the API's 100 MiB upload ceiling, supported image
+  and video MIME types, and a 10-minute maximum duration for video.
+- These native/helper packages validate inputs; they do not bypass the Node API's
+  authentication, database authorization, moderation or storage policy.
+- The Python module validates envelopes but is not yet connected to a durable queue.
+- The Go endpoint is a health service, not yet the production API gateway.
+- No language package is permitted to write directly to production PostgreSQL until
+  a reviewed data-access contract is added.
 
-## Local checks
+## Production integration still required
 
-- Go: `cd services/go-edge && go test ./...`
-- Rust: `cd services/rust-core && cargo test`
-- Python: `python -m unittest discover -s services/python-worker` (tests to be added
-  before production queue integration)
+1. Add service-to-service authentication and versioned HTTP/event adapters.
+2. Provision the chosen durable queue and idempotent consumer/outbox workflow.
+3. Add tracing, metrics, structured logs, resource limits and deployment manifests.
+4. Wire each service to a real product flow behind feature flags and run end-to-end tests.
+5. Deploy and verify on Render only after CI is green and required secrets/resources exist.
 
-These starter services are not wired into the production API or Render deployment.
+These packages are real, testable language-specific utilities and service foundations.
+They are not a claim that all app features have been rewritten in every language, nor
+that every package is already running in production.
