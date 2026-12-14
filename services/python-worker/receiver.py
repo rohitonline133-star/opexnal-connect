@@ -24,7 +24,15 @@ class Handler(BaseHTTPRequestHandler):
         if self.path != "/health":
             self.send_error(404)
             return
-        ready = bool(SECRET and len(SECRET) >= 32 and DATABASE_URL)
+        ready = False
+        if SECRET and len(SECRET) >= 32 and DATABASE_URL:
+            try:
+                import psycopg
+                with psycopg.connect(DATABASE_URL, connect_timeout=3) as connection:
+                    connection.execute("SELECT 1")
+                ready = True
+            except Exception:
+                ready = False
         self.send_response(200 if ready else 503)
         self.send_header("Content-Type", "application/json")
         self.send_header("Cache-Control", "no-store")
