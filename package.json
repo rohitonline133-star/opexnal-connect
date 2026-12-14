@@ -16,6 +16,7 @@
     "backend:migrate": "node backend/migrate.js",
     "backend:start": "node backend/migrate.js && node backend/server.js",
     "backend:dev": "node --watch backend/server.js",
+    "backend:outbox": "node backend/outbox-worker.js",
     "backend:check": "node --check backend/server.js",
     "preview:cloudflare": "npx wrangler pages dev dist",
     "deploy:cloudflare": "npx nitro deploy --prebuilt"
