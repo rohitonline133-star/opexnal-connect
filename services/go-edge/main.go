@@ -18,7 +18,7 @@ type healthResponse struct {
 	Time    time.Time `json:"time"`
 }
 
-func main() {
+func newMux() *http.ServeMux {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
@@ -26,13 +26,16 @@ func main() {
 			Status: "ok", Service: "opexnal-go-edge", Time: time.Now().UTC(),
 		})
 	})
+	return mux
+}
 
+func main() {
 	addr := os.Getenv("OPEXNAL_GO_ADDR")
 	if addr == "" {
 		addr = "127.0.0.1:8081"
 	}
 	server := &http.Server{
-		Addr: addr, Handler: mux,
+		Addr: addr, Handler: newMux(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout: 10 * time.Second,
 		WriteTimeout: 10 * time.Second,
