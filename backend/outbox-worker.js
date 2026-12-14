@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -41,8 +41,8 @@ async function claimBatch() {
          AND attempts < $1
          AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '2 minutes')
        ORDER BY created_at
-       FOR UPDATE SKIP LOCKED
-       LIMIT $2`,
+       LIMIT $2
+       FOR UPDATE SKIP LOCKED`,
       [maxAttempts, batchSize],
     );
     const claimed = [];
@@ -98,9 +98,10 @@ async function fail(event, error) {
   await pool.query(
     `UPDATE opexnal_event_outbox
      SET locked_at=NULL,lock_token=NULL,last_error=$3,
+         dead_lettered_at=CASE WHEN attempts >= $4 THEN NOW() ELSE dead_lettered_at END,
          available_at=NOW() + (LEAST(3600, POWER(2, LEAST(attempts, 10))::integer) * INTERVAL '1 second')
      WHERE id=$1 AND lock_token=$2 AND delivered_at IS NULL`,
-    [event.id, event.lockToken, message],
+    [event.id, event.lockToken, message, maxAttempts],
   );
   console.error("Outbox delivery failed", { eventId: event.id, attempt: event.attempts + 1, error: message });
 }
