@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 
 export async function enqueueEvent(client, type, payload, id = randomUUID()) {
-  if (!/^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+$/.test(type)) {
+  if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+$/.test(type)) {
     throw new TypeError("Invalid event type.");
   }
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -15,5 +15,7 @@ export async function enqueueEvent(client, type, payload, id = randomUUID()) {
 }
 
 export function signEventBody(secret, timestamp, body) {
-  return createHmac("sha256", secret).update(timestamp + "." + body).digest("hex");
+  return createHmac("sha256", secret)
+    .update(timestamp + "." + body)
+    .digest("hex");
 }
