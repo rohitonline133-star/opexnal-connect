@@ -89,7 +89,7 @@ same transaction as the message row. This prevents a committed message from losi
 its event when the process exits between the two writes.
 
 Apply the new `20261214_event_outbox` migration through `npm run backend:migrate`.
-Run the publisher as a separate Render Background Worker using `npm run backend:outbox`.
+Run the publisher as a separate Render Background Worker using `npm run backend:outbox`. Do not create the worker until the HTTPS consumer adapter has been deployed and tested.
 Configure these server-only variables on that worker:
 
 - `DATABASE_URL`: the same PostgreSQL database used by the API.
