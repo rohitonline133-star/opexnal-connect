@@ -1,4 +1,3 @@
-<?hh // strict
 /**
  * Shared upload policy for Hack/HHVM workloads.
  *
