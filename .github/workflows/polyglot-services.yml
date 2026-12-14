@@ -1,0 +1,68 @@
+name: Polyglot service checks
+
+on:
+  pull_request:
+    paths:
+      - "services/**"
+      - ".github/workflows/polyglot-services.yml"
+      - "package.json"
+      - "package-lock.json"
+      - "src/**"
+      - "backend/**"
+      - "tests/**"
+  push:
+    branches: [main]
+    paths:
+      - "services/**"
+      - ".github/workflows/polyglot-services.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: polyglot-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+          cache-dependency-path: services/go-edge/go.mod
+      - name: Test Go edge service
+        working-directory: services/go-edge
+        run: go test -race ./...
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Test Rust core
+        working-directory: services/rust-core
+        run: cargo test
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test Python worker parser
+        run: python -m unittest discover -s services/python-worker -p "test_*.py"
+
+  existing-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
