@@ -37,6 +37,7 @@ jobs:
       - name: Existing app checks
         run: |
           npm install --no-package-lock
+          npm run build
           npm run typecheck
           npm test
 
