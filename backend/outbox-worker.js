@@ -34,6 +34,14 @@ async function claimBatch() {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await client.query(
+      `UPDATE opexnal_event_outbox
+       SET dead_lettered_at=NOW(),locked_at=NULL,lock_token=NULL
+       WHERE delivered_at IS NULL AND dead_lettered_at IS NULL
+         AND attempts >= $1
+         AND (locked_at IS NULL OR locked_at < NOW() - INTERVAL '2 minutes')`,
+      [maxAttempts],
+    );
     const selected = await client.query(
       `SELECT id,event_type,occurred_at,version,payload
        FROM opexnal_event_outbox
@@ -72,7 +80,7 @@ async function deliver(event) {
     version: event.version,
     payload: event.payload,
   });
-  const timestamp = String(Date.now());
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const mac = signature(timestamp, body);
   const response = await fetch(target, {
     method: "POST",
