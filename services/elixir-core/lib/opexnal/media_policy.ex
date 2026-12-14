@@ -4,6 +4,7 @@ defmodule Opexnal.MediaPolicy do
   @max_bytes 100 * 1024 * 1024
 
   def valid?(mime, bytes, duration \\ nil)
+  def valid?(mime, bytes, duration)
       when is_binary(mime) and is_integer(bytes) and bytes > 0 and bytes <= @max_bytes do
     cond do
       mime in @images -> true
