@@ -54,7 +54,7 @@ export function createMonetizationRouter({ pool, authRequired, adminRequired }) 
           /^[0-9a-f-]{36}$/i.test(p.accountId) && Number.isSafeInteger(p.amountMinor) && p.amountMinor > 0)) {
       return res.status(400).json({ error: "Invalid balanced transaction payload." });
     }
-    if (postings[0].direction === postings[1].direction || postings[0].amountMinor !== postings[1].amountMinor) {
+    if (postings[0].accountId === postings[1].accountId || postings[0].direction === postings[1].direction || postings[0].amountMinor !== postings[1].amountMinor) {
       return res.status(400).json({ error: "A transaction must have equal debit and credit postings." });
     }
     if (externalEventId !== null && (typeof externalEventId !== "string" || externalEventId.length > 200)) {
