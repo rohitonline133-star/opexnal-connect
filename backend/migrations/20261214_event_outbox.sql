@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS opexnal_event_outbox (
   locked_at TIMESTAMPTZ,
   lock_token UUID,
   delivered_at TIMESTAMPTZ,
+  dead_lettered_at TIMESTAMPTZ,
   last_error VARCHAR(500),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
