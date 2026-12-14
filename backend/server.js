@@ -2988,12 +2988,17 @@ app.post("/api/v1/messages/:conversationId", dbRequired, authRequired, async (re
       await client.query("UPDATE conversations SET last_message_at=NOW() WHERE id=$1", [
         conversationId,
       ]);
-      await enqueueEvent(client, "message.created", {
-        messageId: message.id,
-        conversationId: message.conversation_id,
-        senderId: message.sender_id,
-        createdAt: message.created_at,
-      }, message.id);
+      await enqueueEvent(
+        client,
+        "message.created",
+        {
+          messageId: message.id,
+          conversationId: message.conversation_id,
+          senderId: message.sender_id,
+          createdAt: message.created_at,
+        },
+        message.id,
+      );
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK");
