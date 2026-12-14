@@ -19,6 +19,7 @@ import { WebSocketServer } from "ws";
 import nodemailer from "nodemailer";
 import multer from "multer";
 import { fileTypeFromFile } from "file-type";
+import { enqueueEvent } from "./event-outbox.js";
 
 const { Pool } = pg;
 const app = express();
@@ -2975,14 +2976,31 @@ app.post("/api/v1/messages/:conversationId", dbRequired, authRequired, async (re
         return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
       }
     }
-    const result = await pool.query(
-      "INSERT INTO messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4) RETURNING id,conversation_id,sender_id,body,created_at",
-      [randomUUID(), conversationId, req.user.id, body],
-    );
-    const message = result.rows[0];
-    await pool.query("UPDATE conversations SET last_message_at=NOW() WHERE id=$1", [
-      conversationId,
-    ]);
+    const client = await pool.connect();
+    let message;
+    try {
+      await client.query("BEGIN");
+      const result = await client.query(
+        "INSERT INTO messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4) RETURNING id,conversation_id,sender_id,body,created_at",
+        [randomUUID(), conversationId, req.user.id, body],
+      );
+      message = result.rows[0];
+      await client.query("UPDATE conversations SET last_message_at=NOW() WHERE id=$1", [
+        conversationId,
+      ]);
+      await enqueueEvent(client, "message.created", {
+        messageId: message.id,
+        conversationId: message.conversation_id,
+        senderId: message.sender_id,
+        createdAt: message.created_at,
+      }, message.id);
+      await client.query("COMMIT");
+    } catch (error) {
+      await client.query("ROLLBACK");
+      throw error;
+    } finally {
+      client.release();
+    }
     for (const recipientId of otherIds) {
       await notifyUser(recipientId, req.user.id, "message", "conversation", conversationId);
     }
