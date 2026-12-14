@@ -1,14 +1,26 @@
-const EVENT_TYPE = /^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+$/;
+const EVENT_TYPE = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+$/;
 const REQUIRED_FIELDS = ["id", "type", "occurredAt", "version", "payload"];
 const ISO_DATE_TIME =
-  /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?(Z|([+-])(\\d{2}):(\\d{2}))$/;
+  /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(Z|([+-])(\d{2}):(\d{2}))$/;
 
 function isValidIsoDateTime(value) {
   if (typeof value !== "string") return false;
   const match = ISO_DATE_TIME.exec(value);
   if (!match || !Number.isFinite(Date.parse(value))) return false;
 
-  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , , offsetHourText, offsetMinuteText] = match;
+  const [
+    ,
+    yearText,
+    monthText,
+    dayText,
+    hourText,
+    minuteText,
+    secondText,
+    ,
+    ,
+    offsetHourText,
+    offsetMinuteText,
+  ] = match;
   const year = Number(yearText);
   const month = Number(monthText);
   const day = Number(dayText);
