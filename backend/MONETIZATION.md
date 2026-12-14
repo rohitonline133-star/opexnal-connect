@@ -40,3 +40,6 @@ The API migration runner applies `20261214_multi_monetization_core` after the ev
 Each channel has its own program code, eligibility state, provider requirements, and separate event records. All programs default to disabled until country availability, provider contracts, policy review, and production verification are completed. The catalog sets a minimum age of 18 for monetization enrollment and payouts; it must not be bypassed. Users below the applicable age can see educational/read-only information only, not payment collection or payout activation.
 
 The program catalog and tracking tables are accounting/operations foundations. They do not represent a live earning offer or guarantee earnings.
+
+## Creator-facing status
+The Professional Creator Dashboard separates Insights, Earning programs, and Bonuses. Insights do not display placeholder metrics while the analytics service is disconnected. The earning-program and bonus screens are informational catalogs only: programs and bonuses remain planned until their rules, funding, regional availability, and eligibility have been reviewed and published. These screens do not collect payment details, link bank accounts, or submit payout requests. The dashboard links to the full 20-program and 8-bonus catalogs without implying that any offer is currently payable.
