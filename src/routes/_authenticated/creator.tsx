@@ -171,4 +171,3 @@ function CreatorDashboardPage() {
   );
 }
 
-export { CreatorDashboardPage };
