@@ -25,7 +25,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - uses: actions/setup-node@v4
-        with: { node-version: "22", cache: npm }
+        with: { node-version: "22" }
       - name: Go tests
         working-directory: services/go-edge
         run: go test -race ./...
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: "21", cache: maven }
-      - uses: actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v4
       - name: Java core tests
         working-directory: services/java-core
         run: mvn --batch-mode test
