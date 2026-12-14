@@ -20,6 +20,7 @@ import nodemailer from "nodemailer";
 import multer from "multer";
 import { fileTypeFromFile } from "file-type";
 import { enqueueEvent } from "./event-outbox.js";
+import { createMonetizationRouter } from "./monetization-router.js";
 
 const { Pool } = pg;
 const app = express();
@@ -3147,6 +3148,7 @@ wss.on("connection", (ws) => {
     if (!userSockets.size) socketsByUser.delete(ws.userId);
   });
 });
+app.use("/api/v1/monetization", dbRequired, createMonetizationRouter({ pool, authRequired, adminRequired }));
 app.use((error, _req, res, _next) => {
   console.error("API request failed", error?.message || "unknown error");
   if (res.headersSent) return;
