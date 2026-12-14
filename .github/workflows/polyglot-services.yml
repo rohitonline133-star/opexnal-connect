@@ -128,3 +128,15 @@ jobs:
       - name: Julia media policy tests
         working-directory: services/julia-core
         run: julia --project=. test/runtests.jl
+
+  hack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hack media policy checks (HHVM)
+        run: |
+          docker run --rm \
+            -v "${GITHUB_WORKSPACE}:/repo" \
+            -w /repo/services/hack-core \
+            hhvm/hhvm:latest \
+            hhvm tests/MediaPolicyTest.hack

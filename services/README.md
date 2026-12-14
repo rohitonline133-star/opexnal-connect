@@ -20,7 +20,7 @@ deployment, authentication, observability and integration tests are complete.
 | C++ | Native media type, size and duration policy | CMake/CTest |
 | C# | .NET media upload policy validation | dotnet test |
 | Ruby | Integration/background-job media policy | Minitest |
-| PHP | Server-side media policy helper | PHP assertions |
+| PHP | Server-side media policy helper | PHP assertions |\n| Hack | HHVM/Hack upload metadata policy helper | HHVM executable checks |
 | Elixir | Functional media policy helper | ExUnit |
 | Erlang | BEAM media policy helper | EUnit |
 | Scala | JVM media policy helper | sbt compile + executable checks |
@@ -47,6 +47,6 @@ deployment, authentication, observability and integration tests are complete.
 4. Wire additional service languages to bounded product flows behind feature flags and run end-to-end tests.
 5. Deploy and verify on Render only after CI is green, secrets/resources exist, and the consumer endpoint is ready.
 
-These packages are real, testable language-specific utilities and service foundations.
+Hack's `services/hack-core` package adds a strict-mode HHVM helper for upload metadata policy; its CI job runs the executable checks in the official HHVM container. It is not a standalone production service.\n\nThese packages are real, testable language-specific utilities and service foundations.
 They are not a claim that all app features have been rewritten in every language, nor
 that every package is already running in production.
