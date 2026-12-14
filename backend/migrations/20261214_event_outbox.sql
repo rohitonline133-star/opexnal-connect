@@ -21,6 +21,9 @@ CREATE INDEX IF NOT EXISTS opexnal_event_outbox_ready_idx
 CREATE TABLE IF NOT EXISTS opexnal_event_inbox (
   consumer_name VARCHAR(120) NOT NULL,
   event_id UUID NOT NULL,
+  event_type VARCHAR(160) NOT NULL,
+  version INTEGER NOT NULL CHECK (version > 0),
+  payload JSONB NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
   received_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   processed_at TIMESTAMPTZ,
   PRIMARY KEY (consumer_name, event_id)
