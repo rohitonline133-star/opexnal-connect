@@ -20,6 +20,17 @@ CONSUMER_NAME = os.environ.get("OPEXNAL_CONSUMER_NAME", "python-event-inbox")
 class Handler(BaseHTTPRequestHandler):
     server_version = "OpexnalEventInbox"
 
+    def do_GET(self):
+        if self.path != "/health":
+            self.send_error(404)
+            return
+        ready = bool(SECRET and len(SECRET) >= 32 and DATABASE_URL)
+        self.send_response(200 if ready else 503)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(json.dumps({"status": "ok" if ready else "not_ready", "service": "opexnal-python-inbox"}).encode())
+
     def do_POST(self):
         if self.path != "/events":
             self.send_error(404)
