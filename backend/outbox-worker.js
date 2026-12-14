@@ -9,11 +9,13 @@ const secret = process.env.OUTBOX_WEBHOOK_SECRET || "";
 const pollMs = Math.max(250, Math.min(Number(process.env.OUTBOX_POLL_MS || 1500), 30000));
 const batchSize = Math.max(1, Math.min(Number(process.env.OUTBOX_BATCH_SIZE || 10), 100));
 const maxAttempts = Math.max(1, Math.min(Number(process.env.OUTBOX_MAX_ATTEMPTS || 12), 30));
-const pool = databaseUrl ? new Pool({
-  connectionString: databaseUrl,
-  ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
-  max: 3,
-}) : null;
+const pool = databaseUrl
+  ? new Pool({
+      connectionString: databaseUrl,
+      ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+      max: 3,
+    })
+  : null;
 let stopping = false;
 let busy = false;
 
@@ -22,12 +24,17 @@ if (!webhookUrl || !secret || secret.length < 32) {
   throw new Error("OUTBOX_WEBHOOK_URL and a 32+ character OUTBOX_WEBHOOK_SECRET are required.");
 }
 const target = new URL(webhookUrl);
-if (target.protocol !== "https:" && !(target.hostname === "localhost" && target.protocol === "http:")) {
+if (
+  target.protocol !== "https:" &&
+  !(target.hostname === "localhost" && target.protocol === "http:")
+) {
   throw new Error("OUTBOX_WEBHOOK_URL must use HTTPS (HTTP is allowed only for localhost).");
 }
 
 function signature(timestamp, body) {
-  return createHmac("sha256", secret).update(timestamp + "." + body).digest("hex");
+  return createHmac("sha256", secret)
+    .update(timestamp + "." + body)
+    .digest("hex");
 }
 
 async function claimBatch() {
@@ -111,7 +118,11 @@ async function fail(event, error) {
      WHERE id=$1 AND lock_token=$2 AND delivered_at IS NULL`,
     [event.id, event.lockToken, message, maxAttempts],
   );
-  console.error("Outbox delivery failed", { eventId: event.id, attempt: event.attempts + 1, error: message });
+  console.error("Outbox delivery failed", {
+    eventId: event.id,
+    attempt: event.attempts + 1,
+    error: message,
+  });
 }
 
 async function tick() {
@@ -121,8 +132,11 @@ async function tick() {
     const events = await claimBatch();
     for (const event of events) {
       if (stopping) break;
-      try { await deliver(event); }
-      catch (error) { await fail(event, error); }
+      try {
+        await deliver(event);
+      } catch (error) {
+        await fail(event, error);
+      }
     }
   } finally {
     busy = false;
