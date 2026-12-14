@@ -22,3 +22,21 @@ No live checkout, payment-provider webhook, ad-network integration, affiliate at
 
 ## Migration
 The API migration runner applies `20261214_multi_monetization_core` after the event outbox migration.
+
+
+## Independent earning channels registered in the program catalog
+- Reels/video performance rewards
+- Gifts and live audience support
+- Recurring subscriptions
+- Paid posts and exclusive content
+- Advertising revenue share
+- Creator marketplace and brand partnerships
+- Affiliate referrals and verified conversions
+- Tips
+- Content licensing
+- Digital products and courses
+- Paid events and workshops
+
+Each channel has its own program code, eligibility state, provider requirements, and separate event records. All programs default to disabled until country availability, provider contracts, policy review, and production verification are completed. The catalog sets a minimum age of 18 for monetization enrollment and payouts; it must not be bypassed. Users below the applicable age can see educational/read-only information only, not payment collection or payout activation.
+
+The program catalog and tracking tables are accounting/operations foundations. They do not represent a live earning offer or guarantee earnings.
