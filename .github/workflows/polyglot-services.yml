@@ -36,7 +36,7 @@ jobs:
         run: python -m unittest discover -s services/python-worker -p "test_*.py"
       - name: Existing app checks
         run: |
-          npm ci
+          npm install --no-package-lock
           npm run typecheck
           npm test
 
@@ -102,8 +102,9 @@ jobs:
       - name: Erlang compile and tests
         working-directory: services/erlang-core
         run: |
-          rebar3 compile
-          rebar3 eunit
+          mix local.rebar --force
+          "$HOME/.mix/elixir/1-17/rebar3" compile
+          "$HOME/.mix/elixir/1-17/rebar3" eunit
 
   scala:
     runs-on: ubuntu-latest
