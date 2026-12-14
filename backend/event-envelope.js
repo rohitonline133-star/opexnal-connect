@@ -1,6 +1,42 @@
-const EVENT_TYPE = /^[a-z][a-z0-9]*(\.[a-z][a-z0-9_-]*)+$/;
+const EVENT_TYPE = /^[a-z][a-z0-9]*(\\.[a-z][a-z0-9_-]*)+$/;
 const REQUIRED_FIELDS = ["id", "type", "occurredAt", "version", "payload"];
-const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const ISO_DATE_TIME =
+  /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})(?:\\.\\d+)?(Z|([+-])(\\d{2}):(\\d{2}))$/;
+
+function isValidIsoDateTime(value) {
+  if (typeof value !== "string") return false;
+  const match = ISO_DATE_TIME.exec(value);
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+
+  const [, yearText, monthText, dayText, hourText, minuteText, secondText, , , offsetHourText, offsetMinuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const second = Number(secondText);
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > daysInMonth ||
+    hour > 23 ||
+    minute > 59 ||
+    second > 59
+  ) {
+    return false;
+  }
+
+  if (offsetHourText !== undefined) {
+    const offsetHour = Number(offsetHourText);
+    const offsetMinute = Number(offsetMinuteText);
+    if (offsetHour > 23 || offsetMinute > 59) return false;
+  }
+
+  return true;
+}
 
 /**
  * Validate the cross-language event envelope contract.
@@ -21,11 +57,7 @@ export function parseEventEnvelope(value) {
   if (typeof value.type !== "string" || value.type.length > 160 || !EVENT_TYPE.test(value.type)) {
     throw new TypeError("Event type must be a valid namespaced identifier.");
   }
-  if (
-    typeof value.occurredAt !== "string" ||
-    !ISO_DATE_TIME.test(value.occurredAt) ||
-    !Number.isFinite(Date.parse(value.occurredAt))
-  ) {
+  if (!isValidIsoDateTime(value.occurredAt)) {
     throw new TypeError("Event occurredAt must be an ISO-8601 date-time with timezone.");
   }
   if (!Number.isSafeInteger(value.version) || value.version < 1) {
