@@ -95,3 +95,15 @@ of these channels. This catalog does not claim that all 20 programs, bonus campa
 creator-facing screens, provider integrations, or payouts are implemented. Those require
 separate reviewed work and passing tests. No live payment processor or payout adapter is
 enabled by this document.
+
+
+## Test-only shared financial waterfall
+
+All channels use source-level reconciliation before a shared monthly allocation. Record each channel's settled gross receipts separately, then deduct verified channel fees, actual refunds/chargebacks, and documented allocated operating costs once only. Hold unsettled/disputed receipts and a separately tracked refund/chargeback reserve outside distributable funds. Indirect taxes collected for authorities are excluded from platform revenue; corporate tax and unallocated overhead remain company obligations and must not be silently double-counted as creator costs.
+
+Planning caps (not guaranteed or automatically spent):
+- Creator challenge/performance/originality/community/campaign rewards: up to 3.5% of Net Revenue in total.
+- Eight bonus categories: up to 1.5% of Net Revenue in total.
+- Campaigns remain disabled until a real budget is approved and ring-fenced. Actual approved spend, not the cap, is deducted from the distributable pool. Unused amounts remain with the company.
+
+After verified costs, restricted reserves, and actual approved reward/bonus spend, the proposed test allocation is 60% Opexnal platform commission and 40% creator allocation. Use integer minor units (paise) and assign rounding remainder to the creator allocation so totals reconcile exactly. The platform commission is not net profit; corporate overhead, taxes, and statutory obligations still need accounting. This waterfall is test-only and does not enable collection, KYC, or payouts.
