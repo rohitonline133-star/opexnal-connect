@@ -17,6 +17,8 @@ Requirements: Node.js 22+, PostgreSQL 15+.
    psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261215_shared_api_rate_limits.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261216_age_appropriate_account_controls.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261216_message_requests.sql
 5. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
 
 
@@ -65,7 +67,7 @@ The frontend and API are separate processes. Deploy the API on a Node.js host th
 - Email verification uses the configured SMTP server and expiring, single-use hashed tokens. Password reset is email-only; phone OTP/SMS delivery is not implemented. Recovery intake records a request but does not verify ownership, send a notification, or restore account access; a staffed review workflow and operator tooling are still required.
 - Durable access sessions and revocation are implemented; refresh-token rotation is not implemented, and access tokens expire after one hour.
 - WebSocket authorization uses one-time tickets bound to a currently active server-side session; it only broadcasts messages created through authenticated REST routes.
-- Rate limiting is process-local, not distributed. Add Redis rate limiting, stricter request validation, media storage, integration tests, monitoring, backups, and load testing before public launch.
+- API rate limiting uses shared PostgreSQL fixed-window buckets for configured routes; edge-level abuse protection, periodic expired-bucket cleanup, monitoring and load tests are still required. Stricter request validation, durable object storage, integration tests and backup/restore drills also remain before public launch.
 - Never commit .env or production credentials.
 
 ## Web deployment and API proxy
