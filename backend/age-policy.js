@@ -12,7 +12,9 @@ export function classifyAgeBand(value, today = new Date()) {
     birth.getUTCFullYear() !== year ||
     birth.getUTCMonth() !== month - 1 ||
     birth.getUTCDate() !== day
-  ) return null;
+  ) {
+    return null;
+  }
 
   const current = new Date(today);
   if (!Number.isFinite(current.getTime()) || birth.getTime() > current.getTime()) return null;
