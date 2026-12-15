@@ -2920,9 +2920,6 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
   if (!recipientId || recipientId === req.user.id) {
     return res.status(400).json({ error: "A different recipientId is required." });
   }
-  if (!initialMessage || initialMessage.length > 500) {
-    return res.status(400).json({ error: "A message request must contain 1–500 characters." });
-  }
   const client = await pool.connect();
   try {
     const recipient = await client.query(
@@ -2949,6 +2946,9 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
     );
     if (existing.rowCount) {
       return res.json({ conversation: { id: existing.rows[0].conversation_id } });
+    }
+    if (!initialMessage || initialMessage.length > 500) {
+      return res.status(400).json({ error: "A message request must contain 1–500 characters." });
     }
 
     const previous = await client.query(
