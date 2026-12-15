@@ -3064,7 +3064,7 @@ app.post("/api/v1/messages/requests/:requestId/accept", dbRequired, authRequired
       [conversationId, request.id],
     );
     await client.query("COMMIT");
-    await notifyUser(request.sender_id, req.user.id, "message_request_accepted", "conversation", conversationId);
+    await notifyUser(request.sender_id, req.user.id, "message_request_accepted", "conversation", conversationId).catch(() => {});
     return res.json({ conversation: { id: conversationId } });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
