@@ -421,7 +421,10 @@ app.post("/api/auth/recovery/request", dbRequired, async (req, res, next) => {
   const ipKey = "recovery-request:" + String(req.ip || "unknown");
   const identityKey =
     "recovery-identity:" + createHmac("sha256", jwtSecret).update(identity).digest("hex");
-  if (!(await rateLimit(ipKey, 5, 60 * 60 * 1000)) || !(await rateLimit(identityKey, 3, 60 * 60 * 1000))) {
+  if (
+    !(await rateLimit(ipKey, 5, 60 * 60 * 1000)) ||
+    !(await rateLimit(identityKey, 3, 60 * 60 * 1000))
+  ) {
     return res.status(429).json({ error: "Too many recovery requests. Try again later." });
   }
   try {
