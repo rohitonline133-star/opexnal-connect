@@ -20,6 +20,7 @@ import nodemailer from "nodemailer";
 import multer from "multer";
 import { fileTypeFromFile } from "file-type";
 import { enqueueEvent } from "./event-outbox.js";
+import { classifyAgeBand } from "./age-policy.js";
 
 const { Pool } = pg;
 const app = express();
@@ -560,17 +561,18 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   ) {
     return res.status(429).json({ error: "Too many signup attempts for this email or username." });
   }
-  const birthDate = typeof dateOfBirth === "string" ? new Date(dateOfBirth) : null;
-  if (!birthDate || !Number.isFinite(birthDate.getTime()) || birthDate.getTime() > Date.now()) {
-    return res.status(400).json({ error: "A valid date of birth is required." });
+  const ageBand = classifyAgeBand(dateOfBirth);
+  if (!ageBand) {
+    return res.status(400).json({ error: "Enter a valid date of birth." });
   }
-  const ageCutoff = new Date();
-  ageCutoff.setFullYear(ageCutoff.getFullYear() - 13);
-  if (birthDate > ageCutoff) {
-    return res
-      .status(400)
-      .json({ error: "You must be at least 13 years old to create an account." });
+  if (ageBand === "underage") {
+    return res.status(400).json({ error: "You must be at least 13 years old to create an account." });
   }
+  // Teen accounts are private by default. Their mention and tag permissions
+  // are limited to followers; exact birth dates are not persisted.
+  const effectiveIsPrivate = ageBand === "teen" ? true : isPrivate;
+  const effectiveMentionPolicy = ageBand === "teen" ? "followers" : "everyone";
+  const effectiveTagPolicy = ageBand === "teen" ? "followers" : "everyone";
 
   const client = await pool.connect();
   try {
@@ -589,7 +591,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     }
     const passwordHash = await hashPassword(password);
     const result = await client.query(
-      "INSERT INTO users (id, username, email, password_hash, display_name, account_type, is_private, email_verified) VALUES ($1,$2,$3,$4,$5,$6,$7,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
+      "INSERT INTO users (id, username, email, password_hash, display_name, account_type, age_band, is_private, allow_mentions_from, allow_tags_from, email_verified) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
       [
         randomUUID(),
         username.toLowerCase(),
@@ -597,7 +599,10 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
         passwordHash,
         typeof displayName === "string" ? displayName.slice(0, 80) : username,
         accountPurpose,
-        isPrivate,
+        ageBand,
+        effectiveIsPrivate,
+        effectiveMentionPolicy,
+        effectiveTagPolicy,
       ],
     );
     const user = result.rows[0];
@@ -1715,12 +1720,35 @@ app.patch("/api/v1/users/me", dbRequired, authRequired, async (req, res, next) =
   if (body.isPrivate !== undefined) {
     if (typeof body.isPrivate !== "boolean")
       return res.status(400).json({ error: "isPrivate must be boolean." });
+    if (body.isPrivate === false) {
+      const account = await pool.query("SELECT age_band FROM users WHERE id=$1 LIMIT 1", [
+        req.user.id,
+      ]);
+      if (account.rows[0]?.age_band !== "adult") {
+        return res.status(403).json({
+          error: "Private account protection is required for teen or age-unverified accounts.",
+        });
+      }
+    }
     add("is_private", body.isPrivate);
   }
   if (body.accountType !== undefined) {
     if (!["personal", "creator", "business"].includes(body.accountType))
       return res.status(400).json({ error: "Invalid account type." });
     add("account_type", body.accountType);
+  }
+  const requestsOpenContact = ["allowMentionsFrom", "allowTagsFrom"].some(
+    (key) => body[key] === "everyone",
+  );
+  if (requestsOpenContact) {
+    const account = await pool.query("SELECT age_band FROM users WHERE id=$1 LIMIT 1", [
+      req.user.id,
+    ]);
+    if (account.rows[0]?.age_band !== "adult") {
+      return res.status(403).json({
+        error: "Only age-verified adult accounts can allow mentions or tags from everyone.",
+      });
+    }
   }
   for (const [inputKey, column] of [
     ["allowMentionsFrom", "allow_mentions_from"],
