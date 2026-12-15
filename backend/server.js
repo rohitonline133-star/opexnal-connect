@@ -2997,6 +2997,7 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
       }
       return res.status(409).json({ error: "This account previously declined the message request." });
     }
+    await notifyUser(recipientId, req.user.id, "message_request", "message_request", requestId).catch(() => {});
     return res.status(202).json({ request: { id: requestId, status: "pending" } });
   } catch (error) {
     return next(error);
