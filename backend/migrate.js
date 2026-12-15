@@ -43,6 +43,7 @@ const migrations = [
     id: "20261216_age_appropriate_account_controls",
     file: "backend/migrations/20261216_age_appropriate_account_controls.sql",
   },
+  { id: "20261216_message_requests", file: "backend/migrations/20261216_message_requests.sql" },
 ];
 
 async function main() {
