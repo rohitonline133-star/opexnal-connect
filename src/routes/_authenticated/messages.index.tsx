@@ -16,6 +16,7 @@ import { AppShell, ScreenHeader } from "@/components/opexnal/app-shell";
 import { ProfileAvatar } from "@/components/opexnal/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -31,6 +32,8 @@ import {
   listConversations,
   openDirectConversation,
   type ConversationSummary,
+  listMessageRequests,
+  respondToMessageRequest,
 } from "@/lib/messages";
 import { cn } from "@/lib/utils";
 import { authClient } from "@/lib/auth-client";
@@ -60,6 +63,7 @@ function Inbox() {
   const [search, setSearch] = useState("");
   const [newChatModalOpen, setNewChatModalOpen] = useState(false);
   const [recipientUsername, setRecipientUsername] = useState("");
+  const [initialMessage, setInitialMessage] = useState("");
 
   const { data, isLoading } = useQuery<ConversationSummary[]>({
     queryKey: ["conversations", user?.id],
@@ -69,6 +73,32 @@ function Inbox() {
   });
 
   const rawConversations: ConversationSummary[] = data ?? [];
+
+  const {
+    data: messageRequests = [],
+    isLoading: requestsLoading,
+    refetch: refetchRequests,
+  } = useQuery({
+    queryKey: ["message-requests", user?.id],
+    queryFn: listMessageRequests,
+    enabled: Boolean(user?.id) && activeTab === "requests",
+    refetchInterval: 10000,
+  });
+
+  const handleMessageRequest = async (requestId: string, action: "accept" | "decline") => {
+    try {
+      const conversationId = await respondToMessageRequest(requestId, action);
+      await refetchRequests();
+      if (action === "accept" && conversationId) {
+        toast.success("Message request accepted.");
+        navigate({ to: "/messages/$conversationId", params: { conversationId } });
+        return;
+      }
+      toast.success("Message request declined.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not update the request.");
+    }
+  };
 
   const conversations = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -95,10 +125,16 @@ function Inbox() {
       if (!response.ok || !payload.profile) {
         throw new Error(payload.error || "That account could not be found.");
       }
-      const conversationId = await openDirectConversation(user.id, payload.profile.id);
+      const result = await openDirectConversation(user.id, payload.profile.id, initialMessage);
       setNewChatModalOpen(false);
       setRecipientUsername("");
-      navigate({ to: "/messages/$conversationId", params: { conversationId } });
+      setInitialMessage("");
+      if ("conversationId" in result) {
+        navigate({ to: "/messages/$conversationId", params: { conversationId: result.conversationId } });
+      } else {
+        toast.success("Message request sent. The recipient must accept it before chat starts.");
+        setActiveTab("primary");
+      }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not open the conversation.");
     }
@@ -181,14 +217,46 @@ function Inbox() {
             <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
           </div>
         ) : activeTab === "requests" ? (
-          <div className="py-12 text-center text-xs text-muted-foreground space-y-1 bg-card border border-border rounded-3xl p-6">
-            <ShieldAlert className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
-            <p className="font-semibold text-foreground">No Message Requests</p>
-            <p className="text-[11px]">
-              Message requests are not configured yet. Use a profile’s Message action to start a
-              conversation.
-            </p>
-          </div>
+          requestsLoading ? (
+            <div className="flex justify-center py-16">
+              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
+            </div>
+          ) : messageRequests.length === 0 ? (
+            <div className="py-12 text-center text-xs text-muted-foreground space-y-1 bg-card border border-border rounded-3xl p-6">
+              <ShieldAlert className="h-8 w-8 text-muted-foreground/40 mx-auto mb-2" />
+              <p className="font-semibold text-foreground">No Message Requests</p>
+              <p className="text-[11px]">New message requests will appear here for your approval.</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-border bg-card border border-border rounded-3xl overflow-hidden">
+              {messageRequests.map((request) => (
+                <li key={request.id} className="flex items-start gap-3 px-4 py-4">
+                  <ProfileAvatar
+                    path={request.sender.avatar_url ?? null}
+                    fallback={initialsFor(request.sender)}
+                    className="h-10 w-10"
+                  />
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div>
+                      <p className="text-sm font-semibold">{request.sender.username}</p>
+                      <p className="text-xs text-muted-foreground">{request.initial_message}</p>
+                      <p className="text-[10px] text-muted-foreground mt-1" suppressHydrationWarning>
+                        {timeAgo(request.created_at)}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button size="sm" className="rounded-lg text-xs" onClick={() => void handleMessageRequest(request.id, "accept")}>
+                        <Check className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Accept
+                      </Button>
+                      <Button size="sm" variant="surface" className="rounded-lg text-xs" onClick={() => void handleMessageRequest(request.id, "decline")}>
+                        <X className="h-3.5 w-3.5 mr-1" aria-hidden="true" /> Decline
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )
         ) : conversations.length === 0 ? (
           <div className="py-12 text-center text-xs text-muted-foreground space-y-2 bg-card border border-border rounded-3xl p-6">
             <p className="font-semibold text-foreground">No messages found</p>
@@ -248,7 +316,7 @@ function Inbox() {
               New Conversation
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground pt-1">
-              Start a one-on-one direct chat with any creator on Opexnal.
+              Send a short intro. The recipient must approve your first message before a chat opens.
             </DialogDescription>
           </DialogHeader>
 
@@ -260,6 +328,18 @@ function Inbox() {
                 value={recipientUsername}
                 onChange={(e) => setRecipientUsername(e.target.value)}
                 className="h-10 rounded-xl bg-surface border-border text-xs"
+                required
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold block mb-1">Intro message</label>
+              <Textarea
+                placeholder="Write a short message request..."
+                value={initialMessage}
+                onChange={(e) => setInitialMessage(e.target.value)}
+                maxLength={500}
+                rows={3}
+                className="rounded-xl bg-surface border-border text-xs"
                 required
               />
             </div>
