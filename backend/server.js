@@ -2979,10 +2979,24 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
     }
 
     const requestId = randomUUID();
-    await client.query(
-      "INSERT INTO message_requests (id,sender_id,recipient_id,initial_message) VALUES ($1,$2,$3,$4)",
+    const inserted = await client.query(
+      "INSERT INTO message_requests (id,sender_id,recipient_id,initial_message) VALUES ($1,$2,$3,$4) ON CONFLICT (sender_id,recipient_id) DO NOTHING RETURNING id",
       [requestId, req.user.id, recipientId, initialMessage],
     );
+    if (!inserted.rowCount) {
+      const raced = await client.query(
+        "SELECT id,status,conversation_id FROM message_requests WHERE sender_id=$1 AND recipient_id=$2 LIMIT 1",
+        [req.user.id, recipientId],
+      );
+      const existingRequest = raced.rows[0];
+      if (existingRequest?.status === "pending") {
+        return res.status(202).json({ request: { id: existingRequest.id, status: "pending" } });
+      }
+      if (existingRequest?.status === "accepted" && existingRequest.conversation_id) {
+        return res.json({ conversation: { id: existingRequest.conversation_id } });
+      }
+      return res.status(409).json({ error: "This account previously declined the message request." });
+    }
     return res.status(202).json({ request: { id: requestId, status: "pending" } });
   } catch (error) {
     return next(error);
