@@ -6,7 +6,6 @@ import {
   Loader2,
   MessageSquarePlus,
   Search,
-  Users,
   ShieldAlert,
   X,
   Check,
@@ -17,7 +16,6 @@ import { ProfileAvatar } from "@/components/opexnal/avatar";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
