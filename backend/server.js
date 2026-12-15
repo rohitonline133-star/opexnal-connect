@@ -566,7 +566,9 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     return res.status(400).json({ error: "Enter a valid date of birth." });
   }
   if (ageBand === "underage") {
-    return res.status(400).json({ error: "You must be at least 13 years old to create an account." });
+    return res
+      .status(400)
+      .json({ error: "You must be at least 13 years old to create an account." });
   }
   // Teen accounts are private by default. Their mention and tag permissions
   // are limited to followers; exact birth dates are not persisted.
