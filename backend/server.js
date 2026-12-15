@@ -2921,9 +2921,6 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
   if (!recipientId || recipientId === req.user.id) {
     return res.status(400).json({ error: "A different recipientId is required." });
   }
-  if (!(await rateLimit("message-request:" + req.user.id, 5, 60 * 60 * 1000))) {
-    return res.status(429).json({ error: "Too many message requests. Try again later." });
-  }
   const client = await pool.connect();
   try {
     const recipient = await client.query(
@@ -2938,16 +2935,6 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
     if (blocked.rowCount) {
       return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
     }
-    if (recipient.rows[0].age_band !== "adult") {
-      const trustedRelationship = await client.query(
-        "SELECT 1 FROM follows WHERE follower_id=$1 AND following_id=$2 LIMIT 1",
-        [recipientId, req.user.id],
-      );
-      if (!trustedRelationship.rowCount) {
-        return res.status(403).json({ error: "This account only accepts message requests from people it follows." });
-      }
-    }
-
     const existing = await client.query(
       `SELECT mine.conversation_id
        FROM conversation_members mine
@@ -2959,6 +2946,18 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
     );
     if (existing.rowCount) {
       return res.json({ conversation: { id: existing.rows[0].conversation_id } });
+    }
+    if (recipient.rows[0].age_band !== "adult") {
+      const trustedRelationship = await client.query(
+        "SELECT 1 FROM follows WHERE follower_id=$1 AND following_id=$2 LIMIT 1",
+        [recipientId, req.user.id],
+      );
+      if (!trustedRelationship.rowCount) {
+        return res.status(403).json({ error: "This account only accepts message requests from people it follows." });
+      }
+    }
+    if (!(await rateLimit("message-request:" + req.user.id, 5, 60 * 60 * 1000))) {
+      return res.status(429).json({ error: "Too many message requests. Try again later." });
     }
     if (!initialMessage) {
       return res.status(400).json({ error: "A message request must contain 1–500 characters." });
