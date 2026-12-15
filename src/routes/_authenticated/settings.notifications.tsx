@@ -70,7 +70,9 @@ function SettingsNotificationsPage() {
             <div className="p-4 bg-card border border-border rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-foreground">Pause All</span>
-                <p className="text-xs text-muted-foreground">Temporarily silence all push notifications</p>
+                <p className="text-xs text-muted-foreground">
+                  Temporarily silence all push notifications
+                </p>
               </div>
               <Switch checked={pauseAll} onCheckedChange={setPauseAll} />
             </div>
@@ -87,7 +89,9 @@ function SettingsNotificationsPage() {
 
             <div className="p-4 bg-card border border-border rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-foreground">Sleep & Bedtime Reminder</span>
+                <span className="text-sm font-semibold text-foreground">
+                  Sleep & Bedtime Reminder
+                </span>
                 <p className="text-xs text-muted-foreground">
                   Receive gentle alerts to wind down screen time
                 </p>
@@ -103,7 +107,9 @@ function SettingsNotificationsPage() {
 
             <div className="p-4 bg-card border border-border rounded-xl flex items-center justify-between">
               <div className="space-y-0.5">
-                <span className="text-sm font-semibold text-foreground">Security Alerts by Email</span>
+                <span className="text-sm font-semibold text-foreground">
+                  Security Alerts by Email
+                </span>
                 <p className="text-xs text-muted-foreground">
                   Immediate email whenever a new login or password reset occurs
                 </p>
