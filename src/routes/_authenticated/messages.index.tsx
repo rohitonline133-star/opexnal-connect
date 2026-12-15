@@ -127,7 +127,7 @@ function Inbox() {
       setNewChatModalOpen(false);
       setRecipientUsername("");
       setInitialMessage("");
-      if ("conversationId" in result) {
+      if (result.conversationId) {
         navigate({ to: "/messages/$conversationId", params: { conversationId: result.conversationId } });
       } else {
         toast.success("Message request sent. The recipient must accept it before chat starts.");
