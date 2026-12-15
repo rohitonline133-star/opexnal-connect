@@ -21,6 +21,7 @@ import multer from "multer";
 import { fileTypeFromFile } from "file-type";
 import { enqueueEvent } from "./event-outbox.js";
 import { classifyAgeBand } from "./age-policy.js";
+import { normalizeMessageRequestText } from "./message-request-policy.js";
 
 const { Pool } = pg;
 const app = express();
@@ -2916,14 +2917,17 @@ app.get("/api/v1/messages/conversations", dbRequired, authRequired, async (req, 
 
 app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req, res, next) => {
   const recipientId = typeof req.body?.recipientId === "string" ? req.body.recipientId : "";
-  const initialMessage = typeof req.body?.initialMessage === "string" ? req.body.initialMessage.trim() : "";
+  const initialMessage = normalizeMessageRequestText(req.body?.initialMessage);
   if (!recipientId || recipientId === req.user.id) {
     return res.status(400).json({ error: "A different recipientId is required." });
+  }
+  if (!(await rateLimit("message-request:" + req.user.id, 5, 60 * 60 * 1000))) {
+    return res.status(429).json({ error: "Too many message requests. Try again later." });
   }
   const client = await pool.connect();
   try {
     const recipient = await client.query(
-      "SELECT id FROM users WHERE id=$1 AND is_deactivated=FALSE LIMIT 1",
+      "SELECT id,age_band FROM users WHERE id=$1 AND is_deactivated=FALSE LIMIT 1",
       [recipientId],
     );
     if (!recipient.rowCount) return res.status(404).json({ error: "Recipient not found." });
@@ -2933,6 +2937,15 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
     );
     if (blocked.rowCount) {
       return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
+    }
+    if (recipient.rows[0].age_band !== "adult") {
+      const trustedRelationship = await client.query(
+        "SELECT 1 FROM follows WHERE follower_id=$1 AND following_id=$2 LIMIT 1",
+        [recipientId, req.user.id],
+      );
+      if (!trustedRelationship.rowCount) {
+        return res.status(403).json({ error: "This account only accepts message requests from people it follows." });
+      }
     }
 
     const existing = await client.query(
@@ -2947,7 +2960,7 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
     if (existing.rowCount) {
       return res.json({ conversation: { id: existing.rows[0].conversation_id } });
     }
-    if (!initialMessage || initialMessage.length > 500) {
+    if (!initialMessage) {
       return res.status(400).json({ error: "A message request must contain 1–500 characters." });
     }
 
