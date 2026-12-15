@@ -2868,6 +2868,23 @@ app.get("/api/v1/reels", dbRequired, authRequired, async (req, res, next) => {
     next(error);
   }
 });
+app.get("/api/v1/messages/requests", dbRequired, authRequired, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT r.id,r.initial_message,r.created_at,
+        json_build_object('id',u.id,'username',u.username,'display_name',u.display_name,'avatar_url',u.avatar_url) AS sender
+       FROM message_requests r
+       JOIN users u ON u.id=r.sender_id
+       WHERE r.recipient_id=$1 AND r.status='pending'
+       ORDER BY r.created_at DESC LIMIT 50`,
+      [req.user.id],
+    );
+    return res.json({ requests: result.rows });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.get("/api/v1/messages/conversations", dbRequired, authRequired, async (req, res, next) => {
   try {
     const result = await pool.query(
@@ -2899,8 +2916,12 @@ app.get("/api/v1/messages/conversations", dbRequired, authRequired, async (req, 
 
 app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req, res, next) => {
   const recipientId = typeof req.body?.recipientId === "string" ? req.body.recipientId : "";
+  const initialMessage = typeof req.body?.initialMessage === "string" ? req.body.initialMessage.trim() : "";
   if (!recipientId || recipientId === req.user.id) {
     return res.status(400).json({ error: "A different recipientId is required." });
+  }
+  if (!initialMessage || initialMessage.length > 500) {
+    return res.status(400).json({ error: "A message request must contain 1–500 characters." });
   }
   const client = await pool.connect();
   try {
@@ -2913,8 +2934,9 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
       "SELECT 1 FROM user_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1) LIMIT 1",
       [req.user.id, recipientId],
     );
-    if (blocked.rowCount)
+    if (blocked.rowCount) {
       return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
+    }
 
     const existing = await client.query(
       `SELECT mine.conversation_id
@@ -2925,23 +2947,105 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
        ORDER BY mine.joined_at DESC LIMIT 1`,
       [req.user.id, recipientId],
     );
-    if (existing.rowCount)
+    if (existing.rowCount) {
       return res.json({ conversation: { id: existing.rows[0].conversation_id } });
+    }
 
+    const previous = await client.query(
+      "SELECT id,status,conversation_id FROM message_requests WHERE sender_id=$1 AND recipient_id=$2 LIMIT 1",
+      [req.user.id, recipientId],
+    );
+    if (previous.rowCount) {
+      const request = previous.rows[0];
+      if (request.status === "accepted" && request.conversation_id) {
+        return res.json({ conversation: { id: request.conversation_id } });
+      }
+      if (request.status === "pending") {
+        return res.status(202).json({ request: { id: request.id, status: "pending" } });
+      }
+      return res.status(409).json({ error: "This account previously declined the message request." });
+    }
+
+    const requestId = randomUUID();
+    await client.query(
+      "INSERT INTO message_requests (id,sender_id,recipient_id,initial_message) VALUES ($1,$2,$3,$4)",
+      [requestId, req.user.id, recipientId, initialMessage],
+    );
+    return res.status(202).json({ request: { id: requestId, status: "pending" } });
+  } catch (error) {
+    return next(error);
+  } finally {
+    client.release();
+  }
+});
+
+app.post("/api/v1/messages/requests/:requestId/accept", dbRequired, authRequired, async (req, res, next) => {
+  const client = await pool.connect();
+  try {
     await client.query("BEGIN");
+    const selected = await client.query(
+      "SELECT id,sender_id,recipient_id,initial_message,status,conversation_id FROM message_requests WHERE id=$1 AND recipient_id=$2 FOR UPDATE",
+      [req.params.requestId, req.user.id],
+    );
+    if (!selected.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Message request not found." });
+    }
+    const request = selected.rows[0];
+    if (request.status === "accepted" && request.conversation_id) {
+      await client.query("COMMIT");
+      return res.json({ conversation: { id: request.conversation_id } });
+    }
+    if (request.status !== "pending") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This message request is no longer pending." });
+    }
+    const blocked = await client.query(
+      "SELECT 1 FROM user_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1) LIMIT 1",
+      [request.sender_id, request.recipient_id],
+    );
+    if (blocked.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
+    }
     const conversationId = randomUUID();
     await client.query("INSERT INTO conversations (id) VALUES ($1)", [conversationId]);
     await client.query(
       "INSERT INTO conversation_members (conversation_id,user_id) VALUES ($1,$2),($1,$3)",
-      [conversationId, req.user.id, recipientId],
+      [conversationId, request.sender_id, request.recipient_id],
+    );
+    const messageId = randomUUID();
+    await client.query(
+      "INSERT INTO messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4)",
+      [messageId, conversationId, request.sender_id, request.initial_message],
+    );
+    await client.query("UPDATE conversations SET last_message_at=NOW() WHERE id=$1", [conversationId]);
+    await client.query(
+      "UPDATE message_requests SET status='accepted',conversation_id=$1,updated_at=NOW() WHERE id=$2",
+      [conversationId, request.id],
     );
     await client.query("COMMIT");
-    return res.status(201).json({ conversation: { id: conversationId } });
+    return res.json({ conversation: { id: conversationId } });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     return next(error);
   } finally {
     client.release();
+  }
+});
+
+app.post("/api/v1/messages/requests/:requestId/decline", dbRequired, authRequired, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      "UPDATE message_requests SET status='declined',updated_at=NOW() WHERE id=$1 AND recipient_id=$2 AND status='pending' RETURNING id",
+      [req.params.requestId, req.user.id],
+    );
+    if (!result.rowCount) {
+      return res.status(404).json({ error: "Pending message request not found." });
+    }
+    return res.json({ success: true });
+  } catch (error) {
+    return next(error);
   }
 });
 
