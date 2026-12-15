@@ -16,6 +16,7 @@ Requirements: Node.js 22+, PostgreSQL 15+.
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_like_visibility.sql
    psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261214_event_outbox.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261215_shared_api_rate_limits.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261216_age_appropriate_account_controls.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261216_message_requests.sql
