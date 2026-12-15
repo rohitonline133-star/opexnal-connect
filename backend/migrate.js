@@ -39,6 +39,10 @@ const migrations = [
     id: "20261215_shared_api_rate_limits",
     file: "backend/migrations/20261215_shared_api_rate_limits.sql",
   },
+  {
+    id: "20261216_age_appropriate_account_controls",
+    file: "backend/migrations/20261216_age_appropriate_account_controls.sql",
+  },
 ];
 
 async function main() {
