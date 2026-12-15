@@ -333,7 +333,7 @@ function PublicProfile() {
                   if (!user) return;
                   try {
                     const result = await openDirectConversation(user.id, profile.id);
-                    if ("conversationId" in result) {
+                    if (result.conversationId) {
                       navigate({ to: "/messages/$conversationId", params: { conversationId: result.conversationId } });
                     } else {
                       navigate({ to: "/messages" });
