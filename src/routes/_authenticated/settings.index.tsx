@@ -47,6 +47,7 @@ import {
 } from "lucide-react";
 
 import { AppShell, ScreenHeader } from "@/components/opexnal/app-shell";
+import { MasterFeatureControl } from "@/components/opexnal/master-feature-control";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -166,6 +167,8 @@ function Settings() {
       }
     >
       <div className="space-y-5 px-3 sm:px-4 py-4 max-w-lg mx-auto pb-16">
+        <MasterFeatureControl />
+
         {/* Real-time Settings Search Bar */}
         <div className="relative" id="settings-search-bar">
           <Search
