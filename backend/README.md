@@ -51,7 +51,9 @@ The API uses PostgreSQL-backed fixed-window rate-limit buckets so signup, login,
 - GET /api/v1/posts/feed, POST /api/v1/posts.
 - GET/POST /api/v1/stories — stories expire after 24 hours.
 - GET /api/v1/reels — video posts.
-- GET/POST /api/v1/messages/conversations; GET/POST/DELETE /api/v1/messages/:conversationId; member/read/reaction endpoints.
+- GET/POST /api/v1/messages/conversations; new first-contact messages create pending requests with a required 1–500 character intro.
+- GET /api/v1/messages/requests; POST /api/v1/messages/requests/:requestId/accept and /decline. Only the recipient can view or respond; a conversation is created after acceptance.
+- GET/POST/DELETE /api/v1/messages/:conversationId; member/read/reaction endpoints.
 - GET /health. For WebSocket access, POST /api/v1/auth/websocket-ticket and connect to /ws?ticket=<single-use-ticket>; tickets expire in 30 seconds and can be consumed once.
 
 ## Deployment boundary
