@@ -3034,6 +3034,19 @@ app.post("/api/v1/messages/requests/:requestId/accept", dbRequired, authRequired
       await client.query("ROLLBACK");
       return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
     }
+    const recipientAge = await client.query("SELECT age_band FROM users WHERE id=$1 LIMIT 1", [
+      request.recipient_id,
+    ]);
+    if (recipientAge.rows[0]?.age_band !== "adult") {
+      const trustedRelationship = await client.query(
+        "SELECT 1 FROM follows WHERE follower_id=$1 AND following_id=$2 LIMIT 1",
+        [request.recipient_id, request.sender_id],
+      );
+      if (!trustedRelationship.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(403).json({ error: "This account can only accept requests from people it follows." });
+      }
+    }
     const conversationId = randomUUID();
     await client.query("INSERT INTO conversations (id) VALUES ($1)", [conversationId]);
     await client.query(
