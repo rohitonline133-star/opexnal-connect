@@ -16,6 +16,7 @@ Requirements: Node.js 22+, PostgreSQL 15+.
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_like_visibility.sql
    psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261215_shared_api_rate_limits.sql
 5. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
 
 
@@ -34,6 +35,10 @@ WHERE tablename = 'users'
 ```
 
 This is a read-only verification query. If the preflight detects case-only duplicates, the migration runner stops and the API deployment will fail rather than silently weakening username uniqueness. Resolve duplicates deliberately, then redeploy. Do not expose database credentials or add broad public IP access just to run migrations.
+
+### Shared API rate limiting
+
+The API uses PostgreSQL-backed fixed-window rate-limit buckets so signup, login, OTP, recovery, password reset, reporting and search limits are shared across API instances. Bucket identifiers are SHA-256 digests; raw email addresses, account identifiers and IP addresses are not stored in the rate-limit table. The migration runner applies `20261215_shared_api_rate_limits`. Expired bucket rows should be pruned periodically as part of database maintenance. This removes the previous per-process-only limitation for configured database-backed routes; it does not replace edge-level abuse protection or monitoring.
 
 ## Endpoints
 
