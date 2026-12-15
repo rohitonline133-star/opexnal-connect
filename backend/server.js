@@ -2872,7 +2872,7 @@ app.get("/api/v1/messages/requests", dbRequired, authRequired, async (req, res, 
   try {
     const result = await pool.query(
       `SELECT r.id,r.initial_message,r.created_at,
-        json_build_object('id',u.id,'username',u.username,'display_name',u.display_name,'avatar_url',u.avatar_url) AS sender
+        json_build_object('id',u.id,'username',u.username,'display_name',u.display_name,'avatar_url',u.avatar_url,'is_verified',FALSE) AS sender
        FROM message_requests r
        JOIN users u ON u.id=r.sender_id
        WHERE r.recipient_id=$1 AND r.status='pending'
