@@ -69,13 +69,13 @@ function SettingsNotificationsPage() {
       <div className="min-h-screen bg-background text-foreground pb-24 max-w-xl mx-auto">
         <ScreenHeader title="Notifications" showBack onBack={() => navigate({ to: "/settings" })} />
 
-        <div className="p-4 space-y-6">
+        <div className="space-y-6 px-4 py-4">
           <div className="space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <h3 className="text-sm font-semibold text-foreground">
               Push Notifications
             </h3>
 
-            <div className="p-4 bg-card border border-border rounded-xl flex items-center justify-between">
+            <div className="flex items-center justify-between gap-4 border-b border-border/70 px-1 py-3.5">
               <div className="space-y-0.5">
                 <span className="text-sm font-semibold text-foreground">Pause All</span>
                 <p className="text-xs text-muted-foreground">
@@ -130,7 +130,7 @@ function SettingsNotificationsPage() {
             type="button"
             onClick={() => saveMutation.mutate()}
             disabled={saveMutation.isPending || !userId}
-            className="w-full h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm transition shadow-sm flex items-center justify-center gap-2"
+            className="w-full h-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 font-semibold text-sm transition flex items-center justify-center gap-2"
           >
             {saveMutation.isPending ? (
               <Loader2 className="w-4 h-4 animate-spin" />
