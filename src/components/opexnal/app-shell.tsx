@@ -24,16 +24,18 @@ export function AppShell({
   children,
   header,
   activeTab,
+  hideBrandHeader = false,
 }: {
   children: ReactNode;
   header?: ReactNode;
   activeTab?: string;
+  hideBrandHeader?: boolean;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col bg-background">
-      <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background px-4">
+      {!hideBrandHeader && <div className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-border bg-background px-4">
         <Link to="/home" aria-label="Opexnal home" className="flex min-w-0 items-center gap-2">
           <OpexAiLogo size={26} alt="Opex official logo" />
           <span className="flex flex-col leading-none">
@@ -48,7 +50,7 @@ export function AppShell({
         >
           <PlusSquare className="h-5 w-5" aria-hidden="true" />
         </Link>
-      </div>
+      </div>}
       {header}
       <main className="flex-1 pb-24">{children}</main>
 

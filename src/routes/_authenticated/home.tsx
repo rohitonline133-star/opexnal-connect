@@ -5,6 +5,7 @@ import { Heart, Loader2, Send, PlusSquare, Star, RefreshCw } from "lucide-react"
 import { toast } from "sonner";
 import { AppShell } from "@/components/opexnal/app-shell";
 import { OpexnalWordmark } from "@/components/opexnal/logo";
+import { CreateActionSheet } from "@/components/opexnal/create-action-sheet";
 import { PostCard } from "@/components/opexnal/post-card";
 import { StoryTray } from "@/components/opexnal/story-tray";
 import { Button } from "@/components/ui/button";
@@ -41,6 +42,7 @@ function HomeFeed() {
   const sentinel = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<FeedTab>("for_you");
   const [refreshing, setRefreshing] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
 
   const { data, isLoading, isError, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
     useInfiniteQuery({
@@ -93,16 +95,18 @@ function HomeFeed() {
 
   return (
     <AppShell
+      hideBrandHeader
       header={
         <header className="sticky top-0 z-30 grid h-16 grid-cols-[1fr_auto_1fr] items-center border-b border-border bg-background/95 px-4 backdrop-blur">
           <div className="flex items-center justify-start">
-            <Link
-              to="/create"
-              aria-label="Create post"
+            <button
+              type="button"
+              onClick={() => setCreateOpen(true)}
+              aria-label="Open create menu"
               className="flex h-10 w-10 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-secondary"
             >
               <PlusSquare className="h-6 w-6" />
-            </Link>
+            </button>
           </div>
           <div className="flex min-w-0 items-center justify-center">
             <OpexnalWordmark className="font-[cursive] text-[28px] font-semibold italic leading-none tracking-tight text-[#0758ed] [text-shadow:0_1px_0_rgba(7,88,237,0.12)] after:mx-auto after:mt-1 after:block after:h-[2px] after:w-3/4 after:rounded-full after:bg-[#0758ed]" />
@@ -174,6 +178,7 @@ function HomeFeed() {
       </div>
 
       {user && <StoryTray viewerId={user.id} />}
+      <CreateActionSheet open={createOpen} onClose={() => setCreateOpen(false)} />}
 
       {isLoading ? (
         <div className="flex justify-center py-16">
