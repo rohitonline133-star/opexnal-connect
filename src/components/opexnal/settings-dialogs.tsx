@@ -313,24 +313,6 @@ function AccountStatusModal({ username, onClose }: { username: string; onClose: 
 }
 
 function AccountsCenterModal({ username, onClose }: { username: string; onClose: () => void }) {
-  const [crossPost, setCrossPost] = useState(false);
-
-  useEffect(() => {
-    try {
-      setCrossPost(localStorage.getItem("opexnal_crosspost") === "true");
-    } catch {
-      // ignore
-    }
-  }, []);
-
-  function toggleCrossPost(checked: boolean) {
-    setCrossPost(checked);
-    localStorage.setItem("opexnal_crosspost", String(checked));
-    toast.success(
-      checked ? "Cross-posting to connected accounts enabled" : "Cross-posting disabled",
-    );
-  }
-
   return (
     <div className="space-y-4">
       <DialogHeader>
@@ -339,8 +321,7 @@ function AccountsCenterModal({ username, onClose }: { username: string; onClose:
           Opexnal Accounts Center
         </DialogTitle>
         <DialogDescription className="text-xs text-muted-foreground">
-          Manage connected profiles, synchronized experiences, and identity settings across
-          platforms.
+          Manage your Opexnal account details and security settings.
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-4 pt-1">
@@ -357,21 +338,21 @@ function AccountsCenterModal({ username, onClose }: { username: string; onClose:
         <div className="space-y-2 rounded-xl bg-secondary/40 p-3">
           <p className="text-sm font-medium">Connected experiences</p>
           <p className="text-xs leading-5 text-muted-foreground">
-            Only Opexnal account controls are available here. Cross-platform profile linking and automatic
-            story sharing will appear when a supported connection is configured.
+            Cross-platform profile linking and automatic story sharing are not enabled yet.
+            No connection or synchronization is claimed until a supported service is configured.
           </p>
         </div>
         <div className="flex items-center gap-3 px-1 py-2">
           <ShieldCheck className="h-5 w-5 shrink-0 text-foreground" />
           <div>
             <p className="text-sm font-medium">Password and security</p>
-            <p className="text-xs text-muted-foreground">Manage sign-in and two-factor authentication in Security settings.</p>
+            <p className="text-xs text-muted-foreground">
+              Manage sign-in and two-factor authentication in Security settings.
+            </p>
           </div>
         </div>
       </div>
-      <Button className="w-full rounded-xl" onClick={onClose}>
-        Close Accounts Center
-      </Button>
+      <Button className="w-full rounded-xl" onClick={onClose}>Done</Button>
     </div>
   );
 }
