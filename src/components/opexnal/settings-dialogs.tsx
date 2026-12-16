@@ -343,45 +343,30 @@ function AccountsCenterModal({ username, onClose }: { username: string; onClose:
           platforms.
         </DialogDescription>
       </DialogHeader>
-      <div className="space-y-3 pt-1">
-        <div className="rounded-2xl border border-primary/30 bg-primary/5 p-3.5 space-y-2">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="h-9 w-9 rounded-full bg-primary/20 flex items-center justify-center font-bold text-sm text-primary">
-                {username[0]?.toUpperCase() || "O"}
-              </div>
-              <div>
-                <p className="text-sm font-semibold">@{username}</p>
-                <p className="text-[11px] text-muted-foreground">Primary Opexnal Profile</p>
-              </div>
-            </div>
-            <Badge variant="secondary">Active</Badge>
+      <div className="space-y-4 pt-1">
+        <div className="flex items-center gap-3 border-b border-border/70 px-1 pb-4">
+          <div className="flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-sm font-semibold">
+            {username[0]?.toUpperCase() || "O"}
           </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">@{username}</p>
+            <p className="text-xs text-muted-foreground">Opexnal account</p>
+          </div>
+          <Badge variant="secondary">Active</Badge>
         </div>
-
-        <div className="flex items-center justify-between p-3 rounded-2xl border border-border bg-surface">
-          <div>
-            <p className="text-xs font-semibold">Cross-Posting & Stories Sync</p>
-            <p className="text-[11px] text-muted-foreground">
-              Automatically share reels and stories to connected networks
-            </p>
-          </div>
-          <Switch checked={crossPost} onCheckedChange={toggleCrossPost} />
+        <div className="space-y-2 rounded-xl bg-secondary/40 p-3">
+          <p className="text-sm font-medium">Connected experiences</p>
+          <p className="text-xs leading-5 text-muted-foreground">
+            Only Opexnal account controls are available here. Cross-platform profile linking and automatic
+            story sharing will appear when a supported connection is configured.
+          </p>
         </div>
-
-        <div className="flex items-center justify-between p-3 rounded-2xl border border-border bg-surface">
+        <div className="flex items-center gap-3 px-1 py-2">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-foreground" />
           <div>
-            <p className="text-xs font-semibold">Sync Name & Profile Picture</p>
-            <p className="text-[11px] text-muted-foreground">
-              Keep avatar and display name updated across services
-            </p>
+            <p className="text-sm font-medium">Password and security</p>
+            <p className="text-xs text-muted-foreground">Manage sign-in and two-factor authentication in Security settings.</p>
           </div>
-          <Switch
-            defaultChecked
-            onCheckedChange={(val) =>
-              toast.success(val ? "Profile sync active" : "Profile sync stopped")
-            }
-          />
         </div>
       </div>
       <Button className="w-full rounded-xl" onClick={onClose}>
