@@ -178,7 +178,7 @@ function HomeFeed() {
       </div>
 
       {user && <StoryTray viewerId={user.id} />}
-      <CreateActionSheet open={createOpen} onClose={() => setCreateOpen(false)} />}
+      <CreateActionSheet open={createOpen} onClose={() => setCreateOpen(false)} />
 
       {isLoading ? (
         <div className="flex justify-center py-16">
