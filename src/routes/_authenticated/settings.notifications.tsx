@@ -57,7 +57,7 @@ function SettingsNotificationsPage() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["settings", userId] });
-      toast.success("Notification preferences updated.");
+      toast.success("Notification preferences saved on this device.");
     },
     onError: () => {
       toast.error("Failed to update notification settings.");
@@ -70,6 +70,9 @@ function SettingsNotificationsPage() {
         <ScreenHeader title="Notifications" showBack onBack={() => navigate({ to: "/settings" })} />
 
         <div className="space-y-6 px-4 py-4">
+          <p className="text-xs text-muted-foreground" role="note">
+            These preferences are currently stored on this device. Account-wide notification syncing is not available yet.
+          </p>
           <div className="space-y-3">
             <h3 className="text-sm font-semibold text-foreground">
               Push Notifications
@@ -137,7 +140,7 @@ function SettingsNotificationsPage() {
             ) : (
               <Save className="w-4 h-4" />
             )}
-            <span>Save Preferences</span>
+            <span>Save on This Device</span>
           </button>
         </div>
       </div>
