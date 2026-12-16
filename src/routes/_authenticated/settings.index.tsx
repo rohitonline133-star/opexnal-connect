@@ -323,7 +323,7 @@ function Settings() {
         ) : (
           <>
             {/* Opexnal Colour — one entry point for Opexnal Colour Official */}
-            <section className="space-y-1.5" id="section-opexnal-colour">
+            <section className="space-y-1" id="section-opexnal-colour">
               <div className="space-y-1.5">
                 <Link
                   to="/settings/colour"
@@ -385,7 +385,7 @@ function Settings() {
               <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                 1. Your account (અકાઉન્ટ સેન્ટર)
               </p>
-              <div className="space-y-1.5">
+              <div className="divide-y divide-border/70">
                 <SettingsLink
                   to="/profile/edit"
                   id="link-edit-profile"
@@ -1101,17 +1101,17 @@ function SettingsLink({
     <Link
       to={to}
       id={id}
-      className="flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 transition-colors hover:bg-secondary cursor-pointer"
+      className="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-secondary/70 cursor-pointer"
     >
-      <Icon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
+      <Icon className="h-[18px] w-[18px] text-foreground shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5 flex-wrap">
-          <p className="text-sm font-semibold">{label}</p>
+          <p className="text-sm font-medium">{label}</p>
           {labelGu && (
             <span className="text-xs text-muted-foreground font-normal">({labelGu})</span>
           )}
         </div>
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="truncate text-[11px] text-muted-foreground">
           {hintGu ? `${hint} • ${hintGu}` : hint}
         </p>
       </div>
@@ -1142,7 +1142,7 @@ function SettingsAction({
       type="button"
       id={id}
       onClick={onClick}
-      className="w-full flex items-center text-left gap-3 rounded-2xl border border-border bg-surface px-4 py-3.5 transition-colors hover:bg-secondary cursor-pointer"
+      className="w-full flex items-center text-left gap-3 rounded-xl px-3 py-3 transition-colors hover:bg-secondary/70 cursor-pointer"
     >
       <Icon className="h-5 w-5 text-primary shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">
