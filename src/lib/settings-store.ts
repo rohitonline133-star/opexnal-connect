@@ -481,7 +481,7 @@ export function getStoredSettings(userId?: string): OpexnalSettings {
   if (typeof window === "undefined") return DEFAULT_SETTINGS;
   try {
     const key = userId ? `${STORAGE_KEY}_${userId}` : STORAGE_KEY;
-    const raw = localStorage.getItem(key) || localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(key);
     if (!raw) return DEFAULT_SETTINGS;
     const parsed = JSON.parse(raw);
     return { ...DEFAULT_SETTINGS, ...parsed };
@@ -491,18 +491,20 @@ export function getStoredSettings(userId?: string): OpexnalSettings {
 }
 
 /**
- * Saves updated settings, updates local storage, and syncs profile columns with Supabase when logged in.
+ * Saves the settings cache on this device. Only the explicitly mapped profile fields
+ * below are sent to the first-party profile adapter; other preferences are not account-synced.
  */
 export async function saveSettings(
   patch: Partial<OpexnalSettings>,
   userId?: string,
 ): Promise<OpexnalSettings> {
-  const current = getStoredSettings();
+  const current = getStoredSettings(userId);
   const updated: OpexnalSettings = { ...current, ...patch };
 
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      const key = userId ? `${STORAGE_KEY}_${userId}` : STORAGE_KEY;
+      localStorage.setItem(key, JSON.stringify(updated));
     } catch {
       // ignore storage quota error
     }
@@ -694,8 +696,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     title: "Password and security",
     titleGu: "પાસવર્ડ અને સુરક્ષા (Password and security)",
     description: "Change password, TOTP two-factor authentication, security alerts & sessions",
-    descriptionGu:
-      "પાસવર્ડ બદલવો, 2FA સુરક્ષા, સેવ્ડ લોગિન, કયા ડિવાઇસમાં લોગિન છે અને સિક્યોરિટી ચેક",
+    descriptionGu: "પાસવર્ડ બદલવો, 2FA સુરક્ષા, સેવ્ડ લોગિન, કયા ડિવાઇસમાં લોગિન છે અને સિક્યોરિટી ચેક",
     keywords: [
       "password",
       "security",
@@ -722,8 +723,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     title: "Personal details & ad preferences",
     titleGu: "એડ પ્રેફરન્સ (Ad preferences)",
     description: "Data usage, creator partner ads, personalized ads & topic controls",
-    descriptionGu:
-      "એડ ટોપિક્સ (કઈ જાહેરાતો જોવી), એડ સેટિંગ્સ (ટાર્ગેટેડ એડ્સ) અને પાર્ટનર એક્ટિવિટી",
+    descriptionGu: "એડ ટોપિક્સ (કઈ જાહેરાતો જોવી), એડ સેટિંગ્સ (ટાર્ગેટેડ એડ્સ) અને પાર્ટનર એક્ટિવિટી",
     keywords: [
       "ads",
       "advertising",
@@ -1343,8 +1343,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     title: "Accessibility & captions",
     titleGu: "એક્સેસિબિલિટી અને કેપ્શન્સ (Accessibility & captions)",
     description: "Auto-generated subtitles, high-contrast visibility & screen reader support",
-    descriptionGu:
-      "Captions (ઓટોમેટિક સબટાઇટલ્સ), Alt text (ફોટો ડિસ્ક્રિપ્શન) અને હાઇ કોન્ટ્રાસ્ટ",
+    descriptionGu: "Captions (ઓટોમેટિક સબટાઇટલ્સ), Alt text (ફોટો ડિસ્ક્રિપ્શન) અને હાઇ કોન્ટ્રાસ્ટ",
     keywords: [
       "accessibility",
       "captions",
@@ -1365,8 +1364,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     titleGu: "ભાષા (Language)",
     description:
       "Display language (English, Gujarati, Hindi, Hinglish, Spanish) & auto-translations",
-    descriptionGu:
-      "એપની ભાષા (Gujarati / ગુજરાતી, Hindi / हिंदी, English વગેરે) અને ઓટો-ટ્રાન્સલેશન",
+    descriptionGu: "એપની ભાષા (Gujarati / ગુજરાતી, Hindi / हिंदी, English વગેરે) અને ઓટો-ટ્રાન્સલેશન",
     keywords: [
       "language",
       "region",
@@ -1616,15 +1614,7 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     titleGu: "Opexnal મેસેન્જર",
     description: "Direct encrypted chat, voice notes & real-time messaging",
     descriptionGu: "ડાયરેક્ટ એન્ક્રિપ્ટેડ ચેટ, વૉઇસ નોટ્સ અને રીઅલ-ટાઇમ મેસેજિંગ",
-    keywords: [
-      "messenger",
-      "chat",
-      "direct messaging",
-      "inbox",
-      "conversations",
-      "મેસેન્જર",
-      "ચેટિંગ",
-    ],
+    keywords: ["messenger", "chat", "direct messaging", "inbox", "conversations", "મેસેન્જર", "ચેટિંગ"],
     route: "/messages",
   },
   {

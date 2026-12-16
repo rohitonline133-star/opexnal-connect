@@ -35,6 +35,15 @@ const migrations = [
     file: "backend/migrations/20261202_username_case_insensitive.sql",
   },
   { id: "20261214_event_outbox", file: "backend/migrations/20261214_event_outbox.sql" },
+  {
+    id: "20261215_shared_api_rate_limits",
+    file: "backend/migrations/20261215_shared_api_rate_limits.sql",
+  },
+  {
+    id: "20261216_age_appropriate_account_controls",
+    file: "backend/migrations/20261216_age_appropriate_account_controls.sql",
+  },
+  { id: "20261216_message_requests", file: "backend/migrations/20261216_message_requests.sql" },
 ];
 
 async function main() {

@@ -52,22 +52,58 @@ export async function listConversations(userId: string): Promise<ConversationSum
   }));
 }
 
-/** Find an existing 1:1 conversation with otherId, or create one on the API. */
-export async function openDirectConversation(userId: string, otherId: string) {
+export type OpenConversationResult =
+  | { conversationId: string; requestId?: never }
+  | { requestId: string; conversationId?: never };
+
+export type MessageRequestSummary = {
+  id: string;
+  initial_message: string;
+  created_at: string;
+  sender: FeedAuthor;
+};
+
+/** Open an existing conversation or submit a first-contact request for recipient approval. */
+export async function openDirectConversation(
+  userId: string,
+  otherId: string,
+  initialMessage = "",
+): Promise<OpenConversationResult> {
   const { data, error } = await supabase.auth.getUser();
   if (error || data.user?.id !== userId) {
     throw new Error("Verified authentication is required to open a conversation.");
   }
-  const payload = await messagesApiRequest<{ conversation?: { id?: string } }>(
-    "/api/v1/messages/conversations",
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ recipientId: otherId }),
-    },
+  const payload = await messagesApiRequest<{
+    conversation?: { id?: string };
+    request?: { id?: string; status?: string };
+  }>("/api/v1/messages/conversations", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ recipientId: otherId, initialMessage }),
+  });
+  if (payload.conversation?.id) return { conversationId: payload.conversation.id };
+  if (payload.request?.id) return { requestId: payload.request.id };
+  throw new Error("The API did not return a conversation or message request.");
+}
+
+export async function listMessageRequests(): Promise<MessageRequestSummary[]> {
+  const payload = await messagesApiRequest<{ requests?: MessageRequestSummary[] }>(
+    "/api/v1/messages/requests",
   );
-  if (!payload.conversation?.id) throw new Error("The API did not return a conversation.");
-  return payload.conversation.id;
+  return payload.requests || [];
+}
+
+export async function respondToMessageRequest(
+  requestId: string,
+  action: "accept" | "decline",
+): Promise<string | null> {
+  const payload = await messagesApiRequest<{
+    conversation?: { id?: string };
+    success?: boolean;
+  }>(`/api/v1/messages/requests/${encodeURIComponent(requestId)}/${action}`, {
+    method: "POST",
+  });
+  return payload.conversation?.id || null;
 }
 
 export async function getMessages(conversationId: string): Promise<MessageRow[]> {

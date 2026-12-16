@@ -332,10 +332,16 @@ function PublicProfile() {
                 onClick={async () => {
                   if (!user) return;
                   try {
-                    const id = await openDirectConversation(user.id, profile.id);
-                    navigate({ to: "/messages/$conversationId", params: { conversationId: id } });
+                    const result = await openDirectConversation(user.id, profile.id);
+                    if (result.conversationId) {
+                      navigate({ to: "/messages/$conversationId", params: { conversationId: result.conversationId } });
+                    } else {
+                      navigate({ to: "/messages" });
+                      toast.info("Send a short intro from your inbox to request a new conversation.");
+                    }
                   } catch {
-                    toast.error("Could not open the conversation");
+                    navigate({ to: "/messages" });
+                    toast.info("Send a short intro from your inbox to request a new conversation.");
                   }
                 }}
               >

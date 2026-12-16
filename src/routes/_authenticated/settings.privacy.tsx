@@ -100,13 +100,17 @@ function Privacy() {
         />
       }
     >
-      {isLoading || !profile ? (
-        <div className="flex justify-center py-20">
+      {isLoading ? (
+        <div className="flex justify-center py-20" role="status" aria-label="Loading privacy settings">
           <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" aria-hidden="true" />
         </div>
+      ) : !profile ? (
+        <div className="mx-4 my-8 rounded-xl border border-border bg-surface px-4 py-5 text-sm text-muted-foreground" role="alert">
+          Privacy settings could not be loaded. Check your connection and refresh this page.
+        </div>
       ) : (
-        <div className="space-y-3 px-4 py-4">
-          <div className="flex items-center gap-4 rounded-2xl border border-border bg-surface px-4 py-3.5">
+        <div className="space-y-5 px-4 py-4">
+          <div className="flex items-center gap-4 border-b border-border/70 px-1 py-3.5">
             <div className="min-w-0 flex-1">
               <Label htmlFor="private-account" className="text-sm font-medium">
                 Private account
@@ -138,7 +142,7 @@ function Privacy() {
             />
           </div>
 
-          <div className="rounded-2xl border border-border bg-surface px-4 py-3.5">
+          <div className="border-b border-border/70 px-1 py-3.5">
             <Label htmlFor="tags" className="text-sm font-medium">
               Who can tag you
             </Label>

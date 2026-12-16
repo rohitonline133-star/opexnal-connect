@@ -20,6 +20,8 @@ import nodemailer from "nodemailer";
 import multer from "multer";
 import { fileTypeFromFile } from "file-type";
 import { enqueueEvent } from "./event-outbox.js";
+import { classifyAgeBand } from "./age-policy.js";
+import { normalizeMessageRequestText } from "./message-request-policy.js";
 
 const { Pool } = pg;
 const app = express();
@@ -162,9 +164,38 @@ function dbRequired(_req, res, next) {
     return res.status(503).json({ error: "Database is not configured on this deployment." });
   next();
 }
-function rateLimit(key, max = 10, windowMs = 60_000) {
+async function rateLimit(key, max = 10, windowMs = 60_000) {
   const now = Date.now();
-  // Keep the in-process fallback bounded; use Redis/shared storage for multi-instance production.
+  // Persist hashed buckets in PostgreSQL so limits are shared across API instances.
+  // The raw key may contain an email, user ID, or IP and is never stored.
+  if (pool) {
+    const bucketKey = createHash("sha256").update(key).digest("hex");
+    const result = await pool.query(
+      `INSERT INTO api_rate_limits (bucket_key, window_started_at, hit_count, expires_at)
+       VALUES ($1, NOW(), 1, NOW() + ($2::double precision * INTERVAL '1 millisecond'))
+       ON CONFLICT (bucket_key) DO UPDATE SET
+         hit_count = CASE
+           WHEN api_rate_limits.window_started_at <= NOW() - ($2::double precision * INTERVAL '1 millisecond')
+             THEN 1
+           ELSE api_rate_limits.hit_count + 1
+         END,
+         window_started_at = CASE
+           WHEN api_rate_limits.window_started_at <= NOW() - ($2::double precision * INTERVAL '1 millisecond')
+             THEN NOW()
+           ELSE api_rate_limits.window_started_at
+         END,
+         expires_at = CASE
+           WHEN api_rate_limits.window_started_at <= NOW() - ($2::double precision * INTERVAL '1 millisecond')
+             THEN NOW() + ($2::double precision * INTERVAL '1 millisecond')
+           ELSE api_rate_limits.expires_at
+         END
+       RETURNING hit_count`,
+      [bucketKey, windowMs],
+    );
+    return Number(result.rows[0]?.hit_count || 0) <= max;
+  }
+
+  // Bounded local fallback is used only when the API has no database configured.
   if (attempts.size > 10_000) {
     for (const [attemptKey, record] of attempts) {
       if (record.resetAt <= now) attempts.delete(attemptKey);
@@ -392,7 +423,10 @@ app.post("/api/auth/recovery/request", dbRequired, async (req, res, next) => {
   const ipKey = "recovery-request:" + String(req.ip || "unknown");
   const identityKey =
     "recovery-identity:" + createHmac("sha256", jwtSecret).update(identity).digest("hex");
-  if (!rateLimit(ipKey, 5, 60 * 60 * 1000) || !rateLimit(identityKey, 3, 60 * 60 * 1000)) {
+  if (
+    !(await rateLimit(ipKey, 5, 60 * 60 * 1000)) ||
+    !(await rateLimit(identityKey, 3, 60 * 60 * 1000))
+  ) {
     return res.status(429).json({ error: "Too many recovery requests. Try again later." });
   }
   try {
@@ -428,7 +462,7 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   if (!/^rec_[A-Za-z0-9_-]{30,50}$/.test(ticketId)) {
     return res.status(400).json({ error: "Enter a valid recovery tracking ID." });
   }
-  if (!rateLimit("recovery-status:" + String(req.ip || "unknown"), 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit("recovery-status:" + String(req.ip || "unknown"), 20, 60 * 60 * 1000))) {
     return res.status(429).json({ error: "Too many status checks. Try again later." });
   }
   const ticketHash = createHash("sha256").update(ticketId).digest("hex");
@@ -482,7 +516,7 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
       error: "Username must be 3–30 characters using letters, numbers, dots, or underscores.",
     });
   }
-  if (!rateLimit("username-check:" + String(req.ip || "unknown"), 30)) {
+  if (!(await rateLimit("username-check:" + String(req.ip || "unknown"), 30))) {
     return res
       .status(429)
       .json({ available: false, error: "Too many username checks. Try again shortly." });
@@ -513,7 +547,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     ? req.body.accountPurpose
     : "personal";
   const isPrivate = typeof req.body?.isPrivate === "boolean" ? req.body.isPrivate : true;
-  if (!rateLimit("signup:" + String(req.ip || "unknown"), 5)) {
+  if (!(await rateLimit("signup:" + String(req.ip || "unknown"), 5))) {
     return res.status(429).json({ error: "Too many signup attempts. Try again later." });
   }
   if (!validUsername(username) || !validEmail(email) || !validPassword(password)) {
@@ -523,22 +557,25 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     });
   }
   if (
-    !rateLimit("signup-email:" + email.toLowerCase(), 3) ||
-    !rateLimit("signup-username:" + username.toLowerCase(), 3)
+    !(await rateLimit("signup-email:" + email.toLowerCase(), 3)) ||
+    !(await rateLimit("signup-username:" + username.toLowerCase(), 3))
   ) {
     return res.status(429).json({ error: "Too many signup attempts for this email or username." });
   }
-  const birthDate = typeof dateOfBirth === "string" ? new Date(dateOfBirth) : null;
-  if (!birthDate || !Number.isFinite(birthDate.getTime()) || birthDate.getTime() > Date.now()) {
-    return res.status(400).json({ error: "A valid date of birth is required." });
+  const ageBand = classifyAgeBand(dateOfBirth);
+  if (!ageBand) {
+    return res.status(400).json({ error: "Enter a valid date of birth." });
   }
-  const ageCutoff = new Date();
-  ageCutoff.setFullYear(ageCutoff.getFullYear() - 13);
-  if (birthDate > ageCutoff) {
+  if (ageBand === "underage") {
     return res
       .status(400)
       .json({ error: "You must be at least 13 years old to create an account." });
   }
+  // Teen accounts are private by default. Their mention and tag permissions
+  // are limited to followers; exact birth dates are not persisted.
+  const effectiveIsPrivate = ageBand === "teen" ? true : isPrivate;
+  const effectiveMentionPolicy = ageBand === "teen" ? "followers" : "everyone";
+  const effectiveTagPolicy = ageBand === "teen" ? "followers" : "everyone";
 
   const client = await pool.connect();
   try {
@@ -557,7 +594,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     }
     const passwordHash = await hashPassword(password);
     const result = await client.query(
-      "INSERT INTO users (id, username, email, password_hash, display_name, account_type, is_private, email_verified) VALUES ($1,$2,$3,$4,$5,$6,$7,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
+      "INSERT INTO users (id, username, email, password_hash, display_name, account_type, age_band, is_private, allow_mentions_from, allow_tags_from, email_verified) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
       [
         randomUUID(),
         username.toLowerCase(),
@@ -565,7 +602,10 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
         passwordHash,
         typeof displayName === "string" ? displayName.slice(0, 80) : username,
         accountPurpose,
-        isPrivate,
+        ageBand,
+        effectiveIsPrivate,
+        effectiveMentionPolicy,
+        effectiveTagPolicy,
       ],
     );
     const user = result.rows[0];
@@ -618,8 +658,8 @@ app.post("/api/v1/auth/resend-signup-otp", dbRequired, async (req, res, next) =>
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
   const emailKey = createHmac("sha256", otpPepper).update(email).digest("hex");
   if (
-    !rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000) ||
-    !rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000)
+    !(await rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000)) ||
+    !(await rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000))
   ) {
     return res.status(429).json({ error: "Too many code requests. Try again later." });
   }
@@ -692,12 +732,12 @@ app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) =>
       .status(400)
       .json({ error: "Enter the email address and 6-digit verification code." });
   if (
-    !rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000) ||
-    !rateLimit(
+    !(await rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000)) ||
+    !(await rateLimit(
       "signup-otp-email:" + createHmac("sha256", otpPepper).update(email).digest("hex"),
       5,
       10 * 60_000,
-    )
+    ))
   ) {
     return res.status(429).json({ error: "Too many verification attempts. Try again later." });
   }
@@ -785,8 +825,8 @@ app.post("/api/v1/auth/password-reset/request", dbRequired, async (req, res, nex
   if (!validEmail(email))
     return res.status(400).json({ error: "A valid email address is required." });
   if (
-    !rateLimit("password-reset:" + String(req.ip || "unknown"), 5) ||
-    !rateLimit("password-reset-email:" + email, 3)
+    !(await rateLimit("password-reset:" + String(req.ip || "unknown"), 5)) ||
+    !(await rateLimit("password-reset-email:" + email, 3))
   ) {
     return res.status(429).json({ error: "Too many reset requests. Try again later." });
   }
@@ -851,7 +891,7 @@ app.post("/api/v1/auth/password-reset/confirm", dbRequired, async (req, res, nex
         "Password must be 12–128 characters and include lowercase, uppercase, a number, and a symbol.",
     });
   }
-  if (!rateLimit("password-reset-confirm:" + String(req.ip || "unknown"), 10)) {
+  if (!(await rateLimit("password-reset-confirm:" + String(req.ip || "unknown"), 10))) {
     return res.status(429).json({ error: "Too many reset attempts. Try again later." });
   }
 
@@ -898,7 +938,7 @@ app.post("/api/v1/auth/password-reset/confirm", dbRequired, async (req, res, nex
 app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
   try {
     const { identity, password } = req.body || {};
-    if (!rateLimit("login:" + String(req.ip || "unknown"), 10))
+    if (!(await rateLimit("login:" + String(req.ip || "unknown"), 10)))
       return res.status(429).json({ error: "Too many login attempts. Try again later." });
     if (
       typeof identity !== "string" ||
@@ -907,7 +947,7 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
       password.length > 128
     )
       return res.status(400).json({ error: "Username/email and password are required." });
-    if (!rateLimit("login-identity:" + identity.toLowerCase(), 10)) {
+    if (!(await rateLimit("login-identity:" + identity.toLowerCase(), 10))) {
       return res
         .status(429)
         .json({ error: "Too many login attempts for this account. Try again later." });
@@ -1379,7 +1419,7 @@ app.post("/api/v1/reports", dbRequired, authRequired, async (req, res, next) => 
   ) {
     return res.status(400).json({ error: "Invalid report payload." });
   }
-  if (!rateLimit("report:" + req.user.id, 20)) {
+  if (!(await rateLimit("report:" + req.user.id, 20))) {
     return res.status(429).json({ error: "Too many reports. Try again later." });
   }
   const tables = {
@@ -1587,7 +1627,7 @@ app.get("/api/v1/users/id/:userId", dbRequired, authRequired, async (req, res, n
 app.get("/api/v1/users/search", dbRequired, authRequired, async (req, res, next) => {
   const query = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 50) : "";
   const limit = Math.min(Math.max(Number(req.query.limit || 20), 1), 30);
-  if (!rateLimit("user-search:" + req.user.id, 60)) {
+  if (!(await rateLimit("user-search:" + req.user.id, 60))) {
     return res.status(429).json({ error: "Too many searches. Try again shortly." });
   }
   try {
@@ -1683,12 +1723,35 @@ app.patch("/api/v1/users/me", dbRequired, authRequired, async (req, res, next) =
   if (body.isPrivate !== undefined) {
     if (typeof body.isPrivate !== "boolean")
       return res.status(400).json({ error: "isPrivate must be boolean." });
+    if (body.isPrivate === false) {
+      const account = await pool.query("SELECT age_band FROM users WHERE id=$1 LIMIT 1", [
+        req.user.id,
+      ]);
+      if (account.rows[0]?.age_band !== "adult") {
+        return res.status(403).json({
+          error: "Private account protection is required for teen or age-unverified accounts.",
+        });
+      }
+    }
     add("is_private", body.isPrivate);
   }
   if (body.accountType !== undefined) {
     if (!["personal", "creator", "business"].includes(body.accountType))
       return res.status(400).json({ error: "Invalid account type." });
     add("account_type", body.accountType);
+  }
+  const requestsOpenContact = ["allowMentionsFrom", "allowTagsFrom"].some(
+    (key) => body[key] === "everyone",
+  );
+  if (requestsOpenContact) {
+    const account = await pool.query("SELECT age_band FROM users WHERE id=$1 LIMIT 1", [
+      req.user.id,
+    ]);
+    if (account.rows[0]?.age_band !== "adult") {
+      return res.status(403).json({
+        error: "Only age-verified adult accounts can allow mentions or tags from everyone.",
+      });
+    }
   }
   for (const [inputKey, column] of [
     ["allowMentionsFrom", "allow_mentions_from"],
@@ -2806,6 +2869,23 @@ app.get("/api/v1/reels", dbRequired, authRequired, async (req, res, next) => {
     next(error);
   }
 });
+app.get("/api/v1/messages/requests", dbRequired, authRequired, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      `SELECT r.id,r.initial_message,r.created_at,
+        json_build_object('id',u.id,'username',u.username,'display_name',u.display_name,'avatar_url',u.avatar_url,'is_verified',FALSE) AS sender
+       FROM message_requests r
+       JOIN users u ON u.id=r.sender_id
+       WHERE r.recipient_id=$1 AND r.status='pending'
+       ORDER BY r.created_at DESC LIMIT 50`,
+      [req.user.id],
+    );
+    return res.json({ requests: result.rows });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 app.get("/api/v1/messages/conversations", dbRequired, authRequired, async (req, res, next) => {
   try {
     const result = await pool.query(
@@ -2837,13 +2917,14 @@ app.get("/api/v1/messages/conversations", dbRequired, authRequired, async (req, 
 
 app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req, res, next) => {
   const recipientId = typeof req.body?.recipientId === "string" ? req.body.recipientId : "";
+  const initialMessage = normalizeMessageRequestText(req.body?.initialMessage);
   if (!recipientId || recipientId === req.user.id) {
     return res.status(400).json({ error: "A different recipientId is required." });
   }
   const client = await pool.connect();
   try {
     const recipient = await client.query(
-      "SELECT id FROM users WHERE id=$1 AND is_deactivated=FALSE LIMIT 1",
+      "SELECT id,age_band FROM users WHERE id=$1 AND is_deactivated=FALSE LIMIT 1",
       [recipientId],
     );
     if (!recipient.rowCount) return res.status(404).json({ error: "Recipient not found." });
@@ -2851,9 +2932,9 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
       "SELECT 1 FROM user_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1) LIMIT 1",
       [req.user.id, recipientId],
     );
-    if (blocked.rowCount)
+    if (blocked.rowCount) {
       return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
-
+    }
     const existing = await client.query(
       `SELECT mine.conversation_id
        FROM conversation_members mine
@@ -2863,23 +2944,149 @@ app.post("/api/v1/messages/conversations", dbRequired, authRequired, async (req,
        ORDER BY mine.joined_at DESC LIMIT 1`,
       [req.user.id, recipientId],
     );
-    if (existing.rowCount)
+    if (existing.rowCount) {
       return res.json({ conversation: { id: existing.rows[0].conversation_id } });
+    }
+    if (recipient.rows[0].age_band !== "adult") {
+      const trustedRelationship = await client.query(
+        "SELECT 1 FROM follows WHERE follower_id=$1 AND following_id=$2 LIMIT 1",
+        [recipientId, req.user.id],
+      );
+      if (!trustedRelationship.rowCount) {
+        return res.status(403).json({ error: "This account only accepts message requests from people it follows." });
+      }
+    }
+    if (!(await rateLimit("message-request:" + req.user.id, 5, 60 * 60 * 1000))) {
+      return res.status(429).json({ error: "Too many message requests. Try again later." });
+    }
+    if (!initialMessage) {
+      return res.status(400).json({ error: "A message request must contain 1–500 characters." });
+    }
 
+    const previous = await client.query(
+      "SELECT id,status,conversation_id FROM message_requests WHERE sender_id=$1 AND recipient_id=$2 LIMIT 1",
+      [req.user.id, recipientId],
+    );
+    if (previous.rowCount) {
+      const request = previous.rows[0];
+      if (request.status === "accepted" && request.conversation_id) {
+        return res.json({ conversation: { id: request.conversation_id } });
+      }
+      if (request.status === "pending") {
+        return res.status(202).json({ request: { id: request.id, status: "pending" } });
+      }
+      return res.status(409).json({ error: "This account previously declined the message request." });
+    }
+
+    const requestId = randomUUID();
+    const inserted = await client.query(
+      "INSERT INTO message_requests (id,sender_id,recipient_id,initial_message) VALUES ($1,$2,$3,$4) ON CONFLICT (sender_id,recipient_id) DO NOTHING RETURNING id",
+      [requestId, req.user.id, recipientId, initialMessage],
+    );
+    if (!inserted.rowCount) {
+      const raced = await client.query(
+        "SELECT id,status,conversation_id FROM message_requests WHERE sender_id=$1 AND recipient_id=$2 LIMIT 1",
+        [req.user.id, recipientId],
+      );
+      const existingRequest = raced.rows[0];
+      if (existingRequest?.status === "pending") {
+        return res.status(202).json({ request: { id: existingRequest.id, status: "pending" } });
+      }
+      if (existingRequest?.status === "accepted" && existingRequest.conversation_id) {
+        return res.json({ conversation: { id: existingRequest.conversation_id } });
+      }
+      return res.status(409).json({ error: "This account previously declined the message request." });
+    }
+    await notifyUser(recipientId, req.user.id, "message_request", "message_request", requestId).catch(() => {});
+    return res.status(202).json({ request: { id: requestId, status: "pending" } });
+  } catch (error) {
+    return next(error);
+  } finally {
+    client.release();
+  }
+});
+
+app.post("/api/v1/messages/requests/:requestId/accept", dbRequired, authRequired, async (req, res, next) => {
+  const client = await pool.connect();
+  try {
     await client.query("BEGIN");
+    const selected = await client.query(
+      "SELECT id,sender_id,recipient_id,initial_message,status,conversation_id FROM message_requests WHERE id=$1 AND recipient_id=$2 FOR UPDATE",
+      [req.params.requestId, req.user.id],
+    );
+    if (!selected.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(404).json({ error: "Message request not found." });
+    }
+    const request = selected.rows[0];
+    if (request.status === "accepted" && request.conversation_id) {
+      await client.query("COMMIT");
+      return res.json({ conversation: { id: request.conversation_id } });
+    }
+    if (request.status !== "pending") {
+      await client.query("ROLLBACK");
+      return res.status(409).json({ error: "This message request is no longer pending." });
+    }
+    const blocked = await client.query(
+      "SELECT 1 FROM user_blocks WHERE (blocker_id=$1 AND blocked_id=$2) OR (blocker_id=$2 AND blocked_id=$1) LIMIT 1",
+      [request.sender_id, request.recipient_id],
+    );
+    if (blocked.rowCount) {
+      await client.query("ROLLBACK");
+      return res.status(403).json({ error: "Messaging is unavailable for this relationship." });
+    }
+    const recipientAge = await client.query("SELECT age_band FROM users WHERE id=$1 LIMIT 1", [
+      request.recipient_id,
+    ]);
+    if (recipientAge.rows[0]?.age_band !== "adult") {
+      const trustedRelationship = await client.query(
+        "SELECT 1 FROM follows WHERE follower_id=$1 AND following_id=$2 LIMIT 1",
+        [request.recipient_id, request.sender_id],
+      );
+      if (!trustedRelationship.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(403).json({ error: "This account can only accept requests from people it follows." });
+      }
+    }
     const conversationId = randomUUID();
     await client.query("INSERT INTO conversations (id) VALUES ($1)", [conversationId]);
     await client.query(
       "INSERT INTO conversation_members (conversation_id,user_id) VALUES ($1,$2),($1,$3)",
-      [conversationId, req.user.id, recipientId],
+      [conversationId, request.sender_id, request.recipient_id],
+    );
+    const messageId = randomUUID();
+    await client.query(
+      "INSERT INTO messages (id,conversation_id,sender_id,body) VALUES ($1,$2,$3,$4)",
+      [messageId, conversationId, request.sender_id, request.initial_message],
+    );
+    await client.query("UPDATE conversations SET last_message_at=NOW() WHERE id=$1", [conversationId]);
+    await client.query(
+      "UPDATE message_requests SET status='accepted',conversation_id=$1,updated_at=NOW() WHERE id=$2",
+      [conversationId, request.id],
     );
     await client.query("COMMIT");
-    return res.status(201).json({ conversation: { id: conversationId } });
+    await notifyUser(request.sender_id, req.user.id, "message_request_accepted", "conversation", conversationId).catch(() => {});
+    return res.json({ conversation: { id: conversationId } });
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     return next(error);
   } finally {
     client.release();
+  }
+});
+
+app.post("/api/v1/messages/requests/:requestId/decline", dbRequired, authRequired, async (req, res, next) => {
+  try {
+    const result = await pool.query(
+      "UPDATE message_requests SET status='declined',updated_at=NOW() WHERE id=$1 AND recipient_id=$2 AND status='pending' RETURNING id",
+      [req.params.requestId, req.user.id],
+    );
+    if (!result.rowCount) {
+      return res.status(404).json({ error: "Pending message request not found." });
+    }
+    return res.json({ success: true });
+  } catch (error) {
+    return next(error);
   }
 });
 

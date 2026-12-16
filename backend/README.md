@@ -16,6 +16,10 @@ Requirements: Node.js 22+, PostgreSQL 15+.
    psql "$DATABASE_URL" -f backend/migrations/20261106_post_like_visibility.sql
    psql "$DATABASE_URL" -f backend/migrations/20261201_email_signup_otp.sql
    psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261202_username_case_insensitive.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261214_event_outbox.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261215_shared_api_rate_limits.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261216_age_appropriate_account_controls.sql
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f backend/migrations/20261216_message_requests.sql
 5. Start the API with npm run backend:start; health check: GET http://localhost:4000/health.
 
 
@@ -35,6 +39,10 @@ WHERE tablename = 'users'
 
 This is a read-only verification query. If the preflight detects case-only duplicates, the migration runner stops and the API deployment will fail rather than silently weakening username uniqueness. Resolve duplicates deliberately, then redeploy. Do not expose database credentials or add broad public IP access just to run migrations.
 
+### Shared API rate limiting
+
+The API uses PostgreSQL-backed fixed-window rate-limit buckets so signup, login, OTP, recovery, password reset, reporting and search limits are shared across API instances. Bucket identifiers are SHA-256 digests; raw email addresses, account identifiers and IP addresses are not stored in the rate-limit table. The migration runner applies `20261215_shared_api_rate_limits`. Expired bucket rows should be pruned periodically as part of database maintenance. This removes the previous per-process-only limitation for configured database-backed routes; it does not replace edge-level abuse protection or monitoring.
+
 ## Endpoints
 
 - POST /api/v1/auth/signup — username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
@@ -46,7 +54,9 @@ This is a read-only verification query. If the preflight detects case-only dupli
 - GET /api/v1/posts/feed, POST /api/v1/posts.
 - GET/POST /api/v1/stories — stories expire after 24 hours.
 - GET /api/v1/reels — video posts.
-- GET/POST /api/v1/messages/conversations; GET/POST/DELETE /api/v1/messages/:conversationId; member/read/reaction endpoints.
+- GET/POST /api/v1/messages/conversations; new first-contact messages create pending requests with a required 1–500 character intro.
+- GET /api/v1/messages/requests; POST /api/v1/messages/requests/:requestId/accept and /decline. Only the recipient can view or respond; a conversation is created after acceptance.
+- GET/POST/DELETE /api/v1/messages/:conversationId; member/read/reaction endpoints.
 - GET /health. For WebSocket access, POST /api/v1/auth/websocket-ticket and connect to /ws?ticket=<single-use-ticket>; tickets expire in 30 seconds and can be consumed once.
 
 ## Deployment boundary
@@ -58,7 +68,7 @@ The frontend and API are separate processes. Deploy the API on a Node.js host th
 - Email verification uses the configured SMTP server and expiring, single-use hashed tokens. Password reset is email-only; phone OTP/SMS delivery is not implemented. Recovery intake records a request but does not verify ownership, send a notification, or restore account access; a staffed review workflow and operator tooling are still required.
 - Durable access sessions and revocation are implemented; refresh-token rotation is not implemented, and access tokens expire after one hour.
 - WebSocket authorization uses one-time tickets bound to a currently active server-side session; it only broadcasts messages created through authenticated REST routes.
-- Rate limiting is process-local, not distributed. Add Redis rate limiting, stricter request validation, media storage, integration tests, monitoring, backups, and load testing before public launch.
+- API rate limiting uses shared PostgreSQL fixed-window buckets for configured routes; edge-level abuse protection, periodic expired-bucket cleanup, monitoring and load tests are still required. Stricter request validation, durable object storage, integration tests and backup/restore drills also remain before public launch.
 - Never commit .env or production credentials.
 
 ## Web deployment and API proxy
