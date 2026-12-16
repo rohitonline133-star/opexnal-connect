@@ -5,7 +5,7 @@ const actions = [
   { to: "/create", label: "Post", detail: "Share photos and videos", icon: SquarePlus },
   { to: "/create/reel", label: "Reel", detail: "Create a short video", icon: Clapperboard },
   { to: "/create/story", label: "Story", detail: "Share a moment for 24 hours", icon: BookOpen },
-  { to: "/live", label: "Live", detail: "Start a live video", icon: Radio },
+  { to: "/live/create", label: "Live", detail: "Start a live video", icon: Radio },
 ] as const;
 
 export function CreateActionSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
