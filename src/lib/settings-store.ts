@@ -491,7 +491,8 @@ export function getStoredSettings(userId?: string): OpexnalSettings {
 }
 
 /**
- * Saves updated settings, updates local storage, and syncs profile columns with Supabase when logged in.
+ * Saves the settings cache on this device. Only the explicitly mapped profile fields
+ * below are sent to the first-party profile adapter; other preferences are not account-synced.
  */
 export async function saveSettings(
   patch: Partial<OpexnalSettings>,
