@@ -31,3 +31,27 @@ def test_media_intake_rejects_unsupported_media_type():
         files={"file": ("script.sh", b"echo unsafe", "text/x-shellscript")},
     )
     assert response.status_code == 415
+
+
+def test_media_intake_reports_scanning_not_configured_by_default():
+    response = client.post(
+        "/v1/media/intake",
+        files={"file": ("pixel.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"payload", "image/png")},
+    )
+    assert response.status_code == 200
+    assert response.json()["malware_scan_status"] == "not_configured"
+
+
+def test_media_intake_fails_closed_when_required_scanner_is_missing(monkeypatch):
+    from app.settings import Settings
+
+    monkeypatch.setattr(
+        "app.media_intake.get_settings",
+        lambda: Settings(malware_scan_required=True, malware_scanner_executable="missing-clamav"),
+    )
+    response = client.post(
+        "/v1/media/intake",
+        files={"file": ("pixel.png", b"\\x89PNG\\r\\n\\x1a\\n" + b"payload", "image/png")},
+    )
+    assert response.status_code == 503
+    assert response.json()["detail"] == "Malware scanning is unavailable; upload rejected."
