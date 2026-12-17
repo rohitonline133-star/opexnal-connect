@@ -1,0 +1,94 @@
+"""Local LoRA SFT entrypoint. Requires the optional 'training' dependencies."""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fine-tune a reviewed local/open-weight model.")
+    parser.add_argument("--model", required=True, help="Reviewed model ID or local checkpoint path")
+    parser.add_argument("--train", type=Path, required=True)
+    parser.add_argument("--validation", type=Path, required=True)
+    parser.add_argument("--output", type=Path, default=Path("artifacts/opex-ai-lora"))
+    parser.add_argument("--epochs", type=float, default=1.0)
+    parser.add_argument("--learning-rate", type=float, default=1e-4)
+    parser.add_argument("--max-length", type=int, default=2048)
+    args = parser.parse_args()
+
+    if os.getenv("OPEX_AI_MODEL_LICENSE_REVIEWED") != "true":
+        parser.error("Set OPEX_AI_MODEL_LICENSE_REVIEWED=true only after human license review.")
+    if not args.train.is_file() or not args.validation.is_file():
+        parser.error("Training and validation JSONL files must both exist.")
+
+    # Validate data before importing heavyweight ML dependencies.
+    from validate_dataset import validate
+    for data_path in (args.train, args.validation):
+        count, errors = validate(data_path)
+        if errors:
+            parser.error(f"{data_path} failed validation: {'; '.join(errors[:5])}")
+        if count < 2:
+            parser.error(f"{data_path} needs at least two records for a meaningful run.")
+
+    try:
+        import torch
+        from datasets import load_dataset
+        from peft import LoraConfig, TaskType, get_peft_model
+        from transformers import (AutoModelForCausalLM, AutoTokenizer, Trainer,
+                                  TrainingArguments, default_data_collator)
+    except ImportError as exc:
+        parser.error(f"Install optional training dependencies: pip install -e '.[training]' ({exc})")
+
+    tokenizer = AutoTokenizer.from_pretrained(args.model, use_fast=True)
+    if tokenizer.pad_token is None:
+        tokenizer.pad_token = tokenizer.eos_token
+    model = AutoModelForCausalLM.from_pretrained(
+        args.model,
+        torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
+        device_map="auto" if torch.cuda.is_available() else None,
+    )
+    model = get_peft_model(model, LoraConfig(
+        task_type=TaskType.CAUSAL_LM, r=16, lora_alpha=32, lora_dropout=0.05,
+        target_modules="all-linear",
+    ))
+
+    dataset = load_dataset("json", data_files={
+        "train": str(args.train), "validation": str(args.validation)
+    })
+
+    def tokenize(batch):
+        texts = []
+        for conversation in batch["messages"]:
+            if hasattr(tokenizer, "apply_chat_template") and tokenizer.chat_template:
+                texts.append(tokenizer.apply_chat_template(
+                    conversation, tokenize=False, add_generation_prompt=False
+                ))
+            else:
+                texts.append("\\n".join(f'{m["role"]}: {m["content"]}' for m in conversation))
+        encoded = tokenizer(texts, truncation=True, max_length=args.max_length,
+                            padding="max_length")
+        encoded["labels"] = [row[:] for row in encoded["input_ids"]]
+        return encoded
+
+    tokenized = dataset.map(tokenize, batched=True, remove_columns=dataset["train"].column_names)
+    training_args = TrainingArguments(
+        output_dir=str(args.output), num_train_epochs=args.epochs,
+        learning_rate=args.learning_rate, per_device_train_batch_size=1,
+        per_device_eval_batch_size=1, gradient_accumulation_steps=8,
+        eval_strategy="epoch", save_strategy="epoch", logging_steps=10,
+        report_to="none", bf16=torch.cuda.is_available() and torch.cuda.is_bf16_supported(),
+    )
+    trainer = Trainer(model=model, args=training_args,
+                      train_dataset=tokenized["train"],
+                      eval_dataset=tokenized["validation"],
+                      data_collator=default_data_collator)
+    trainer.train()
+    trainer.save_model(str(args.output))
+    tokenizer.save_pretrained(str(args.output))
+    print(f"Saved adapter/checkpoint to {args.output}. Evaluate before production use.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
