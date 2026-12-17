@@ -34,7 +34,7 @@ def test_unknown_task_returns_404():
     assert response.status_code == 404
 
 
-def test_chat_reports_missing_model_provider_cleanly(monkeypatch):
+def test_chat_reports_missing_model_provider_cleanly():
     from app.routes import chat
     from app.routes import ChatRequest
     from fastapi import HTTPException
