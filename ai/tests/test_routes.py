@@ -1,6 +1,10 @@
+import asyncio
+
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.routes import ChatRequest, chat
 
 client = TestClient(app)
 
@@ -35,15 +39,9 @@ def test_unknown_task_returns_404():
 
 
 def test_chat_reports_missing_model_provider_cleanly():
-    from app.routes import chat
-    from app.routes import ChatRequest
-    from fastapi import HTTPException
-    import asyncio
-
-    async def run():
-        try:
-            await chat(ChatRequest(message="Hello"))
-        except HTTPException as exc:
-            assert exc.status_code == 503
-
-    asyncio.run(run())
+    try:
+        asyncio.run(chat(ChatRequest(message="Hello")))
+    except HTTPException as exc:
+        assert exc.status_code == 503
+    else:
+        raise AssertionError("Expected missing model provider to return HTTP 503")
