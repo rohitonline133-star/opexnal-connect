@@ -56,16 +56,19 @@ def _generate_local(model_path: str, prompt: str, max_new_tokens: int) -> str:
     else:
         rendered = f"User: {prompt}\nAssistant:"
     inputs = tokenizer(rendered, return_tensors="pt")
-    device = getattr(model, "device", None)
-    if device is not None:
-        inputs = {key: value.to(device) for key, value in inputs.items()}
+    input_device = model.get_input_embeddings().weight.device
+    inputs = {key: value.to(input_device) for key, value in inputs.items()}
     try:
         with torch.inference_mode():
             output = model.generate(
                 **inputs,
                 max_new_tokens=max_new_tokens,
                 do_sample=False,
-                pad_token_id=tokenizer.eos_token_id,
+                pad_token_id=(
+                    tokenizer.pad_token_id
+                    if tokenizer.pad_token_id is not None
+                    else tokenizer.eos_token_id
+                ),
             )
         generated = output[0][inputs["input_ids"].shape[-1]:]
         answer = tokenizer.decode(generated, skip_special_tokens=True).strip()
