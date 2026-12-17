@@ -62,7 +62,7 @@ async def _scan_with_clamav(path: str, executable: str, timeout: float) -> str:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
-        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+        _stdout, _stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
     except FileNotFoundError as exc:
         raise RuntimeError("Configured malware scanner is unavailable.") from exc
     except asyncio.TimeoutError as exc:
