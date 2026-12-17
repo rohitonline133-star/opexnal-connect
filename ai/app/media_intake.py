@@ -1,5 +1,6 @@
 """Bounded media intake. This validates metadata and signatures only; it does not analyze content."""
 import hashlib
+from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
@@ -32,7 +33,7 @@ def _signature_matches(content_type: str, header: bytes) -> bool:
     if content_type == "video/mp4":
         return len(header) >= 8 and header[4:8] == b"ftyp"
     if content_type == "audio/mpeg":
-        return header.startswith(b"ID3") or header.startswith(b"\xff\xfb")
+        return header.startswith((b"ID3", b"\xff\xfb"))
     if content_type == "audio/wav":
         return len(header) >= 12 and header[:4] == b"RIFF" and header[8:12] == b"WAVE"
     if content_type == "audio/mp4":
@@ -43,7 +44,7 @@ def _signature_matches(content_type: str, header: bytes) -> bool:
 
 
 @router.post("/intake")
-async def intake_media(file: UploadFile = File(...)):
+async def intake_media(file: Annotated[UploadFile, File(...)]):
     if file.content_type not in _ALLOWED_TYPES:
         raise HTTPException(status_code=415, detail="Unsupported media type.")
 
