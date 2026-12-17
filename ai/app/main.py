@@ -4,6 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.media_intake import router as media_router
 from app.routes import router
 from app.schemas import Capability, CapabilityResponse, HealthResponse
+from app.settings import get_settings
 
 app = FastAPI(
     title="Opex AI Service",
@@ -31,11 +32,13 @@ async def health() -> HealthResponse:
 
 @app.get("/v1/capabilities", response_model=CapabilityResponse, tags=["discovery"])
 async def capabilities() -> CapabilityResponse:
+    settings = get_settings()
+    model_ready = bool(settings.model_base_url and settings.model_name and settings.model_api_key)
     return CapabilityResponse(
         service="opex-ai",
         stage="llm-gateway-and-planner",
         capabilities=[
-            Capability(name="text_llm_gateway", status="ready"),
+            Capability(name="text_llm_gateway", status="ready" if model_ready else "not_configured"),
             Capability(name="bounded_task_planner", status="ready"),
             Capability(name="agent_orchestration", status="planned"),
             Capability(name="web_research", status="planned"),
