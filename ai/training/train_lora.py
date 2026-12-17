@@ -26,12 +26,19 @@ def main() -> int:
 
     # Validate data before importing heavyweight ML dependencies.
     from validate_dataset import validate
-    for data_path in (args.train, args.validation):
+    import json
+    for data_path, expected_split in ((args.train, "train"), (args.validation, "validation")):
         count, errors = validate(data_path)
         if errors:
             parser.error(f"{data_path} failed validation: {'; '.join(errors[:5])}")
         if count < 2:
             parser.error(f"{data_path} needs at least two records for a meaningful run.")
+        for line_no, line in enumerate(data_path.read_text(encoding="utf-8").splitlines(), 1):
+            if line.strip() and json.loads(line).get("split") != expected_split:
+                parser.error(
+                    f"{data_path}:{line_no} must have split={expected_split!r}; "
+                    "keep training and validation datasets separate."
+                )
 
     try:
         import torch
