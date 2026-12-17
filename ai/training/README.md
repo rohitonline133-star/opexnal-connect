@@ -60,3 +60,26 @@ selected template does not expose assistant generation masks or a record has
 no assistant tokens; do not disable this check to make an incompatible model
 run. Train/validation files must carry their matching split labels and must
 not contain identical conversations across the two splits.
+
+## Offline checkpoint evaluation
+
+A small starter set of original Hindi/English smoke cases is provided at
+`evaluation_cases.example.jsonl`. Copy it and expand it with reviewed,
+representative held-out prompts before evaluating a real model. Keep evaluation
+cases separate from training data.
+
+After a reviewed checkpoint is available and the optional inference
+dependencies are installed, run from the `ai` directory:
+
+```bash
+pip install -e ".[inference]"
+python -m training.evaluate_checkpoint \
+  --model /absolute/path/to/local-checkpoint \
+  --cases training/evaluation_cases.example.jsonl \
+  --output artifacts/evaluation-results.json
+```
+
+The runner loads only local files, disables remote model code, generates
+deterministically, and exits non-zero if a case fails. The starter set is only
+a smoke test; substring checks are not a comprehensive benchmark and must
+not be treated as proof of safety or production readiness.
