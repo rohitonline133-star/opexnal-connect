@@ -1,12 +1,13 @@
-"""In-memory task state for the first development milestone.
-
-Replace with PostgreSQL persistence before multi-worker or production use.
-"""
+"""Task persistence with PostgreSQL support and a local in-memory fallback."""
+import json
 from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import uuid4
 
+import psycopg
 from pydantic import BaseModel, ConfigDict, Field
+
+from app.settings import get_settings
 
 
 class TaskStatus(StrEnum):
@@ -28,6 +29,42 @@ class TaskRecord(BaseModel):
 
 
 _TASKS: dict[str, TaskRecord] = {}
+_TABLE_READY = False
+
+
+def _database_url() -> str | None:
+    return get_settings().database_url
+
+
+def _ensure_table(connection: psycopg.Connection) -> None:
+    global _TABLE_READY
+    if _TABLE_READY:
+        return
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS opex_ai_tasks (
+            task_id TEXT PRIMARY KEY,
+            objective TEXT NOT NULL,
+            status TEXT NOT NULL,
+            created_at TIMESTAMPTZ NOT NULL,
+            plan JSONB NOT NULL DEFAULT '{}'::jsonb
+        )
+        """
+    )
+    _TABLE_READY = True
+
+
+def _record_from_row(row) -> TaskRecord:
+    task_id, objective, status, created_at, plan = row
+    if isinstance(plan, str):
+        plan = json.loads(plan)
+    return TaskRecord(
+        task_id=task_id,
+        objective=objective,
+        status=TaskStatus(status),
+        created_at=created_at,
+        plan=plan,
+    )
 
 
 def create_task(objective: str, plan: dict) -> TaskRecord:
@@ -38,9 +75,37 @@ def create_task(objective: str, plan: dict) -> TaskRecord:
         created_at=datetime.now(UTC),
         plan=plan,
     )
+    database_url = _database_url()
+    if database_url:
+        with psycopg.connect(database_url) as connection:
+            _ensure_table(connection)
+            row = connection.execute(
+                """
+                INSERT INTO opex_ai_tasks (task_id, objective, status, created_at, plan)
+                VALUES (%s, %s, %s, %s, %s::jsonb)
+                RETURNING task_id, objective, status, created_at, plan
+                """,
+                (record.task_id, record.objective, record.status.value,
+                 record.created_at, json.dumps(record.plan)),
+            ).fetchone()
+        return _record_from_row(row)
+
     _TASKS[record.task_id] = record
     return record
 
 
 def get_task(task_id: str) -> TaskRecord | None:
+    database_url = _database_url()
+    if database_url:
+        with psycopg.connect(database_url) as connection:
+            _ensure_table(connection)
+            row = connection.execute(
+                """
+                SELECT task_id, objective, status, created_at, plan
+                FROM opex_ai_tasks WHERE task_id = %s
+                """,
+                (task_id,),
+            ).fetchone()
+        return _record_from_row(row) if row else None
+
     return _TASKS.get(task_id)
