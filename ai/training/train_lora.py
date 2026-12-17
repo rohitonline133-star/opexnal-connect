@@ -25,7 +25,7 @@ def main() -> int:
         parser.error("--model must be a pre-provisioned local model directory.")
 
     # Validate data before importing heavyweight ML dependencies.
-    from validate_dataset import validate
+    from training.validate_dataset import validate
     import json
     for data_path, expected_split in ((args.train, "train"), (args.validation, "validation")):
         count, errors = validate(data_path)
@@ -68,22 +68,18 @@ def main() -> int:
         "train": str(args.train), "validation": str(args.validation)
     })
 
+    from training.encoding import encode_assistant_only
+
     def tokenize(batch):
-        texts = []
-        for conversation in batch["messages"]:
-            if hasattr(tokenizer, "apply_chat_template") and tokenizer.chat_template:
-                texts.append(tokenizer.apply_chat_template(
-                    conversation, tokenize=False, add_generation_prompt=False
-                ))
-            else:
-                texts.append("\\n".join(f'{m["role"]}: {m["content"]}' for m in conversation))
-        encoded = tokenizer(texts, truncation=True, max_length=args.max_length,
-                            padding="max_length")
-        encoded["labels"] = [
-            [token if mask else -100 for token, mask in zip(ids, attention)]
-            for ids, attention in zip(encoded["input_ids"], encoded["attention_mask"])
+        rows = [
+            encode_assistant_only(tokenizer, conversation, args.max_length)
+            for conversation in batch["messages"]
         ]
-        return encoded
+        return {
+            "input_ids": [row["input_ids"] for row in rows],
+            "attention_mask": [row["attention_mask"] for row in rows],
+            "labels": [row["labels"] for row in rows],
+        }
 
     tokenized = dataset.map(tokenize, batched=True, remove_columns=dataset["train"].column_names)
     training_args = TrainingArguments(
