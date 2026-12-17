@@ -50,6 +50,8 @@ def validate(path: Path) -> tuple[int, list[str]]:
             if not isinstance(message.get("content"), str) or not message["content"].strip():
                 errors.append(f"line {line_no}: message content must be non-empty text")
                 break
+        if not any(message.get("role") == "assistant" for message in messages if isinstance(message, dict)):
+            errors.append(f"line {line_no}: conversation must include an assistant response")
         fingerprint = json.dumps(messages, ensure_ascii=False, sort_keys=True)
         if fingerprint in seen:
             errors.append(f"line {line_no}: duplicate conversation")
@@ -57,6 +59,30 @@ def validate(path: Path) -> tuple[int, list[str]]:
     if count == 0:
         errors.append("dataset is empty")
     return count, errors
+
+
+def validate_split_isolation(train_path: Path, validation_path: Path) -> list[str]:
+    """Reject identical conversations appearing in both training and validation."""
+    def fingerprints(path: Path) -> set[str]:
+        values: set[str] = set()
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                item = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(item, dict) and isinstance(item.get("messages"), list):
+                values.add(json.dumps(item["messages"], ensure_ascii=False, sort_keys=True))
+        return values
+
+    try:
+        overlap = fingerprints(train_path) & fingerprints(validation_path)
+    except OSError as exc:
+        return [f"Cannot compare train/validation files: {exc}"]
+    if overlap:
+        return [f"{len(overlap)} conversation(s) appear in both train and validation splits"]
+    return []
 
 
 def main() -> int:
