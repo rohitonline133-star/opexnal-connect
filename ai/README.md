@@ -88,3 +88,24 @@ foundation: upload validation is not malware scanning, and modality capability
 labels marked planned are not implemented analyzers. Do not mark a modality
 ready until its model, tests, safety review, and operational limits are deployed
 and verified.
+
+
+## Optional upload malware scanning
+
+The intake endpoint always enforces an upload size limit and checks declared
+media type against a file signature. Those checks are not malware detection.
+For a deployment that has ClamAV installed, set the following server-side
+environment variables:
+
+```bash
+OPEX_AI_MALWARE_SCAN_REQUIRED=true
+OPEX_AI_MALWARE_SCANNER_EXECUTABLE=clamscan
+OPEX_AI_MALWARE_SCAN_TIMEOUT_SECONDS=30
+```
+
+When scanning is required, a missing scanner, timeout, or scanner error rejects
+the upload (HTTP 503); a detected threat rejects it (HTTP 422). Temporary
+upload files are removed after processing. Keep the scanner and its signatures
+updated on the host. The default is disabled so local development can run
+without ClamAV; do not treat uploads as malware-scanned unless the response
+reports `malware_scan_status=clean`.
