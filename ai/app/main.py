@@ -33,7 +33,7 @@ async def health() -> HealthResponse:
 @app.get("/v1/capabilities", response_model=CapabilityResponse, tags=["discovery"])
 async def capabilities() -> CapabilityResponse:
     settings = get_settings()
-    model_ready = bool(settings.model_base_url and settings.model_name and settings.model_api_key)
+    model_ready = bool(settings.local_model_path or (settings.model_base_url and settings.model_name and settings.model_api_key))
     return CapabilityResponse(
         service="opex-ai",
         stage="llm-gateway-and-planner",
@@ -51,7 +51,7 @@ async def capabilities() -> CapabilityResponse:
             Capability(name="multilingual", status="planned"),
         ],
         note=(
-            "The gateway requires server-side provider configuration. "
+            "The gateway prefers a pre-provisioned local model; remote provider configuration is optional. "
             "The planner creates proposals only; it does not execute external actions."
         ),
     )
