@@ -2,7 +2,7 @@
 
 Replace with PostgreSQL persistence before multi-worker or production use.
 """
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import uuid4
 
@@ -35,7 +35,7 @@ def create_task(objective: str, plan: dict) -> TaskRecord:
         task_id=str(uuid4()),
         objective=objective,
         status=TaskStatus.AWAITING_APPROVAL,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         plan=plan,
     )
     _TASKS[record.task_id] = record
