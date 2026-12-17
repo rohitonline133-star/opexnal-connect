@@ -158,7 +158,7 @@ def test_manifest_rejects_non_string_record_source_id_without_crashing(tmp_path:
     record["source_id"] = ["unexpected"]
     path = tmp_path / "bad-source-id.jsonl"
     manifest = tmp_path / "manifest.json"
-    path.write_text(json.dumps(record) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(record) + "\n", encoding="utf-8")
     manifest.write_text(json.dumps(_manifest_source()), encoding="utf-8")
     _, errors = validate(path, manifest)
     assert any("source_id must be a non-empty string" in error for error in errors)
@@ -168,7 +168,7 @@ def test_manifest_rejects_non_string_record_source_id_without_crashing(tmp_path:
 def test_manifest_rejects_string_allowed_uses(tmp_path: Path):
     path = tmp_path / "train.jsonl"
     manifest = tmp_path / "manifest.json"
-    path.write_text(json.dumps(_record()) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(_record()) + "\n", encoding="utf-8")
     manifest.write_text(
         json.dumps(_manifest_source(allowed_uses="model_training")),
         encoding="utf-8",
