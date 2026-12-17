@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     model_timeout_seconds: float = 45.0
     max_prompt_chars: int = 12_000
     max_upload_mb: int = 100
+    malware_scan_required: bool = False
+    malware_scanner_executable: str = "clamscan"
+    malware_scan_timeout_seconds: float = 30.0
 
 
 @lru_cache
