@@ -11,6 +11,8 @@ def main() -> int:
     parser.add_argument("--model", required=True, help="Pre-provisioned local checkpoint directory (no model downloads)")
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--validation", type=Path, required=True)
+    parser.add_argument("--source-manifest", type=Path, required=True,
+                        help="Reviewed manifest; every source must be approved for model_training.")
     parser.add_argument("--output", type=Path, default=Path("artifacts/opex-ai-lora"))
     parser.add_argument("--epochs", type=float, default=1.0)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
@@ -21,6 +23,8 @@ def main() -> int:
         parser.error("Set OPEX_AI_MODEL_LICENSE_REVIEWED=true only after human license review.")
     if not args.train.is_file() or not args.validation.is_file():
         parser.error("Training and validation JSONL files must both exist.")
+    if not args.source_manifest.is_file():
+        parser.error("--source-manifest must point to a reviewed source manifest.")
     if not Path(args.model).expanduser().is_dir():
         parser.error("--model must be a pre-provisioned local model directory.")
 
@@ -28,7 +32,7 @@ def main() -> int:
     from training.validate_dataset import validate, validate_split_isolation
     import json
     for data_path, expected_split in ((args.train, "train"), (args.validation, "validation")):
-        count, errors = validate(data_path)
+        count, errors = validate(data_path, args.source_manifest)
         if errors:
             parser.error(f"{data_path} failed validation: {'; '.join(errors[:5])}")
         if count < 2:
