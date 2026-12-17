@@ -4,8 +4,9 @@ Model output may request a tool by name, but cannot supply executable code,
 shell commands, or arbitrary URLs. Actual tool implementations are registered
 by trusted application code only.
 """
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable
+from typing import Any
 
 
 ToolHandler = Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]
