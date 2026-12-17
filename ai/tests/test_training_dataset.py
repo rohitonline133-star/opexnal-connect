@@ -91,3 +91,64 @@ def test_duplicates_across_any_dataset_splits_are_rejected(tmp_path: Path):
 
     errors = validate_all_split_isolation(paths)
     assert any("train and validation" in error for error in errors)
+
+
+def _manifest_source(review_status="approved", allowed_uses=None):
+    return {
+        "manifest_version": 1,
+        "dataset_revision": "test-revision",
+        "sources": [{
+            "source_id": "source-1",
+            "source_name": "Original test data",
+            "source_reference": "authorship-record-1",
+            "rights_holder": "Test author",
+            "license": "original-authorized",
+            "permission_evidence": "review-record-1",
+            "allowed_uses": allowed_uses if allowed_uses is not None else ["model_training"],
+            "collected_at": "2026-12-17",
+            "reviewer": "reviewer-1",
+            "review_status": review_status,
+        }],
+    }
+
+
+def test_source_manifest_approved_training_source_passes(tmp_path: Path):
+    path = tmp_path / "train.jsonl"
+    manifest = tmp_path / "manifest.json"
+    path.write_text(json.dumps(_record()) + "\\n", encoding="utf-8")
+    manifest.write_text(json.dumps(_manifest_source()), encoding="utf-8")
+    count, errors = validate(path, manifest)
+    assert count == 1
+    assert errors == []
+
+
+def test_source_manifest_pending_source_is_rejected(tmp_path: Path):
+    path = tmp_path / "train.jsonl"
+    manifest = tmp_path / "manifest.json"
+    path.write_text(json.dumps(_record()) + "\\n", encoding="utf-8")
+    manifest.write_text(json.dumps(_manifest_source("pending")), encoding="utf-8")
+    _, errors = validate(path, manifest)
+    assert any("not approved" in error for error in errors)
+
+
+def test_source_manifest_without_training_permission_is_rejected(tmp_path: Path):
+    path = tmp_path / "train.jsonl"
+    manifest = tmp_path / "manifest.json"
+    path.write_text(json.dumps(_record()) + "\\n", encoding="utf-8")
+    manifest.write_text(
+        json.dumps(_manifest_source(allowed_uses=["evaluation"])),
+        encoding="utf-8",
+    )
+    _, errors = validate(path, manifest)
+    assert any("does not allow model_training" in error for error in errors)
+
+
+def test_source_manifest_license_mismatch_is_rejected(tmp_path: Path):
+    path = tmp_path / "train.jsonl"
+    manifest = tmp_path / "manifest.json"
+    record = _record()
+    record["license"] = "different-license"
+    path.write_text(json.dumps(record) + "\\n", encoding="utf-8")
+    manifest.write_text(json.dumps(_manifest_source()), encoding="utf-8")
+    _, errors = validate(path, manifest)
+    assert any("does not match source manifest" in error for error in errors)
