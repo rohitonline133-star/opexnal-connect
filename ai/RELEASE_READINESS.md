@@ -60,3 +60,7 @@ The repository contains an initial text LLM gateway, a bounded proposal-only pla
 media upload metadata/signature validation, and experimental dataset/training/evaluation
 utilities. No trained checkpoint, production multimodal analyzer, malware scanner,
 fully authorized tool executor, or production deployment is claimed.
+
+
+- [ ] Validate every dataset record against `training/source_manifest.json` using `--source-manifest`; reject pending/rejected sources and sources without explicit `model_training` permission.
+- [ ] Independently inspect the evidence referenced by each source manifest entry; the validator cannot determine legal sufficiency.
