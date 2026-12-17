@@ -83,3 +83,22 @@ The runner loads only local files, disables remote model code, generates
 deterministically, and exits non-zero if a case fails. The starter set is only
 a smoke test; substring checks are not a comprehensive benchmark and must
 not be treated as proof of safety or production readiness.
+
+
+## Full train/validation/test split audit
+
+Before a dataset is approved, validate each JSONL split independently and
+compare all three files for exact conversation overlap:
+
+```bash
+python -m training.validate_dataset \
+  data/train.jsonl data/validation.jsonl data/test.jsonl \
+  --check-split-isolation data/train.jsonl data/validation.jsonl data/test.jsonl
+```
+
+This catches exact duplicate conversations across the three partitions. It does
+not detect paraphrases, near-duplicates, benchmark contamination, or establish
+that a source license grants model-training rights. Those require separate
+automated and human review. Keep a source manifest with the original source
+location, rights holder, license/permission evidence, allowed uses, collection
+date, dataset revision, and reviewer decision for every source.
