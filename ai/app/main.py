@@ -65,6 +65,6 @@ async def capabilities() -> CapabilityResponse:
             "or all optional remote-provider settings are present; this is configuration "
             "status, not a successful inference health check. The planner creates proposals "
             "only; it does not execute external actions. Media intake validates size and "
-            "file signatures only; it does not scan for malware or analyze media content."
+            "file signatures and size; optional ClamAV scanning is fail-closed when required, but AI media analysis is not enabled."
         ),
     )
