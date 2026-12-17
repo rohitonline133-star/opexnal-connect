@@ -1,0 +1,19 @@
+from functools import lru_cache
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="OPEX_AI_", extra="ignore")
+
+    model_provider: str | None = None
+    model_base_url: str | None = None
+    model_name: str | None = None
+    model_api_key: str | None = None
+    model_timeout_seconds: float = 45.0
+    max_prompt_chars: int = 12_000
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()
