@@ -78,3 +78,13 @@ pipeline. No base model, rights-cleared dataset, GPU run, or trained checkpoint
 is bundled or claimed. Review the dataset card and release gates before any
 training run. Do not place private user conversations or unlicensed material
 into a training dataset.
+
+
+## Release readiness
+
+Use [RELEASE_READINESS.md](RELEASE_READINESS.md) as the mandatory evidence-based
+gate before training promotion or public deployment. The current service is a
+foundation: upload validation is not malware scanning, and modality capability
+labels marked planned are not implemented analyzers. Do not mark a modality
+ready until its model, tests, safety review, and operational limits are deployed
+and verified.
