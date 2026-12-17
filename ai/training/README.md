@@ -123,3 +123,23 @@ python -m training.validate_dataset \
 This is a provenance workflow gate, not a legal determination. It cannot
 verify the underlying permission evidence or guarantee that a license permits
 a particular training use. Human rights review remains required.
+
+
+## Training command (approval-gated)
+
+The trainer now requires a source manifest and validates both train and
+validation records against it before importing the ML stack. Every referenced
+source must be explicitly reviewed as approved and allow `model_training`.
+
+```bash
+OPEX_AI_MODEL_LICENSE_REVIEWED=true python -m training.train_lora \
+  --model /absolute/path/to/reviewed-local-checkpoint \
+  --train data/train.jsonl \
+  --validation data/validation.jsonl \
+  --source-manifest training/source_manifest.json \
+  --output artifacts/opex-ai-lora
+```
+
+Set the model review environment variable only after a human has reviewed the
+exact model revision and license. The command does not download weights or
+provision compute. Do not use the example manifest as an approved manifest.
