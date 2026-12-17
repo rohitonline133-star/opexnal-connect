@@ -44,6 +44,7 @@ def load_source_manifest(path: Path) -> tuple[dict[str, dict], list[str]]:
         if not isinstance(source_id, str) or not source_id.strip():
             errors.append(f"source manifest entry {index}: source_id must be non-empty")
             continue
+        source_id = source_id.strip()
         if source_id in sources:
             errors.append(f"source manifest entry {index}: duplicate source_id {source_id}")
             continue
@@ -52,7 +53,7 @@ def load_source_manifest(path: Path) -> tuple[dict[str, dict], list[str]]:
             if not isinstance(source.get(field), str) or not source[field].strip():
                 errors.append(f"source {source_id}: {field} must be non-empty")
         allowed_uses = source.get("allowed_uses")
-        if not isinstance(allowed_uses, list) or not all(
+        if not isinstance(allowed_uses, list) or not allowed_uses or not all(
             isinstance(value, str) and value.strip() for value in allowed_uses
         ):
             errors.append(f"source {source_id}: allowed_uses must be a non-empty string array")
@@ -102,13 +103,15 @@ def validate(path: Path, source_manifest: Path | None = None) -> tuple[int, list
         if not isinstance(item.get("license"), str) or not item.get("license", "").strip():
             errors.append(f"line {line_no}: license/permission must be documented")
         if source_manifest is not None:
-            source = reviewed_sources.get(item.get("source_id"))
+            record_source_id = item.get("source_id")
+            source = reviewed_sources.get(record_source_id) if isinstance(record_source_id, str) else None
             if source is None:
                 errors.append(f"line {line_no}: source_id is missing from source manifest")
             else:
                 if source.get("review_status") != "approved":
                     errors.append(f"line {line_no}: source {item.get('source_id')} is not approved")
-                if "model_training" not in source.get("allowed_uses", []):
+                allowed_uses = source.get("allowed_uses")
+                if not isinstance(allowed_uses, list) or "model_training" not in allowed_uses:
                     errors.append(f"line {line_no}: source {item.get('source_id')} does not allow model_training")
                 if item.get("license") != source.get("license"):
                     errors.append(f"line {line_no}: record license does not match source manifest")
