@@ -1,16 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.routes import router
 from app.schemas import Capability, CapabilityResponse, HealthResponse
 
 app = FastAPI(
     title="Opex AI Service",
-    version="0.1.0",
-    description="Foundation API for Opex AI multimodal and agentic capabilities.",
+    version="0.2.0",
+    description="LLM gateway and bounded agent foundation for Opex AI.",
 )
 
-# Restrict origins through deployment configuration before enabling browser clients.
-# No wildcard CORS policy is enabled by default.
+# Configure exact frontend origins before enabling browser access.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[],
@@ -18,6 +18,8 @@ app.add_middleware(
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
 )
+
+app.include_router(router)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["operations"])
@@ -29,9 +31,10 @@ async def health() -> HealthResponse:
 async def capabilities() -> CapabilityResponse:
     return CapabilityResponse(
         service="opex-ai",
-        stage="foundation",
+        stage="llm-gateway-and-planner",
         capabilities=[
-            Capability(name="text_llm", status="not_configured"),
+            Capability(name="text_llm_gateway", status="ready"),
+            Capability(name="bounded_task_planner", status="ready"),
             Capability(name="agent_orchestration", status="planned"),
             Capability(name="web_research", status="planned"),
             Capability(name="image_analysis", status="planned"),
@@ -41,5 +44,8 @@ async def capabilities() -> CapabilityResponse:
             Capability(name="tool_execution", status="planned"),
             Capability(name="multilingual", status="planned"),
         ],
-        note="This foundation reports capability status honestly; no model or task execution is configured yet.",
+        note=(
+            "The gateway requires server-side provider configuration. "
+            "The planner creates proposals only; it does not execute external actions."
+        ),
     )
