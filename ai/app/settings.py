@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +11,7 @@ class Settings(BaseSettings):
     model_base_url: str | None = None
     model_name: str | None = None
     model_api_key: str | None = None
+    database_url: str | None = Field(default=None, validation_alias="DATABASE_URL")
     model_timeout_seconds: float = 45.0
     max_prompt_chars: int = 12_000
     max_upload_mb: int = 100
