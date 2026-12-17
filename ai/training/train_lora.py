@@ -8,7 +8,7 @@ from pathlib import Path
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Fine-tune a reviewed local/open-weight model.")
-    parser.add_argument("--model", required=True, help="Reviewed model ID or local checkpoint path")
+    parser.add_argument("--model", required=True, help="Pre-provisioned local checkpoint directory (no model downloads)")
     parser.add_argument("--train", type=Path, required=True)
     parser.add_argument("--validation", type=Path, required=True)
     parser.add_argument("--output", type=Path, default=Path("artifacts/opex-ai-lora"))
@@ -21,6 +21,8 @@ def main() -> int:
         parser.error("Set OPEX_AI_MODEL_LICENSE_REVIEWED=true only after human license review.")
     if not args.train.is_file() or not args.validation.is_file():
         parser.error("Training and validation JSONL files must both exist.")
+    if not Path(args.model).expanduser().is_dir():
+        parser.error("--model must be a pre-provisioned local model directory.")
 
     # Validate data before importing heavyweight ML dependencies.
     from validate_dataset import validate
@@ -40,13 +42,15 @@ def main() -> int:
     except ImportError as exc:
         parser.error(f"Install optional training dependencies: pip install -e '.[training]' ({exc})")
 
-    tokenizer = AutoTokenizer.from_pretrained(args.model, use_fast=True)
+    tokenizer = AutoTokenizer.from_pretrained(args.model, use_fast=True, local_files_only=True, trust_remote_code=False)
     if tokenizer.pad_token is None:
         tokenizer.pad_token = tokenizer.eos_token
     model = AutoModelForCausalLM.from_pretrained(
         args.model,
         torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
         device_map="auto" if torch.cuda.is_available() else None,
+        local_files_only=True,
+        trust_remote_code=False,
     )
     model = get_peft_model(model, LoraConfig(
         task_type=TaskType.CAUSAL_LM, r=16, lora_alpha=32, lora_dropout=0.05,
