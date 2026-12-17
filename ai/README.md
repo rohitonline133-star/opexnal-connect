@@ -29,11 +29,11 @@ Check:
 
 ## Environment
 
-Copy `.env.example` to `.env`. Never commit real credentials. The first scaffold deliberately does not require an LLM provider key and does not claim to execute tasks.
+Copy `.env.example` to `.env`. Never commit real credentials. The local model path is the preferred runtime and does not require a remote LLM provider key. A remote-compatible gateway remains optional. The planner does not execute tasks.
 
 ## Initial milestones
 
-1. Add a server-side model gateway and select a base model after license, hardware, latency, and cost review.
+1. Provision a license-reviewed local model checkpoint and validate local inference on the target hardware; the gateway now prefers this local path.
 2. Implement a bounded planner with structured outputs and task state.
 3. Add tool registry with explicit allowlists, schemas, timeouts, and approval gates.
 4. Add image/audio/video/document adapters with upload quarantine and resource limits.
