@@ -28,7 +28,7 @@ training = [
 ]
 
 [tool.setuptools.packages.find]
-include = ["app*"]
+include = ["app*", "training*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
