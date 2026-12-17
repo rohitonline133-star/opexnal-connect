@@ -25,7 +25,7 @@ def main() -> int:
         parser.error("--model must be a pre-provisioned local model directory.")
 
     # Validate data before importing heavyweight ML dependencies.
-    from training.validate_dataset import validate
+    from training.validate_dataset import validate, validate_split_isolation
     import json
     for data_path, expected_split in ((args.train, "train"), (args.validation, "validation")):
         count, errors = validate(data_path)
@@ -39,6 +39,10 @@ def main() -> int:
                     f"{data_path}:{line_no} must have split={expected_split!r}; "
                     "keep training and validation datasets separate."
                 )
+
+    isolation_errors = validate_split_isolation(args.train, args.validation)
+    if isolation_errors:
+        parser.error("; ".join(isolation_errors))
 
     try:
         import torch
