@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import date
 from itertools import combinations
 from pathlib import Path
 
@@ -15,10 +16,66 @@ def _fingerprint(messages: list) -> str:
     return json.dumps(messages, ensure_ascii=False, sort_keys=True)
 
 
-def validate(path: Path) -> tuple[int, list[str]]:
+def load_source_manifest(path: Path) -> tuple[dict[str, dict], list[str]]:
+    """Load reviewed source metadata; approval is an explicit project gate, not legal advice."""
+    errors: list[str] = []
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        return {}, [f"Cannot read source manifest {path}: {exc}"]
+    if not isinstance(payload, dict) or not isinstance(payload.get("sources"), list):
+        return {}, ["source manifest must be an object with a sources array"]
+
+    sources: dict[str, dict] = {}
+    required = {
+        "source_id", "source_name", "source_reference", "rights_holder",
+        "license", "permission_evidence", "allowed_uses", "collected_at",
+        "reviewer", "review_status",
+    }
+    for index, source in enumerate(payload["sources"], 1):
+        if not isinstance(source, dict):
+            errors.append(f"source manifest entry {index}: must be an object")
+            continue
+        missing = required - source.keys()
+        if missing:
+            errors.append(f"source manifest entry {index}: missing fields {sorted(missing)}")
+            continue
+        source_id = source.get("source_id")
+        if not isinstance(source_id, str) or not source_id.strip():
+            errors.append(f"source manifest entry {index}: source_id must be non-empty")
+            continue
+        if source_id in sources:
+            errors.append(f"source manifest entry {index}: duplicate source_id {source_id}")
+            continue
+        for field in ("source_name", "source_reference", "rights_holder", "license",
+                      "permission_evidence", "reviewer"):
+            if not isinstance(source.get(field), str) or not source[field].strip():
+                errors.append(f"source {source_id}: {field} must be non-empty")
+        allowed_uses = source.get("allowed_uses")
+        if not isinstance(allowed_uses, list) or not all(
+            isinstance(value, str) and value.strip() for value in allowed_uses
+        ):
+            errors.append(f"source {source_id}: allowed_uses must be a non-empty string array")
+        try:
+            date.fromisoformat(source.get("collected_at", ""))
+        except (TypeError, ValueError):
+            errors.append(f"source {source_id}: collected_at must be an ISO date")
+        if source.get("review_status") not in {"pending", "approved", "rejected"}:
+            errors.append(f"source {source_id}: review_status must be pending, approved, or rejected")
+        sources[source_id] = source
+    if not sources:
+        errors.append("source manifest contains no sources")
+    return sources, errors
+
+
+def validate(path: Path, source_manifest: Path | None = None) -> tuple[int, list[str]]:
     errors: list[str] = []
     count = 0
     seen: set[str] = set()
+    reviewed_sources: dict[str, dict] = {}
+    if source_manifest is not None:
+        reviewed_sources, manifest_errors = load_source_manifest(source_manifest)
+        errors.extend(manifest_errors)
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except OSError as exc:
@@ -44,6 +101,17 @@ def validate(path: Path) -> tuple[int, list[str]]:
             errors.append(f"line {line_no}: source_id must be a non-empty string")
         if not isinstance(item.get("license"), str) or not item.get("license", "").strip():
             errors.append(f"line {line_no}: license/permission must be documented")
+        if source_manifest is not None:
+            source = reviewed_sources.get(item.get("source_id"))
+            if source is None:
+                errors.append(f"line {line_no}: source_id is missing from source manifest")
+            else:
+                if source.get("review_status") != "approved":
+                    errors.append(f"line {line_no}: source {item.get('source_id')} is not approved")
+                if "model_training" not in source.get("allowed_uses", []):
+                    errors.append(f"line {line_no}: source {item.get('source_id')} does not allow model_training")
+                if item.get("license") != source.get("license"):
+                    errors.append(f"line {line_no}: record license does not match source manifest")
         messages = item.get("messages")
         if not isinstance(messages, list) or not messages:
             errors.append(f"line {line_no}: messages must be a non-empty array")
@@ -118,6 +186,11 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("files", nargs="+", type=Path)
     parser.add_argument(
+        "--source-manifest",
+        type=Path,
+        help="Require every record to map to an explicitly approved source with model_training permission.",
+    )
+    parser.add_argument(
         "--check-split-isolation",
         nargs=3,
         metavar=("TRAIN", "VALIDATION", "TEST"),
@@ -127,7 +200,7 @@ def main() -> int:
     args = parser.parse_args()
     failed = False
     for path in args.files:
-        count, errors = validate(path)
+        count, errors = validate(path, args.source_manifest)
         print(f"{path}: {count} records; {len(errors)} issue(s)")
         for error in errors:
             print(f"  - {error}")
