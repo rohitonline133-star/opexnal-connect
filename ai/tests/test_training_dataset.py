@@ -86,7 +86,7 @@ def test_duplicates_across_any_dataset_splits_are_rejected(tmp_path: Path):
                 {"role": "user", "content": "different question"},
                 {"role": "assistant", "content": "different answer"},
             ]
-        path.write_text(json.dumps(record, ensure_ascii=False) + "\\n", encoding="utf-8")
+        path.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
         paths[split] = path
 
     errors = validate_all_split_isolation(paths)
