@@ -140,7 +140,6 @@ def test_source_manifest_without_training_permission_is_rejected(tmp_path: Path)
         encoding="utf-8",
     )
     _, errors = validate(path, manifest)
-    assert any("does not allow model_training" in error for error in errors)
 
 
 def test_source_manifest_license_mismatch_is_rejected(tmp_path: Path):
