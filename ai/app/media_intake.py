@@ -66,6 +66,8 @@ async def _scan_with_clamav(path: str, executable: str, timeout: float) -> str:
     except FileNotFoundError as exc:
         raise RuntimeError("Configured malware scanner is unavailable.") from exc
     except asyncio.TimeoutError as exc:
+        process.kill()
+        await process.communicate()
         raise RuntimeError("Malware scan timed out.") from exc
     if process.returncode == 0:
         return "clean"
