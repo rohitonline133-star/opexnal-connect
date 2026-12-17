@@ -53,11 +53,11 @@ def test_cross_split_duplicate_conversations_are_rejected(tmp_path: Path):
 
     train = tmp_path / "train.jsonl"
     validation = tmp_path / "validation.jsonl"
-    train.write_text(json.dumps(_record(), ensure_ascii=False) + "\\n", encoding="utf-8")
+    train.write_text(json.dumps(_record(), ensure_ascii=False) + "\n", encoding="utf-8")
     validation_record = _record()
     validation_record["split"] = "validation"
     validation.write_text(
-        json.dumps(validation_record, ensure_ascii=False) + "\\n",
+        json.dumps(validation_record, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     errors = validate_split_isolation(train, validation)
@@ -68,6 +68,6 @@ def test_conversation_without_assistant_response_is_rejected(tmp_path: Path):
     record = _record()
     record["messages"] = [{"role": "user", "content": "question"}]
     path = tmp_path / "no-assistant.jsonl"
-    path.write_text(json.dumps(record, ensure_ascii=False) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
     _, errors = validate(path)
     assert any("assistant response" in error for error in errors)
