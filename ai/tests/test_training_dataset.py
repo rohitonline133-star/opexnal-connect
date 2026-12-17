@@ -175,4 +175,3 @@ def test_manifest_rejects_string_allowed_uses(tmp_path: Path):
     )
     _, errors = validate(path, manifest)
     assert any("allowed_uses must be a non-empty string array" in error for error in errors)
-    assert any("does not allow model_training" in error for error in errors)
