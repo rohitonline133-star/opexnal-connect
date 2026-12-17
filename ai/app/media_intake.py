@@ -1,5 +1,13 @@
-"""Bounded media intake. This validates metadata and signatures only; it does not analyze content."""
+"""Bounded media intake with optional fail-closed ClamAV scanning.
+
+Signature checks are not malware scanning. Enable OPEX_AI_MALWARE_SCAN_REQUIRED
+and install ClamAV on the host to require a scan before accepting an upload.
+"""
+import asyncio
 import hashlib
+import os
+import tempfile
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
@@ -43,6 +51,30 @@ def _signature_matches(content_type: str, header: bytes) -> bool:
     return False
 
 
+async def _scan_with_clamav(path: str, executable: str, timeout: float) -> str:
+    """Return clean/infected; scanner absence/errors are not treated as clean."""
+    try:
+        process = await asyncio.create_subprocess_exec(
+            executable,
+            "--no-summary",
+            "--",
+            path,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+    except FileNotFoundError as exc:
+        raise RuntimeError("Configured malware scanner is unavailable.") from exc
+    except asyncio.TimeoutError as exc:
+        raise RuntimeError("Malware scan timed out.") from exc
+    if process.returncode == 0:
+        return "clean"
+    if process.returncode == 1:
+        return "infected"
+    # Do not echo scanner output: it may contain untrusted filenames/details.
+    raise RuntimeError("Malware scanner failed unexpectedly.")
+
+
 @router.post("/intake")
 async def intake_media(file: Annotated[UploadFile, File(...)]):
     if file.content_type not in _ALLOWED_TYPES:
@@ -53,28 +85,54 @@ async def intake_media(file: Annotated[UploadFile, File(...)]):
     digest = hashlib.sha256()
     total = 0
     first_chunk = b""
+    temp_path: str | None = None
 
     try:
-        while chunk := await file.read(1024 * 1024):
-            total += len(chunk)
-            if total > max_bytes:
-                raise HTTPException(status_code=413, detail="Media file exceeds the configured limit.")
-            if not first_chunk:
-                first_chunk = chunk[:32]
-            digest.update(chunk)
+        with tempfile.NamedTemporaryFile(prefix="opex-media-", delete=False) as temp:
+            temp_path = temp.name
+            while chunk := await file.read(1024 * 1024):
+                total += len(chunk)
+                if total > max_bytes:
+                    raise HTTPException(status_code=413, detail="Media file exceeds the configured limit.")
+                if not first_chunk:
+                    first_chunk = chunk[:32]
+                digest.update(chunk)
+                temp.write(chunk)
+        if total == 0:
+            raise HTTPException(status_code=400, detail="Uploaded file is empty.")
+        if not _signature_matches(file.content_type, first_chunk):
+            raise HTTPException(status_code=415, detail="File content does not match its declared media type.")
+
+        scan_status = "not_configured"
+        if settings.malware_scan_required:
+            try:
+                scan_status = await _scan_with_clamav(
+                    temp_path,
+                    settings.malware_scanner_executable,
+                    settings.malware_scan_timeout_seconds,
+                )
+            except RuntimeError as exc:
+                raise HTTPException(status_code=503, detail="Malware scanning is unavailable; upload rejected.") from exc
+            if scan_status != "clean":
+                raise HTTPException(status_code=422, detail="Upload rejected by malware scanner.")
+
+        return {
+            "accepted": True,
+            "media_type": file.content_type,
+            "size_bytes": total,
+            "sha256": digest.hexdigest(),
+            "analysis_status": "not_configured",
+            "malware_scan_status": scan_status,
+            "message": (
+                "File signature and size validated. AI content analysis is not enabled."
+                if scan_status == "clean"
+                else "File type and size validated; malware scanning was not configured."
+            ),
+        }
     finally:
         await file.close()
-
-    if total == 0:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-    if not _signature_matches(file.content_type, first_chunk):
-        raise HTTPException(status_code=415, detail="File content does not match its declared media type.")
-
-    return {
-        "accepted": True,
-        "media_type": file.content_type,
-        "size_bytes": total,
-        "sha256": digest.hexdigest(),
-        "analysis_status": "not_configured",
-        "message": "File type and size validated. Malware scanning and AI analysis are not yet enabled.",
-    }
+        if temp_path:
+            try:
+                os.unlink(temp_path)
+            except FileNotFoundError:
+                pass
