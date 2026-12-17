@@ -68,7 +68,7 @@ def main() -> int:
                 texts.append("\\n".join(f'{m["role"]}: {m["content"]}' for m in conversation))
         encoded = tokenizer(texts, truncation=True, max_length=args.max_length,
                             padding="max_length")
-        encoded["labels"] = [row[:] for row in encoded["input_ids"]]
+        encoded["labels"] = [\n            [token if mask else -100 for token, mask in zip(ids, attention)]\n            for ids, attention in zip(encoded["input_ids"], encoded["attention_mask"])\n        ]
         return encoded
 
     tokenized = dataset.map(tokenize, batched=True, remove_columns=dataset["train"].column_names)
