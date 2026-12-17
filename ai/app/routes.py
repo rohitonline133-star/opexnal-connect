@@ -8,6 +8,7 @@ from app.model_gateway import (
     generate_text,
 )
 from app.settings import get_settings
+from app.task_store import create_task, get_task
 
 router = APIRouter(prefix="/v1")
 
@@ -49,6 +50,16 @@ async def chat(request: ChatRequest) -> ChatResponse:
 @router.post("/tasks/plan", tags=["agents"])
 async def plan_task(request: PlanRequest):
     try:
-        return create_safe_plan(request.objective)
+        plan = create_safe_plan(request.objective)
+        record = create_task(request.objective, plan.model_dump(mode="json"))
+        return {"task": record, "approval_required": True}
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.get("/tasks/{task_id}", tags=["agents"])
+async def read_task(task_id: str):
+    record = get_task(task_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="Task not found.")
+    return record
