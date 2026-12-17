@@ -7,6 +7,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="OPEX_AI_", extra="ignore")
 
+    local_model_path: str | None = None
+    local_max_new_tokens: int = 512
     model_provider: str | None = None
     model_base_url: str | None = None
     model_name: str | None = None
