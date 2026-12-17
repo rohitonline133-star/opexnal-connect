@@ -102,3 +102,24 @@ that a source license grants model-training rights. Those require separate
 automated and human review. Keep a source manifest with the original source
 location, rights holder, license/permission evidence, allowed uses, collection
 date, dataset revision, and reviewer decision for every source.
+
+
+## Enforced source approval manifest
+
+Use `source_manifest.example.json` as a structure-only template. Replace all
+placeholder fields with evidence references and obtain an authorized human
+review before setting `review_status` to `approved`. The dataset validator
+can now enforce that each record's `source_id` exists in the manifest, its
+license string matches, the source is approved, and `model_training` is an
+allowed use:
+
+```bash
+python -m training.validate_dataset \
+  data/train.jsonl data/validation.jsonl data/test.jsonl \
+  --source-manifest training/source_manifest.json \
+  --check-split-isolation data/train.jsonl data/validation.jsonl data/test.jsonl
+```
+
+This is a provenance workflow gate, not a legal determination. It cannot
+verify the underlying permission evidence or guarantee that a license permits
+a particular training use. Human rights review remains required.
