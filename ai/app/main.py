@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.media_intake import router as media_router
 from app.routes import router
 from app.schemas import Capability, CapabilityResponse, HealthResponse
 
@@ -20,6 +21,7 @@ app.add_middleware(
 )
 
 app.include_router(router)
+app.include_router(media_router)
 
 
 @app.get("/health", response_model=HealthResponse, tags=["operations"])
@@ -41,6 +43,7 @@ async def capabilities() -> CapabilityResponse:
             Capability(name="audio_analysis", status="planned"),
             Capability(name="video_analysis", status="planned"),
             Capability(name="document_analysis", status="planned"),
+            Capability(name="media_intake_validation", status="ready"),
             Capability(name="tool_execution", status="planned"),
             Capability(name="multilingual", status="planned"),
         ],
