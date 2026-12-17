@@ -44,7 +44,7 @@ def generate(tokenizer, model, torch, prompt: str, max_new_tokens: int) -> str:
             messages, tokenize=False, add_generation_prompt=True
         )
     else:
-        rendered = f"User: {prompt}\\nAssistant:"
+        rendered = f"User: {prompt}\nAssistant:"
     batch = tokenizer(rendered, return_tensors="pt")
 
     # For device_map='auto', put inputs on the input-embedding device rather than
@@ -141,7 +141,7 @@ def main() -> int:
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(
-        json.dumps(summary, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps({key: summary[key] for key in ("case_count", "passed", "failed")}))
     return 0 if summary["failed"] == 0 else 1
