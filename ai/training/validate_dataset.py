@@ -3,11 +3,16 @@ from __future__ import annotations
 
 import argparse
 import json
+from itertools import combinations
 from pathlib import Path
 
 ALLOWED_ROLES = {"system", "user", "assistant"}
 REQUIRED_META = {"source_id", "license", "split"}
 ALLOWED_SPLITS = {"train", "validation", "test"}
+
+
+def _fingerprint(messages: list) -> str:
+    return json.dumps(messages, ensure_ascii=False, sort_keys=True)
 
 
 def validate(path: Path) -> tuple[int, list[str]]:
@@ -43,16 +48,21 @@ def validate(path: Path) -> tuple[int, list[str]]:
         if not isinstance(messages, list) or not messages:
             errors.append(f"line {line_no}: messages must be a non-empty array")
             continue
+        valid_messages = True
         for message in messages:
             if not isinstance(message, dict) or message.get("role") not in ALLOWED_ROLES:
                 errors.append(f"line {line_no}: each message needs an allowed role")
+                valid_messages = False
                 break
             if not isinstance(message.get("content"), str) or not message["content"].strip():
                 errors.append(f"line {line_no}: message content must be non-empty text")
+                valid_messages = False
                 break
-        if not any(message.get("role") == "assistant" for message in messages if isinstance(message, dict)):
+        if not valid_messages:
+            continue
+        if not any(message["role"] == "assistant" for message in messages):
             errors.append(f"line {line_no}: conversation must include an assistant response")
-        fingerprint = json.dumps(messages, ensure_ascii=False, sort_keys=True)
+        fingerprint = _fingerprint(messages)
         if fingerprint in seen:
             errors.append(f"line {line_no}: duplicate conversation")
         seen.add(fingerprint)
@@ -61,23 +71,24 @@ def validate(path: Path) -> tuple[int, list[str]]:
     return count, errors
 
 
-def validate_split_isolation(train_path: Path, validation_path: Path) -> list[str]:
-    """Reject identical conversations appearing in both training and validation."""
-    def fingerprints(path: Path) -> set[str]:
-        values: set[str] = set()
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            try:
-                item = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(item, dict) and isinstance(item.get("messages"), list):
-                values.add(json.dumps(item["messages"], ensure_ascii=False, sort_keys=True))
-        return values
+def _fingerprints(path: Path) -> set[str]:
+    values: set[str] = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(item, dict) and isinstance(item.get("messages"), list):
+            values.add(_fingerprint(item["messages"]))
+    return values
 
+
+def validate_split_isolation(train_path: Path, validation_path: Path) -> list[str]:
+    """Reject identical conversations appearing in train and validation."""
     try:
-        overlap = fingerprints(train_path) & fingerprints(validation_path)
+        overlap = _fingerprints(train_path) & _fingerprints(validation_path)
     except OSError as exc:
         return [f"Cannot compare train/validation files: {exc}"]
     if overlap:
@@ -85,9 +96,34 @@ def validate_split_isolation(train_path: Path, validation_path: Path) -> list[st
     return []
 
 
+def validate_all_split_isolation(split_paths: dict[str, Path]) -> list[str]:
+    """Reject duplicate conversations across every supplied named split."""
+    errors: list[str] = []
+    fingerprints: dict[str, set[str]] = {}
+    for split, path in split_paths.items():
+        try:
+            fingerprints[split] = _fingerprints(path)
+        except OSError as exc:
+            errors.append(f"Cannot read {split} split {path}: {exc}")
+    for (left_name, left), (right_name, right) in combinations(fingerprints.items(), 2):
+        overlap = left & right
+        if overlap:
+            errors.append(
+                f"{len(overlap)} conversation(s) appear in both {left_name} and {right_name} splits"
+            )
+    return errors
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("files", nargs="+", type=Path)
+    parser.add_argument(
+        "--check-split-isolation",
+        nargs=3,
+        metavar=("TRAIN", "VALIDATION", "TEST"),
+        type=Path,
+        help="Also compare all three split files for exact conversation duplicates.",
+    )
     args = parser.parse_args()
     failed = False
     for path in args.files:
@@ -96,6 +132,12 @@ def main() -> int:
         for error in errors:
             print(f"  - {error}")
         failed |= bool(errors)
+    if args.check_split_isolation:
+        split_paths = dict(zip(("train", "validation", "test"), args.check_split_isolation))
+        isolation_errors = validate_all_split_isolation(split_paths)
+        for error in isolation_errors:
+            print(f"  - {error}")
+        failed |= bool(isolation_errors)
     return 1 if failed else 0
 
 
