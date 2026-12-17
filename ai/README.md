@@ -48,3 +48,33 @@ Copy `.env.example` to `.env`. Never commit real credentials. The first scaffold
 - Copyright matching can identify possible matches; it cannot itself issue a legal strike or decide infringement.
 - Do not train on scraped or pirated material. Track dataset source, license, permitted uses, version, and attribution.
 - Report unavailable capabilities honestly; never fabricate completed work.
+
+## Self-hosted local inference
+
+The chat gateway checks `OPEX_AI_LOCAL_MODEL_PATH` first. It loads a model only
+from a directory already present on the server, with `local_files_only=True`
+and `trust_remote_code=False`; it does not download model files. Install the
+optional runtime with `pip install -e ".[inference,dev]"`, provision a reviewed
+model directory on the host, then set:
+
+```bash
+OPEX_AI_LOCAL_MODEL_PATH=/absolute/path/to/model
+OPEX_AI_LOCAL_MAX_NEW_TOKENS=512
+```
+
+Keep the path server-side. The selected model must have a license reviewed for
+the intended use, and its tokenizer/model files must be compatible with the
+installed Transformers version and available hardware. Model weights are not
+included in this repository. The service currently performs single-prompt
+generation; conversation history, streaming, batching, quantization profiles,
+and production GPU scheduling remain future work. If no local model path is set,
+the optional remote gateway is used only when all remote settings are present.
+With neither configured, chat returns HTTP 503 rather than fabricating a reply.
+
+## Training status
+
+The LoRA trainer is an experimental starting point, not a completed training
+pipeline. No base model, rights-cleared dataset, GPU run, or trained checkpoint
+is bundled or claimed. Review the dataset card and release gates before any
+training run. Do not place private user conversations or unlicensed material
+into a training dataset.
