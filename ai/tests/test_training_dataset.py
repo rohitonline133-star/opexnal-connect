@@ -71,3 +71,23 @@ def test_conversation_without_assistant_response_is_rejected(tmp_path: Path):
     path.write_text(json.dumps(record, ensure_ascii=False) + "\n", encoding="utf-8")
     _, errors = validate(path)
     assert any("assistant response" in error for error in errors)
+
+
+def test_duplicates_across_any_dataset_splits_are_rejected(tmp_path: Path):
+    from training.validate_dataset import validate_all_split_isolation
+
+    paths = {}
+    for split in ("train", "validation", "test"):
+        path = tmp_path / f"{split}.jsonl"
+        record = _record()
+        record["split"] = split
+        if split == "test":
+            record["messages"] = [
+                {"role": "user", "content": "different question"},
+                {"role": "assistant", "content": "different answer"},
+            ]
+        path.write_text(json.dumps(record, ensure_ascii=False) + "\\n", encoding="utf-8")
+        paths[split] = path
+
+    errors = validate_all_split_isolation(paths)
+    assert any("train and validation" in error for error in errors)
