@@ -51,3 +51,12 @@ A checkpoint must not become the production default until it passes:
 - Hindi/English quality and instruction-following checks.
 - Safety, privacy, and prompt-injection tests.
 - Model-card, version, and rollback documentation.
+
+## SFT encoding safeguards
+
+The trainer uses the tokenizer chat template's assistant-span mask. User and
+system tokens, plus padding, are excluded from the loss. Training stops if the
+selected template does not expose assistant generation masks or a record has
+no assistant tokens; do not disable this check to make an incompatible model
+run. Train/validation files must carry their matching split labels and must
+not contain identical conversations across the two splits.
