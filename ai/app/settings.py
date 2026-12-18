@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     model_base_url: str | None = None
     model_name: str | None = None
     model_api_key: str | None = None
+    cors_origins: list[str] = Field(default_factory=list)
     database_url: str | None = Field(default=None, validation_alias="DATABASE_URL")
     model_timeout_seconds: float = Field(default=45.0, gt=0, le=600)
     max_prompt_chars: int = Field(default=12_000, ge=1, le=1_000_000)
