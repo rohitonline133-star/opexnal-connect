@@ -29,7 +29,6 @@ class TaskRecord(BaseModel):
 
 
 _TASKS: dict[str, TaskRecord] = {}
-_TABLE_READY = False
 
 
 def _database_url() -> str | None:
@@ -37,9 +36,8 @@ def _database_url() -> str | None:
 
 
 def _ensure_table(connection: psycopg.Connection) -> None:
-    global _TABLE_READY
-    if _TABLE_READY:
-        return
+    # CREATE IF NOT EXISTS is safe to run per connection and avoids a process-
+    # global flag incorrectly assuming every database has been initialized.
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS opex_ai_tasks (
@@ -51,7 +49,6 @@ def _ensure_table(connection: psycopg.Connection) -> None:
         )
         """
     )
-    _TABLE_READY = True
 
 
 def _record_from_row(row) -> TaskRecord:
