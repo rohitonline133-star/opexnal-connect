@@ -17,7 +17,7 @@ app = FastAPI(
 # Configure exact frontend origins before enabling browser access.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[],
+    allow_origins=get_settings().cors_origins,
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["Authorization", "Content-Type"],
@@ -65,6 +65,6 @@ async def capabilities() -> CapabilityResponse:
             "or all optional remote-provider settings are present; this is configuration "
             "status, not a successful inference health check. The planner creates proposals "
             "only; it does not execute external actions. Media intake validates size and "
-            "file signatures and size; optional ClamAV scanning is fail-closed when required, but AI media analysis is not enabled."
+            "file signatures; optional ClamAV scanning is fail-closed when required, but AI media analysis is not enabled."
         ),
     )
