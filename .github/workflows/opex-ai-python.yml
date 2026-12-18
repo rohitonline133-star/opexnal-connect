@@ -6,7 +6,7 @@ on:
       - "ai/**"
       - ".github/workflows/opex-ai-python.yml"
   push:
-    branches: [main]
+    branches: ["**"]
     paths:
       - "ai/**"
       - ".github/workflows/opex-ai-python.yml"
