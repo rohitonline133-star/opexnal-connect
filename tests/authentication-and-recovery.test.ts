@@ -78,6 +78,22 @@ describe("Authentication & Account Security Engine", () => {
     assert.ok(res2.cooldownRemainingMs > 0);
   });
 
+  test("OTP protection: delivery failure does not consume the resend cooldown and can be retried", async () => {
+    const testDestination = "user_otp_delivery_retry@opexnal.test";
+    const failed = await requestOtp(testDestination, "email", async () => {
+      throw new Error("provider unavailable");
+    });
+    assert.strictEqual(failed.success, false);
+    assert.match(failed.message, /delivery failed/i);
+
+    let deliveredCode = "";
+    const retried = await requestOtp(testDestination, "email", async (_destination, _type, code) => {
+      deliveredCode = code;
+    });
+    assert.strictEqual(retried.success, true);
+    assert.match(deliveredCode, /^\\d{6}$/);
+  });
+
   test("OTP protection: validates correct code and rejects invalid attempts with attempt limits", async () => {
     const testDestination = "user_otp_check@opexnal.test";
     let deliveredCode = "";
