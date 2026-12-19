@@ -134,6 +134,28 @@ describe("Authentication & Account Security Engine", () => {
     }
   });
 
+  test("OTP protection: locks the code after the configured failed-attempt limit", async () => {
+    const testDestination = "user_otp_lockout@opexnal.test";
+    let deliveredCode = "";
+    const requested = await requestOtp(testDestination, "email", async (_destination, _type, code) => {
+      deliveredCode = code;
+    });
+    assert.strictEqual(requested.success, true);
+    assert.match(deliveredCode, /^\d{6}$/);
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const result = verifyOtp(testDestination, "000000");
+      assert.strictEqual(result.valid, false);
+    }
+
+    const afterLimit = verifyOtp(testDestination, deliveredCode);
+    assert.strictEqual(afterLimit.valid, false);
+    assert.match(afterLimit.error || "", /too many failed attempts/i);
+    const reused = verifyOtp(testDestination, deliveredCode);
+    assert.strictEqual(reused.valid, false);
+    assert.match(reused.error || "", /no verification code requested/i);
+  });
+
   // 4. Two-Factor Authentication & Backup Codes
   test("2FA engine: generates valid TOTP secret and 8 single-use backup codes", () => {
     const setup = generateTotpSecret("maya_codes");
