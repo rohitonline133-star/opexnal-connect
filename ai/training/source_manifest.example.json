@@ -1,0 +1,18 @@
+{
+  "manifest_version": 1,
+  "dataset_revision": "replace-with-immutable-dataset-revision",
+  "sources": [
+    {
+      "source_id": "original-example-001",
+      "source_name": "Original internally authored example",
+      "source_reference": "internal-authorship-record-001",
+      "rights_holder": "Opex AI project author",
+      "license": "original-authorized",
+      "permission_evidence": "replace-with-reviewable-evidence-reference",
+      "allowed_uses": ["model_training", "evaluation"],
+      "collected_at": "2026-12-17",
+      "reviewer": "pending-human-review",
+      "review_status": "pending"
+    }
+  ]
+}
