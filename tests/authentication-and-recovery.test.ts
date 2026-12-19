@@ -91,7 +91,7 @@ describe("Authentication & Account Security Engine", () => {
       deliveredCode = code;
     });
     assert.strictEqual(retried.success, true);
-    assert.match(deliveredCode, /^\\d{6}$/);
+    assert.match(deliveredCode, /^\d{6}$/);
   });
 
   test("OTP protection: validates correct code and rejects invalid attempts with attempt limits", async () => {
