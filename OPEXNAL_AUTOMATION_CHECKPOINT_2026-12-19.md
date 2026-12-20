@@ -60,3 +60,40 @@
 2. Continue Module 01 at `01.10` Password Login with focused integration tests against an isolated test database and no production data.
 3. Continue remaining Module 01 Feature IDs in order, then Module 30 entities/services (without fabricated IDs), Module 24, and Module 29.
 4. Re-check branch HEAD, PR files, CI, master sheet, and existing code before every next batch.
+
+---
+
+## Automation run 3 — 2026-12-20
+### Start-of-run repository recheck
+- PR #106 is still OPEN, DRAFT, and UNMERGED; base branch `main`.
+- Confirmed PR head/starting commit: `f909f80f307eade5a65a7ec5c15546bf30788eb7`.
+- PR changed-file inventory: 46 files (the prior checkpoint count of 45 is stale).
+- Re-opened the master sheet in Library. It defines P0 as Modules 01, 30, 24, and 29, and requires all eight completion criteria before marking a feature VERIFIED.
+- Re-read `src/lib/account-security.ts`, `tests/authentication-and-recovery.test.ts`, `backend/server.js`, and `backend/README.md` from the feature branch. Existing auth, OTP helper, database-backed signup OTP, login route, session issuance, admin guard, and recovery intake were found; no duplicate implementation was created.
+
+### Current CI evidence
+- At commit `f909f80f307eade5a65a7ec5c15546bf30788eb7`, GitHub Actions reports:
+  - Opex AI Python Checks — completed / success (run 50268459366).
+  - Opexnal quality checks — completed / success (run 50268459325).
+- The PR discussion also contains Vercel bot failures caused by the account's deployment quota: `api-deployments-free-per-day` (more than 100 deployments). No deployment was triggered in this run and no paid upgrade was attempted.
+- The PR discussion includes an owner-authored update saying the AI and quality workflows passed at `f909f80`; this is consistent with the workflow-run API result.
+
+### Batch ledger for this run
+- Feature batches attempted: 0.
+- Feature batches completed: 0.
+- No code files were changed. This is intentional: the only clear next P0 item, Module 01 / `01.10` Password Login, requires a focused integration test against an isolated PostgreSQL test database. No isolated test database or safe test connection was available in this run. The source confirms the login route exists; adding a mock-only test would not satisfy the master sheet's API/database/security evidence gate.
+- Module 01 / `01.09` SMS OTP remains blocked: `backend/README.md` explicitly says SMS delivery is not implemented and no provider is configured.
+- Module 24 / `24.13` remains partially implemented: per-OTP database attempts exist, but general throttling is process-local, not distributed. Do not claim distributed rate limiting.
+- Module 30 remains blocked for live DB/RLS verification; no production DB connection or migration was attempted.
+- Module 29 first-admin provisioning requires an operator DB change and remains outside this run's approval boundary.
+
+### Dedupe evidence
+- `src/lib/account-security.ts` already contains OTP generation, delivery callback, cooldown, expiry, and in-memory helper attempt logic.
+- `backend/server.js` already contains the production signup/login routes, database-backed OTP verification, session persistence, admin authorization, and recovery routes.
+- `backend/README.md` documents missing SMS delivery, non-distributed rate limiting, database setup requirements, and first-admin provisioning boundary.
+- Existing tests in `tests/authentication-and-recovery.test.ts` cover the helper paths, but not the production login/database flow.
+
+### Next highest-priority batch
+1. Module 01 / `01.10` Password Login — add and run integration coverage with an isolated test PostgreSQL database, verifying invalid credentials, unverified email, successful session persistence, and revoked/expired session rejection.
+2. Then continue remaining Module 01 Feature IDs in order; keep `01.09` blocked until a provider is explicitly configured.
+3. Continue Module 30 entity/service verification, then Module 24 and Module 29. Do not mark anything VERIFIED without all eight master-sheet completion criteria.
