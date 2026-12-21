@@ -48,3 +48,11 @@
 3. Continue Module 01 remaining IDs in order; then Module 30 entity/service checks (without fabricated IDs), Module 24, and Module 29.
 4. Resolve the PR-event lint failure from actual CI diagnostics before claiming quality checks green.
 5. Re-check HEAD, PR changed files, CI, Master Sheet and code before the next edit.
+
+
+## Inventory correction after targeted Master Sheet lookup
+- Module 24 Feature IDs confirmed from source: `24.01`–`24.20`; `24.13` is OTP Rate Limiting.
+- Module 29 Feature IDs confirmed from source: `29.01`–`29.30`; `29.01` Admin Dashboard, `29.17` Role Management, `29.18` Permission Management, `29.19` Audit Logs, `29.20` Security Dashboard, `29.21` Rate Limits, `29.22` OTP Monitoring.
+- Module 30 is explicitly listed as 45 Core Database Entities plus backend services and has no Feature-ID column in this Master Sheet section. Do not assign synthetic IDs.
+- Source line references: Module 24 starts at line 651; Module 29 at line 748; Module 30 at line 779.
+- Branch HEAD after saving this checkpoint: `0dc13450a7da952be43a0e1f48eb806cd93587b5`.
