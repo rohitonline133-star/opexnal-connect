@@ -56,3 +56,43 @@
 - Module 30 is explicitly listed as 45 Core Database Entities plus backend services and has no Feature-ID column in this Master Sheet section. Do not assign synthetic IDs.
 - Source line references: Module 24 starts at line 651; Module 29 at line 748; Module 30 at line 779.
 - Branch HEAD after saving this checkpoint: `0dc13450a7da952be43a0e1f48eb806cd93587b5`.
+
+
+## Run 5 — 2026-12-22
+
+### Start-of-run evidence
+- PR #106 remains OPEN, DRAFT, UNMERGED; base `main`.
+- Starting PR head: `3b3649a7e8fb34652f763ed3a902fa1b86f156c6`.
+- Changed files at start: 47.
+- Master Sheet re-opened from Library: `OPEXNAL — FINAL MASTER SHEET (BYTE-LEVEL)`, specification date 2026-12-15.
+- P0 order remains Module 01 Auth, Module 30 Backend & Database, Module 24 Security, Module 29 Admin (basic).
+- Existing login route in `backend/server.js` validates identity/password, rejects unverified email, creates a durable `auth_sessions` row before returning a one-hour JWT; `authRequired` checks active, non-revoked, non-expired session in PostgreSQL.
+- Existing tests already cover OTP delivery failure retry and attempt lockout in `tests/authentication-and-recovery.test.ts`. No duplicate feature or parallel implementation was created.
+
+### Batch ledger
+- Batch 1 — Module 01, exact Feature IDs `01.08` Email OTP Verification and `01.10` Password Login (test maintenance only; not feature completion).
+- Status: TEST CODE FORMATTING FIX COMMITTED; application feature status unchanged and NOT VERIFIED.
+- Changed file: `tests/authentication-and-recovery.test.ts`.
+- Starting commit: `3b3649a7e8fb34652f763ed3a902fa1b86f156c6`.
+- Commit: `13812eedb26428e389e627d08ab040b44213c2e5`.
+- Change: corrected two Prettier formatting violations reported by the PR-event lint job (lines 90–92 and 140–142).
+- Tests: no local test command was run in this environment. The new commit's CI run had not appeared at checkpoint time; do not claim lint or tests passed.
+- No feature batch is marked VERIFIED.
+
+### CI diagnosis at starting HEAD
+- Workflow run `50821777158`, Opexnal quality checks, PR event, failed.
+- Production build and TypeScript typecheck passed.
+- Changed-file ESLint failed only on Prettier formatting in `tests/authentication-and-recovery.test.ts` at lines 90–92 and 140–142; exact diagnostic retrieved from job log.
+- Unit/security tests were skipped because lint failed.
+- Opex AI Python Checks `50821777354`: success.
+- Polyglot service checks `50821777174`: success.
+- New commit `13812eedb26428e389e627d08ab040b44213c2e5` had no PR workflow run visible when this checkpoint was written.
+
+### Blockers and next work
+- Module 01 `01.02` Login and `01.10` Password Login require isolated PostgreSQL integration tests for invalid credentials, unverified email, session persistence and revoked/expired session rejection. No isolated test DB credentials/environment are available; no live/production DB was accessed.
+- `01.09` SMS OTP remains BLOCKED pending an approved provider.
+- Module 30 live DB/RLS verification remains BLOCKED pending a safe test database.
+- Module 24 `24.13` distributed rate limiting remains PARTIAL/BLOCKED pending shared Redis or equivalent infrastructure; current limiter is process-local.
+- Module 29 first-admin provisioning requires an operator-approved database role action; no such action was attempted.
+- Next highest-priority eligible task: re-check new PR workflow for commit `13812eedb26428e389e627d08ab040b44213c2e5`; if lint passes, run focused auth tests in CI. Then continue P0 Module 01 integration verification when an isolated DB is available.
+- No merge, deployment, production migration, production secret/configuration change, service/billing change, or production DB operation was performed.
