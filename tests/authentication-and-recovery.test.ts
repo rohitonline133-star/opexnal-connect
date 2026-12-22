@@ -80,9 +80,13 @@ describe("Authentication & Account Security Engine", () => {
 
   test("OTP protection: delivery failure does not consume the resend cooldown and can be retried", async () => {
     const testDestination = "user_otp_delivery_retry@opexnal.test";
-    const failed = await requestOtp(testDestination, "email", async () => {
-      throw new Error("provider unavailable");
-    });
+    const failed = await requestOtp(
+      testDestination,
+      "email",
+      async () => {
+        throw new Error("provider unavailable");
+      },
+    );
     assert.strictEqual(failed.success, false);
     assert.match(failed.message, /delivery failed/i);
 
@@ -137,9 +141,13 @@ describe("Authentication & Account Security Engine", () => {
   test("OTP protection: locks the code after the configured failed-attempt limit", async () => {
     const testDestination = "user_otp_lockout@opexnal.test";
     let deliveredCode = "";
-    const requested = await requestOtp(testDestination, "email", async (_destination, _type, code) => {
-      deliveredCode = code;
-    });
+    const requested = await requestOtp(
+      testDestination,
+      "email",
+      async (_destination, _type, code) => {
+        deliveredCode = code;
+      },
+    );
     assert.strictEqual(requested.success, true);
     assert.match(deliveredCode, /^\d{6}$/);
 
