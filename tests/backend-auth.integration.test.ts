@@ -1,0 +1,171 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:net";
+import { once } from "node:events";
+import { setTimeout as delay } from "node:timers/promises";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+import jwt from "jsonwebtoken";
+import { hashPassword } from "../backend/password.js";
+
+const { Pool } = pg;
+const databaseUrl = process.env.TEST_DATABASE_URL || "";
+const testSecret = process.env.JWT_SECRET || "test-only-secret-for-local-auth-integration-2026";
+
+async function reservePort() {
+  const listener = createServer();
+  await new Promise((resolve, reject) => {
+    listener.once("error", reject);
+    listener.listen(0, "127.0.0.1", resolve);
+  });
+  const address = listener.address();
+  if (!address || typeof address === "string") throw new Error("Could not reserve a test port.");
+  await new Promise((resolve, reject) => {
+    listener.close((error) => (error ? reject(error) : resolve()));
+  });
+  return address.port;
+}
+
+async function waitForHealthyApi(child, baseUrl) {
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    if (child.exitCode !== null) throw new Error("Opexnal API exited before becoming healthy.");
+    try {
+      const response = await fetch(`${baseUrl}/health`);
+      if (response.ok) {
+        const body = await response.json();
+        if (body.database === "connected") return;
+      }
+    } catch {
+      // The API may still be starting; retry within the bounded startup window.
+    }
+    await delay(250);
+  }
+  throw new Error("Opexnal API did not become healthy within 10 seconds.");
+}
+
+test(
+  "first-party login, session persistence, expiry, and revocation work against isolated PostgreSQL",
+  { skip: !databaseUrl },
+  async () => {
+    const pool = new Pool({ connectionString: databaseUrl });
+    const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
+    const verifiedId = randomUUID();
+    const unverifiedId = randomUUID();
+    const verifiedUsername = `auth_ok_${suffix}`;
+    const unverifiedUsername = `auth_wait_${suffix}`;
+    const verifiedEmail = `auth-ok-${suffix}@opexnal.test`;
+    const unverifiedEmail = `auth-wait-${suffix}@opexnal.test`;
+    const password = "Opexnal-Integration-Password-2026!";
+    let child;
+
+    try {
+      const verifiedHash = await hashPassword(password);
+      const unverifiedHash = await hashPassword(password);
+      await pool.query(
+        "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,TRUE),($6,$7,$8,$9,$10,FALSE)",
+        [
+          verifiedId,
+          verifiedUsername,
+          verifiedEmail,
+          verifiedHash,
+          "Verified Integration User",
+          unverifiedId,
+          unverifiedUsername,
+          unverifiedEmail,
+          unverifiedHash,
+          "Unverified Integration User",
+        ],
+      );
+
+      const port = await reservePort();
+      const baseUrl = `http://127.0.0.1:${port}`;
+      child = spawn(process.execPath, ["backend/server.js"], {
+        cwd: process.cwd(),
+        env: {
+          ...process.env,
+          DATABASE_URL: databaseUrl,
+          JWT_SECRET: testSecret,
+          NODE_ENV: "test",
+          PORT: String(port),
+        },
+        stdio: "ignore",
+      });
+      await waitForHealthyApi(child, baseUrl);
+
+      const login = async (identity, suppliedPassword) =>
+        fetch(`${baseUrl}/api/v1/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ identity, password: suppliedPassword }),
+        });
+
+      const invalidPassword = await login(verifiedEmail, "Wrong-Integration-Password-2026!");
+      assert.strictEqual(invalidPassword.status, 401);
+
+      const unverifiedLogin = await login(unverifiedEmail, password);
+      assert.strictEqual(unverifiedLogin.status, 403);
+
+      const successfulLogin = await login(verifiedUsername, password);
+      assert.strictEqual(successfulLogin.status, 200);
+      const sessionPayload = await successfulLogin.json();
+      assert.strictEqual(sessionPayload.user.username, verifiedUsername);
+      assert.strictEqual(sessionPayload.tokenType, "Bearer");
+      assert.strictEqual(sessionPayload.expiresIn, 3600);
+      const accessToken = sessionPayload.accessToken;
+      assert.ok(typeof accessToken === "string" && accessToken.length > 20);
+
+      const claims = jwt.decode(accessToken);
+      assert.ok(claims && typeof claims === "object" && typeof claims.jti === "string");
+      const persistedSession = await pool.query(
+        "SELECT id, revoked_at, expires_at FROM auth_sessions WHERE id=$1 AND user_id=$2",
+        [claims.jti, verifiedId],
+      );
+      assert.strictEqual(persistedSession.rowCount, 1);
+      assert.strictEqual(persistedSession.rows[0].revoked_at, null);
+
+      const me = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(me.status, 200);
+
+      const sessions = await fetch(`${baseUrl}/api/v1/auth/sessions`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(sessions.status, 200);
+      const sessionList = await sessions.json();
+      assert.ok(sessionList.sessions.some((session) => session.id === claims.jti && session.current));
+
+      const logout = await fetch(`${baseUrl}/api/v1/auth/logout`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(logout.status, 200);
+      const afterLogout = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(afterLogout.status, 401);
+
+      const secondLogin = await login(verifiedEmail, password);
+      assert.strictEqual(secondLogin.status, 200);
+      const secondPayload = await secondLogin.json();
+      const secondClaims = jwt.decode(secondPayload.accessToken);
+      assert.ok(secondClaims && typeof secondClaims === "object" && typeof secondClaims.jti === "string");
+      await pool.query(
+        "UPDATE auth_sessions SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1 AND user_id=$2",
+        [secondClaims.jti, verifiedId],
+      );
+      const afterExpiry = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${secondPayload.accessToken}` },
+      });
+      assert.strictEqual(afterExpiry.status, 401);
+    } finally {
+      if (child && child.exitCode === null) {
+        child.kill("SIGTERM");
+        await Promise.race([once(child, "exit"), delay(3000)]);
+      }
+      await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [[verifiedId, unverifiedId]]);
+      await pool.end();
+    }
+  },
+);
