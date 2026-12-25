@@ -1,4 +1,8 @@
-import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:crypto";
+import {
+  randomBytes,
+  scrypt as scryptCallback,
+  timingSafeEqual,
+} from "node:crypto";
 import { promisify } from "node:util";
 
 const scrypt = promisify(scryptCallback);
@@ -23,7 +27,9 @@ export async function verifyPassword(password, stored) {
   }
 
   try {
-    const actual = Buffer.from(await scrypt(password, Buffer.from(parts[1], "hex"), 64));
+    const actual = Buffer.from(
+      await scrypt(password, Buffer.from(parts[1], "hex"), 64),
+    );
     const expected = Buffer.from(parts[2], "hex");
     return actual.length === expected.length && timingSafeEqual(actual, expected);
   } catch {
