@@ -222,8 +222,8 @@ async function authRequired(req, res, next) {
     return next(error);
   }
 }
-async function hashPassword(password) {
-  const Secret.length < 32) throw new Error("JWT_SECRET is not configured securely.");
+async function issueToken(user, req) {
+  if (jwtSecret.length < 32) throw new Error("JWT_SECRET is not configured securely.");
   const sessionId = randomUUID();
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
   await pool.query(
