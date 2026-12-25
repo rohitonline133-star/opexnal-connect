@@ -20,6 +20,12 @@ describe("Backend password hashing", () => {
     assert.strictEqual(await verifyPassword("password", "bcrypt:not-a-valid-hash"), false);
     assert.strictEqual(await verifyPassword("password", "scrypt:xyz:123"), false);
     assert.strictEqual(await verifyPassword("password", null), false);
-    assert.strictEqual(await verifyPassword(null, "scrypt:00000000000000000000000000000000:" + "0".repeat(128)), false);
+    assert.strictEqual(
+      await verifyPassword(
+        null,
+        "scrypt:00000000000000000000000000000000:" + "0".repeat(128),
+      ),
+      false,
+    );
   });
 });
