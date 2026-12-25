@@ -237,7 +237,8 @@ const cooldownStore = new Map<string, number>();
 
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
-const MAX_OTP_ATTEMPTS = 5;
+// Match the PostgreSQL signup OTP constraint and endpoint policy (three attempts).
+const MAX_OTP_ATTEMPTS = 3;
 
 export type OtpDelivery = (
   destination: string,
