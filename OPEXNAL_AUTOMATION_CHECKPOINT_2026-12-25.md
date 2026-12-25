@@ -64,3 +64,36 @@
 
 ## Safety boundary
 No merge, production deployment, production migration, production secret/configuration change, production DB access, service/billing mutation, or external message was performed.
+
+
+## Automation run 8 — additional P0 batch (2026-12-25)
+
+### Batch 2 — Module 01 / Feature ID 01.10 Password Login
+- Starting commit for batch: `2d0628cd47dcbca6ff264562e12bbefdf36fde50`.
+- Existing code inspection found `hashPassword` and `verifyPassword` embedded in `backend/server.js`; login and signup both called these helpers. Existing helper accepted any three-part scrypt string and did not validate stored salt/digest encoding lengths before derivation.
+- Deduplication: reused the existing password algorithm and call sites; no new login route, session route, or database schema was added.
+- Changes:
+  - Added `backend/password.js` with the existing scrypt hash format and strict stored-hash validation (16-byte salt hex, 64-byte digest hex); malformed or unsupported hashes return false.
+  - Updated `backend/server.js` to import the extracted helpers and removed duplicate inline implementations.
+  - Added `tests/backend-password.test.ts` for valid salted hash round-trip, incorrect password rejection, unsupported/malformed hash rejection, and invalid input handling.
+  - Formatting-only follow-up commits kept the new files consistent with repository Prettier style.
+- Changed files:
+  - `backend/password.js` (added)
+  - `backend/server.js` (modified)
+  - `tests/backend-password.test.ts` (added)
+- Commits:
+  - `20341bd948cf0d20f04c79f5b0716c69031eef8f` — helper module
+  - `fff944482abed42ea924daf11c2ba8ff4069f6bd` — server extraction
+  - `da64cfdb2eeb9ca6e0e2b476c2a0015477e8cbbe` — tests
+  - `7fe00995283fea2bdff3fa6601eb08e1946545f7`, `7cb5433f13eacd2f259a82a7dc958da6e7f92481` — formatting
+- Batch status: SUPPORTING CODE + UNIT TESTS COMMITTED; NOT VERIFIED. No local test command was run. The push-triggered Opexnal quality run `51794291253` was pending at last inspection; PR-event run `51794293812` was queued. No test pass is claimed until CI finishes.
+- This batch tests the password hash primitive only. It does not verify the UI → login API → PostgreSQL user lookup → session persistence → revocation flow, nor Android/Web two-user behavior. Feature `01.10` remains PARTIAL / NOT VERIFIED.
+
+### Ending state after Batch 2
+- PR #106 remains OPEN, DRAFT, UNMERGED.
+- HEAD at this checkpoint update: `7cb5433f13eacd2f259a82a7dc958da6e7f92481` (before this checkpoint-file commit).
+- PR changed files: 53; commits: 148.
+- Batch 1 remains as recorded above: `01.08` + `24.13` helper attempt count aligned from five to three; code and helper tests committed; NOT VERIFIED.
+- Feature batches completed to Master Sheet VERIFIED standard: 0.
+- Test/code-support batches committed: 2.
+- Next task remains P0 Module 01 / `01.02` Login and `01.10` Password Login integration tests with an isolated PostgreSQL test database; do not use production DB.
