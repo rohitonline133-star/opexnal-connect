@@ -151,9 +151,12 @@ describe("Authentication & Account Security Engine", () => {
     assert.strictEqual(requested.success, true);
     assert.match(deliveredCode, /^\d{6}$/);
 
-    for (let attempt = 0; attempt < 5; attempt += 1) {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
       const result = verifyOtp(testDestination, "000000");
       assert.strictEqual(result.valid, false);
+      if (attempt === 0) assert.match(result.error || "", /2 attempts remaining/);
+      if (attempt === 1) assert.match(result.error || "", /1 attempt remaining/);
+      if (attempt === 2) assert.match(result.error || "", /0 attempts remaining/);
     }
 
     const afterLimit = verifyOtp(testDestination, deliveredCode);
