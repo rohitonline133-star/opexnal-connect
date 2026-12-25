@@ -97,3 +97,13 @@ No merge, production deployment, production migration, production secret/configu
 - Feature batches completed to Master Sheet VERIFIED standard: 0.
 - Test/code-support batches committed: 2.
 - Next task remains P0 Module 01 / `01.02` Login and `01.10` Password Login integration tests with an isolated PostgreSQL test database; do not use production DB.
+
+
+### Post-checkpoint correction and final source review
+- A server.js extraction edit was found on immediate readback to have cut the boundary before `issueToken` incorrectly. This was caught before accepting the batch as complete.
+- Reconstructed `backend/server.js` from the inspected starting-HEAD version (`d7535fe1aaea6a0e0caa9b433e17d6601c9d681b`), then applied the import and helper extraction using source offsets before edits.
+- Correction commit: `da76e34ef93f7a8c83ba6d09d2e3eef0a26b7a4c`.
+- Final readback confirms: `backend/server.js` imports `hashPassword, verifyPassword` from `./password.js`; inline helper definitions and old `scryptCallback/promisify` imports are absent; `async function issueToken(user, req)` is present and intact.
+- Compare against starting HEAD confirms only the intended six files across this run: checkpoint, `backend/password.js`, `backend/server.js`, `src/lib/account-security.ts`, and the two focused auth test files. No unrelated files were included.
+- Final source commit currently awaits GitHub Actions validation; do not claim the test/build/lint pass until the workflow completes.
+
