@@ -7,12 +7,11 @@ import {
   createHash,
   createHmac,
   randomUUID,
-  scrypt as scryptCallback,
   randomBytes,
   randomInt,
   timingSafeEqual,
 } from "node:crypto";
-import { promisify } from "node:util";
+import { hashPassword, verifyPassword } from "./password.js";
 import jwt from "jsonwebtoken";
 import pg from "pg";
 import { WebSocketServer } from "ws";
@@ -128,8 +127,6 @@ function signMediaUrl(objectKey, expires) {
 }
 const socketsByUser = new Map();
 const attempts = new Map();
-const scrypt = promisify(scryptCallback);
-
 if (jwtSecret.length < 32) {
   console.warn("JWT_SECRET must be a unique random value of at least 32 characters.");
   if (process.env.NODE_ENV === "production") {
@@ -226,23 +223,7 @@ async function authRequired(req, res, next) {
   }
 }
 async function hashPassword(password) {
-  const salt = randomBytes(16);
-  const derived = await scrypt(password, salt, 64);
-  return "scrypt:" + salt.toString("hex") + ":" + Buffer.from(derived).toString("hex");
-}
-async function verifyPassword(password, stored) {
-  const parts = String(stored).split(":");
-  if (parts.length !== 3 || parts[0] !== "scrypt") return false;
-  try {
-    const actual = Buffer.from(await scrypt(password, Buffer.from(parts[1], "hex"), 64));
-    const expected = Buffer.from(parts[2], "hex");
-    return actual.length === expected.length && timingSafeEqual(actual, expected);
-  } catch {
-    return false;
-  }
-}
-async function issueToken(user, req) {
-  if (jwtSecret.length < 32) throw new Error("JWT_SECRET is not configured securely.");
+  const Secret.length < 32) throw new Error("JWT_SECRET is not configured securely.");
   const sessionId = randomUUID();
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
   await pool.query(
