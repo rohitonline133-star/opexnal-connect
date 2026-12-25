@@ -1,0 +1,58 @@
+name: Backend Auth Integration
+
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "tests/backend-auth.integration.test.ts"
+      - ".github/workflows/backend-auth-integration.yml"
+      - "package.json"
+      - "package-lock.json"
+  push:
+    branches: ["**"]
+    paths:
+      - "backend/**"
+      - "tests/backend-auth.integration.test.ts"
+      - ".github/workflows/backend-auth-integration.yml"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  auth-integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: opexnal_test
+          POSTGRES_PASSWORD: opexnal_test_password
+          POSTGRES_DB: opexnal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U opexnal_test -d opexnal_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://opexnal_test:opexnal_test_password@127.0.0.1:5432/opexnal_test
+      TEST_DATABASE_URL: postgresql://opexnal_test:opexnal_test_password@127.0.0.1:5432/opexnal_test
+      JWT_SECRET: test-only-jwt-secret-for-isolated-ci-database-2026
+      NODE_ENV: test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Apply migrations to disposable CI database
+        run: node backend/migrate.js
+      - name: Run first-party auth integration tests
+        run: node --import tsx --test tests/backend-auth.integration.test.ts
