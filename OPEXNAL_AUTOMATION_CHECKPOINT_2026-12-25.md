@@ -107,3 +107,45 @@ No merge, production deployment, production migration, production secret/configu
 - Compare against starting HEAD confirms only the intended six files across this run: checkpoint, `backend/password.js`, `backend/server.js`, `src/lib/account-security.ts`, and the two focused auth test files. No unrelated files were included.
 - Final source commit currently awaits GitHub Actions validation; do not claim the test/build/lint pass until the workflow completes.
 
+
+
+## Automation run 8 — P0 database-backed auth integration harness
+
+### Batch 3 — Module 01 / 01.02 Login, 01.10 Password Login, 01.19 Session Expiration; Module 24 / 24.04 Active Sessions and 24.12 Session Revocation; Module 30 entities users + auth_sessions
+- Starting commit: `285fbe08915b6acf2a02ad86c1748b654cde52bb`.
+- Dedupe evidence: reused the existing Express routes in `backend/server.js`, existing `backend/migrate.js`, existing `backend/schema.sql` and migrations, and existing `backend/password.js`. No duplicate login/session routes or schema were created.
+- Added `tests/backend-auth.integration.test.ts`:
+  - Starts the existing API against a disposable test PostgreSQL database.
+  - Seeds separate verified and unverified test users with scrypt password hashes.
+  - Exercises invalid password (401), unverified email (403), successful username login, database session persistence, authenticated /me, active-session listing, logout revocation, and DB-expired session rejection.
+  - Skips when `TEST_DATABASE_URL` is not configured; no production database is used.
+- Added `.github/workflows/backend-auth-integration.yml`:
+  - Starts PostgreSQL 16 as an ephemeral GitHub Actions service.
+  - Applies repository migrations only to that disposable CI database.
+  - Runs the focused integration test.
+- First workflow attempt `51794685179` failed before dependency installation because `actions/setup-node` npm cache could not find a committed lockfile in the GitHub checkout. The PostgreSQL service itself initialized successfully; migrations and tests were skipped.
+- Corrected workflow by removing npm cache dependency and using `npm install --no-audit --no-fund` (no lockfile generation is committed). Correction commit: `3902ca1bd9f0bd746d120441187d1b0ca0864317`.
+- New workflow rerun `51794782884` was QUEUED at checkpoint time. Main quality run `51794782975` was PENDING. No test pass is claimed.
+- Changed files:
+  - `tests/backend-auth.integration.test.ts` (added)
+  - `.github/workflows/backend-auth-integration.yml` (added)
+- Batch status: INTEGRATION TEST + EPHEMERAL CI HARNESS COMMITTED; VERIFICATION PENDING.
+- Feature statuses remain NOT VERIFIED until the real CI integration flow passes and the other Master Sheet requirements (including Android/Web and real two-user/permission cases) are evidenced.
+
+### Current run totals at this checkpoint
+- Feature implementation batches attempted: 3 supporting P0 code/test batches.
+- Master Sheet features fully VERIFIED: 0.
+- Supporting code/test batches committed: 3.
+- Batch 1: `01.08` + `24.13` helper attempt count aligned to three; helper tests updated.
+- Batch 2: `01.10` password hash helper extracted, strict stored-hash format validation added, unit tests added.
+- Batch 3: `01.02`, `01.10`, `01.19`, `24.04`, `24.12` database-backed auth/session integration harness added; Module 30 `users` and `auth_sessions` entities used, not assigned invented IDs.
+- Current PR HEAD: `3902ca1bd9f0bd746d120441187d1b0ca0864317`; PR remains OPEN, DRAFT, UNMERGED.
+- Current PR changed files: 55; commits: 154.
+
+### Next highest-priority work
+1. Recheck workflow `51794782884` and fix only exact test/migration/runtime diagnostics if any.
+2. Recheck Opexnal quality workflow `51794782975` for lint/build/typecheck/unit/security outcomes.
+3. If integration harness passes, expand the same isolated test DB coverage for login/session permission and error cases; do not mark features VERIFIED until all eight Master Sheet completion rules are satisfied.
+4. Keep `01.09` SMS OTP blocked pending provider configuration.
+5. Continue Module 30 entity/RLS verification, then Module 24 and Module 29. Do not start P1.
+
