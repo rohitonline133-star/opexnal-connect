@@ -52,16 +52,20 @@ test(
     const suffix = randomUUID().replaceAll("-", "").slice(0, 12);
     const verifiedId = randomUUID();
     const unverifiedId = randomUUID();
+    const attackerId = randomUUID();
     const verifiedUsername = `auth_ok_${suffix}`;
     const unverifiedUsername = `auth_wait_${suffix}`;
+    const attackerUsername = `auth_attacker_${suffix}`;
     const verifiedEmail = `auth-ok-${suffix}@opexnal.test`;
     const unverifiedEmail = `auth-wait-${suffix}@opexnal.test`;
+    const attackerEmail = `auth-attacker-${suffix}@opexnal.test`;
     const password = "Opexnal-Integration-Password-2026!";
     let child;
 
     try {
       const verifiedHash = await hashPassword(password);
       const unverifiedHash = await hashPassword(password);
+      const attackerHash = await hashPassword(password);
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,TRUE),($6,$7,$8,$9,$10,FALSE)",
         [
@@ -76,6 +80,10 @@ test(
           unverifiedHash,
           "Unverified Integration User",
         ],
+      );
+      await pool.query(
+        "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,TRUE)",
+        [attackerId, attackerUsername, attackerEmail, attackerHash, "Session Security Test User"],
       );
 
       const port = await reservePort();
@@ -138,6 +146,27 @@ test(
         sessionList.sessions.some((session) => session.id === claims.jti && session.current),
       );
 
+      const attackerLogin = await login(attackerEmail, password);
+      assert.strictEqual(attackerLogin.status, 200);
+      const attackerPayload = await attackerLogin.json();
+      const crossAccountRevoke = await fetch(
+        `${baseUrl}/api/v1/auth/sessions/${encodeURIComponent(claims.jti)}`,
+        {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${attackerPayload.accessToken}` },
+        },
+      );
+      assert.strictEqual(crossAccountRevoke.status, 404);
+      const ownerSessionAfterDeniedRevoke = await pool.query(
+        "SELECT revoked_at FROM auth_sessions WHERE id=$1 AND user_id=$2",
+        [claims.jti, verifiedId],
+      );
+      assert.strictEqual(ownerSessionAfterDeniedRevoke.rows[0].revoked_at, null);
+      const ownerStillAuthenticated = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(ownerStillAuthenticated.status, 200);
+
       const logout = await fetch(`${baseUrl}/api/v1/auth/logout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -168,7 +197,9 @@ test(
         child.kill("SIGTERM");
         await Promise.race([once(child, "exit"), delay(3000)]);
       }
-      await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [[verifiedId, unverifiedId]]);
+      await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [
+        [verifiedId, unverifiedId, attackerId],
+      ]);
       await pool.end();
     }
   },
