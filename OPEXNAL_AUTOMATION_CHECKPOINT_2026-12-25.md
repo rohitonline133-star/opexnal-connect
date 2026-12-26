@@ -149,3 +149,52 @@ No merge, production deployment, production migration, production secret/configu
 4. Keep `01.09` SMS OTP blocked pending provider configuration.
 5. Continue Module 30 entity/RLS verification, then Module 24 and Module 29. Do not start P1.
 
+
+
+## Automation run 9 — 2026-12-26
+
+### Start-of-run recheck
+- PR #106: OPEN, DRAFT, UNMERGED; base `main`; mergeable=true.
+- Starting HEAD: `e557216fddd3b61332092ec5cd08d67f94bc1e49`.
+- Starting changed files: 55.
+- Re-opened Library Master Sheet dated 2026-12-15. P0 includes Module 01 Auth, Module 30 Backend & Database, Module 24 Security, Module 29 Admin. Eight completion criteria remain mandatory; P1-P5 not started.
+- Exact Module 01 rows inspected: `01.02` Login, `01.08` Email OTP Verification, `01.09` SMS OTP Verification, `01.10` Password Login, `01.19` Session Expiration. Module 24 `24.04` Active Sessions, `24.12` Session Revocation, `24.13` OTP Rate Limiting. Module 30 entities referenced by the existing integration suite: `users`, `auth_sessions` (these are entity names, not invented Feature IDs).
+- Known inventory caveats retained: 1,751 mapped Feature-ID entries, 82 unmatched, Module 51 missing.
+
+### Batch A — P0 CI lint repair (supporting maintenance; not a feature completion)
+- Starting commit: `e557216fddd3b61332092ec5cd08d67f94bc1e49`.
+- Actual failing CI diagnostics from run `51794834174`, job `160125169257`: six Prettier errors across `backend/password.js`, `tests/backend-auth.integration.test.ts`, and `tests/backend-password.test.ts`. API syntax, production build and TypeScript had passed before lint stopped the job; unit/security tests were skipped because lint failed.
+- Fixed only the exact formatting diagnostics; no logic changes.
+- Commits:
+  - `517573ae94d3c1c40d157769d4c2104fe8ecaf9b` — `backend/password.js`
+  - `0086f2eb88816134b215886933b62f6dcc68f6f6` — `tests/backend-auth.integration.test.ts`
+  - `519b863e8806aff909cb849892adf9202fbf8f1b` — `tests/backend-password.test.ts`
+- Batch status: formatting correction committed; re-run CI queued at checkpoint time. Not a product feature and not marked VERIFIED.
+
+### Verification evidence from starting HEAD
+- Workflow run `51794834201`, Backend Auth Integration, completed SUCCESS. All seven job steps succeeded, including ephemeral PostgreSQL service initialization, dependency installation, repository migrations to the disposable CI database, and `node --import tsx --test tests/backend-auth.integration.test.ts`.
+- This provides actual isolated DB/API evidence for Module 01 `01.02` and `01.10` login behavior, `01.19` session expiry, Module 24 `24.04` active session listing and `24.12` current-session revocation, plus Module 30 `users` and `auth_sessions` entities.
+- This is not full Master Sheet verification: no UI/Android/Web two-user interaction evidence; no cross-user session-revocation authorization case; no complete RLS proof. Those Feature IDs remain PARTIAL/TESTED, NOT VERIFIED.
+- Opex AI Python Checks run `51794834146`: SUCCESS.
+- iOS platform validation run `51794834203`: SUCCESS.
+- Polyglot service checks run `51794834237`: SUCCESS.
+- Opexnal quality checks run `51794834174`: FAILURE solely at targeted Prettier lint; exact six formatting diagnostics recorded above. Unit/security tests and subsequent steps were skipped.
+- Vercel status contexts on starting HEAD were SUCCESS; these are preview status contexts, not proof of Render API or PostgreSQL service health.
+
+### Batch ledger and changed files
+- Feature implementation batches: 0 in this run.
+- Supporting maintenance batch: 1 attempted and committed.
+- Changed files in this run:
+  - `backend/password.js` — formatting only.
+  - `tests/backend-auth.integration.test.ts` — formatting only.
+  - `tests/backend-password.test.ts` — formatting only.
+- No local shell test/lint/build command was available in this GitHub-only run. No production DB, deployment, migration, secret, service, billing or PR merge action was performed.
+
+### Next highest-priority work
+1. Inspect new CI runs triggered by the formatting commits and confirm targeted lint plus full quality tests.
+2. Extend isolated PostgreSQL auth tests with a second user attempting to access/revoke another user's session; test authorization denial and ensure no cross-account data leakage.
+3. Reconcile the three-attempt helper/database policy only if current branch evidence still shows divergence; avoid changing already-aligned code.
+4. Keep `01.09` SMS OTP BLOCKED until an approved provider contract/configuration exists.
+5. Continue Module 30 entity/RLS verification, then Module 24 and Module 29, preserving exact source IDs and no fabricated identifiers.
+6. Do not advance to P1 until the P0 exit gate is satisfied.
+
