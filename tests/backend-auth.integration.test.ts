@@ -134,7 +134,9 @@ test(
       });
       assert.strictEqual(sessions.status, 200);
       const sessionList = await sessions.json();
-      assert.ok(sessionList.sessions.some((session) => session.id === claims.jti && session.current));
+      assert.ok(
+        sessionList.sessions.some((session) => session.id === claims.jti && session.current),
+      );
 
       const logout = await fetch(`${baseUrl}/api/v1/auth/logout`, {
         method: "POST",
@@ -150,7 +152,9 @@ test(
       assert.strictEqual(secondLogin.status, 200);
       const secondPayload = await secondLogin.json();
       const secondClaims = jwt.decode(secondPayload.accessToken);
-      assert.ok(secondClaims && typeof secondClaims === "object" && typeof secondClaims.jti === "string");
+      assert.ok(
+        secondClaims && typeof secondClaims === "object" && typeof secondClaims.jti === "string",
+      );
       await pool.query(
         "UPDATE auth_sessions SET expires_at=NOW()-INTERVAL '1 second' WHERE id=$1 AND user_id=$2",
         [secondClaims.jti, verifiedId],
