@@ -78,6 +78,26 @@ describe("Authentication & Account Security Engine", () => {
     assert.ok(res2.cooldownRemainingMs > 0);
   });
 
+  test("OTP protection: delivery failure does not consume the resend cooldown and can be retried", async () => {
+    const testDestination = "user_otp_delivery_retry@opexnal.test";
+    const failed = await requestOtp(testDestination, "email", async () => {
+      throw new Error("provider unavailable");
+    });
+    assert.strictEqual(failed.success, false);
+    assert.match(failed.message, /delivery failed/i);
+
+    let deliveredCode = "";
+    const retried = await requestOtp(
+      testDestination,
+      "email",
+      async (_destination, _type, code) => {
+        deliveredCode = code;
+      },
+    );
+    assert.strictEqual(retried.success, true);
+    assert.match(deliveredCode, /^\d{6}$/);
+  });
+
   test("OTP protection: validates correct code and rejects invalid attempts with attempt limits", async () => {
     const testDestination = "user_otp_check@opexnal.test";
     let deliveredCode = "";
@@ -116,6 +136,35 @@ describe("Authentication & Account Security Engine", () => {
         "Hardcoded 123456 code must NOT bypass OTP verification",
       );
     }
+  });
+
+  test("OTP protection: locks the code after the configured failed-attempt limit", async () => {
+    const testDestination = "user_otp_lockout@opexnal.test";
+    let deliveredCode = "";
+    const requested = await requestOtp(
+      testDestination,
+      "email",
+      async (_destination, _type, code) => {
+        deliveredCode = code;
+      },
+    );
+    assert.strictEqual(requested.success, true);
+    assert.match(deliveredCode, /^\d{6}$/);
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const result = verifyOtp(testDestination, "000000");
+      assert.strictEqual(result.valid, false);
+      if (attempt === 0) assert.match(result.error || "", /2 attempts remaining/);
+      if (attempt === 1) assert.match(result.error || "", /1 attempt remaining/);
+      if (attempt === 2) assert.match(result.error || "", /0 attempts remaining/);
+    }
+
+    const afterLimit = verifyOtp(testDestination, deliveredCode);
+    assert.strictEqual(afterLimit.valid, false);
+    assert.match(afterLimit.error || "", /too many failed attempts/i);
+    const reused = verifyOtp(testDestination, deliveredCode);
+    assert.strictEqual(reused.valid, false);
+    assert.match(reused.error || "", /no verification code requested/i);
   });
 
   // 4. Two-Factor Authentication & Backup Codes
