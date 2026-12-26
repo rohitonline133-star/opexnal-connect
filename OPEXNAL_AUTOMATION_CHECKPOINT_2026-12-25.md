@@ -227,3 +227,17 @@ No merge, production deployment, production migration, production secret/configu
 - Module 30: `users` and `auth_sessions` entities exercised by ephemeral CI DB only; no RLS audit or live service health verification.
 - Current latest code commit: `46d9ea12b8d828ef8d30624b9251f44ace6ad39e`; checkpoint file is then committed separately.
 - Next highest-priority work: wait for/inspect run `51960244320` and `51960244365`; fix only concrete diagnostics. If passing, extend isolated authorization tests for logout-all/session ownership and then continue Module 30 RLS audit from actual schema/migrations. Do not move to P1 before P0 exit gate.
+
+
+### Additional read-only Module 30 RLS inventory finding
+- Inspected `backend/schema.sql` (blob `53f071cf2e9e224f542f23568ec09cd2e08a6f4c`), `backend/migrations/20261022_first_party_security_social.sql` (blob `e37e36c71238f936ee239e6d70a872db8514922c`), and `backend/migrations/20261214_event_outbox.sql` (blob `e6fcb3a9abd9e8654b404a38b5cbe31847cc4373`) at the feature branch.
+- None of these three SQL files contains `ENABLE ROW LEVEL SECURITY`, `CREATE POLICY`, or an RLS statement. This is a scoped source inspection, not an exhaustive audit of all 45 entity tables or any Supabase dashboard policy state.
+- Module 30 RLS verification therefore remains BLOCKED/NOT VERIFIED. Do not add blanket RLS or run a production migration without a complete table-by-table policy design and isolated Supabase-compatible tests; the current backend uses direct PostgreSQL access and an unreviewed blanket policy could break legitimate server access.
+
+### CI update after Batch B
+- Push quality run `51960244365`: CANCELLED during dependency installation; lint/build/typecheck/tests did not execute.
+- PR quality run `51960249516`: CANCELLED during dependency installation; no validation result.
+- Push auth integration run `51960244320`: still IN_PROGRESS at last inspection; dependency installation still running.
+- PR auth integration run `51960249508`: still IN_PROGRESS at last inspection; dependency installation still running.
+- This does not invalidate the earlier successful isolated auth integration run `51794834201` at the earlier source HEAD, but Batch B's new cross-account denial assertion has not yet been executed successfully.
+- Current branch head after the latest checkpoint update is recorded by the next PR read; code commit for Batch B remains `46d9ea12b8d828ef8d30624b9251f44ace6ad39e`.
