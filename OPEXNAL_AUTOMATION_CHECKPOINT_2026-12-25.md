@@ -198,3 +198,32 @@ No merge, production deployment, production migration, production secret/configu
 5. Continue Module 30 entity/RLS verification, then Module 24 and Module 29, preserving exact source IDs and no fabricated identifiers.
 6. Do not advance to P1 until the P0 exit gate is satisfied.
 
+
+
+### Batch B — P0 cross-account session-revocation authorization test
+- Starting commit: `8742bff6cc86ff97411849cc3ca72f26b651ceb6`.
+- Exact Master Sheet ID: Module 24 / `24.12` Session Revocation. Related Module 01 / `01.19` Session Expiration; Module 30 entity `auth_sessions` (entity name only, not a Feature ID).
+- Dedupe evidence: reused existing `DELETE /api/v1/auth/sessions/:sessionId` endpoint in `backend/server.js`; it updates only where both session ID and authenticated `user_id` match and returns 404 when no row matches. No route/schema duplication.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Added a third verified test user in the disposable PostgreSQL fixture. That user attempts to revoke the first user's session; test expects 404, checks the owner's `revoked_at` remains NULL, and confirms the owner remains authenticated.
+- Commit: `46d9ea12b8d828ef8d30624b9251f44ace6ad39e`.
+- Status: TEST ADDED; CI IN PROGRESS; NOT VERIFIED. The test is limited to the isolated GitHub Actions database and makes no production changes.
+- New workflow evidence for this commit:
+  - Push Backend Auth Integration run `51960244320`: IN_PROGRESS.
+  - Push Opexnal quality checks run `51960244365`: PENDING.
+  - PR Backend Auth Integration run `51960249508`: QUEUED.
+  - PR Opexnal quality checks run `51960249516`: PENDING.
+  - PR Opex AI Python Checks run `51960249404`: QUEUED.
+  - PR iOS validation run `51960249481`: QUEUED.
+  - PR Polyglot checks run `51960249458`: PENDING.
+- Exact diff reviewed: only adds isolated attacker fixture, cross-account DELETE request, 404 assertion, database non-revocation assertion, owner token still valid assertion, and cleanup for the extra test user.
+- No local test/lint/build command was available. No deployment, merge, production DB access, production migration, secret/configuration change, service/billing action, or external message was performed.
+
+### Run 9 current totals and resume point
+- Supporting batches committed: 2 (one exact Prettier CI repair; one cross-account session-revocation security test).
+- Product Feature batches fully VERIFIED: 0.
+- Module 01 IDs covered by existing passing isolated CI test at prior source HEAD: `01.02`, `01.10`, `01.19` (still not full 8-rule VERIFIED).
+- Module 24: `24.04` and `24.12` isolated test coverage; `24.13` helper policy aligned to three attempts in prior run but distributed rate limiting remains PARTIAL.
+- Module 30: `users` and `auth_sessions` entities exercised by ephemeral CI DB only; no RLS audit or live service health verification.
+- Current latest code commit: `46d9ea12b8d828ef8d30624b9251f44ace6ad39e`; checkpoint file is then committed separately.
+- Next highest-priority work: wait for/inspect run `51960244320` and `51960244365`; fix only concrete diagnostics. If passing, extend isolated authorization tests for logout-all/session ownership and then continue Module 30 RLS audit from actual schema/migrations. Do not move to P1 before P0 exit gate.
