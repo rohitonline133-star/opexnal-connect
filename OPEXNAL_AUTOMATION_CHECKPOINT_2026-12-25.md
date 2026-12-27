@@ -295,3 +295,18 @@ No merge, production deployment, production migration, production secret/configu
 1. Recheck CI for commits `20d4cedb32e4c6f15e1b2420e8c05e5bdaa7a9c6` and `368cfeb31c7cdd07e3dd1a4ae08154de7e141cb1`; do not mark the added tests passed until the exact workflow steps succeed.
 2. Complete Module 30 entity-to-Supabase table mapping and RLS policy review; do not invent IDs for Module 30 entities.
 3. Continue Module 24 exact Feature IDs, then Module 29 exact Feature IDs. P1 remains gated until all P0 exit criteria are met.
+
+
+### Module 30 — entity-to-schema mapping audit (continued)
+- Read the full 45-entity / 18-service inventory from the Library Master Sheet and compared it with `backend/schema.sql`, all 7 backend migrations, and all 8 Supabase migrations on the current feature branch.
+- Found 38 unique `CREATE TABLE` names across those SQL sources. Exact-name matches against the 45 Master Sheet entity names: 14 — `users`, `profiles`, `posts`, `post_media`, `stories`, `story_views`, `follows`, `follow_requests`, `messages`, `conversations`, `conversation_members`, `notifications`, `blocks`, `audit_logs`.
+- 31 Master Sheet entity names had no exact-name `CREATE TABLE` match in those sources. Some possible aliases exist (for example `sessions` vs `auth_sessions`, `reports` vs `content_reports`, `muted_accounts` vs `mutes`, `media_assets` vs `media_objects`, `otp_verifications` vs email OTP tables); these are NOT counted as matches until a documented mapping is confirmed.
+- The 38 created table names include tables not listed in the Master Sheet (for example `auth_sessions`, `websocket_tickets`, `email_signup_otps`, `password_reset_tokens`, `user_blocks`, `user_restrictions`, `message_reactions`, and event outbox/inbox tables).
+- RLS finding is scoped: 22 public Supabase tables have RLS enabled in the inspected Supabase migrations, and storage-object policies exist; the separate Express/PostgreSQL schema and its 7 migrations have no RLS statements. This is source-code evidence only, not a live database policy check.
+- Status: MODULE 30 ENTITY MAPPING / RLS AUDIT PARTIAL; no schema changes made. Blocked on owner-approved entity mapping and isolated Supabase-compatible policy testing. No Feature IDs exist for these Module 30 entity rows in the source sheet.
+
+### CI update
+- Backend Auth Integration run `52117580204` (triggered by Batch 1 commit `20d4cedb32e4c6f15e1b2420e8c05e5bdaa7a9c6`) completed SUCCESS; all 7 job steps succeeded, including disposable PostgreSQL migrations and the integration test. This validates Batch 1's logout-all assertions.
+- Quality run `52117580162` completed CANCELLED after API syntax, production build, typecheck, and changed-file lint succeeded; unit/security test step was cancelled. It does not validate the full quality suite.
+- Latest PR checks for current HEAD `abb97a3dedc1d006c54a5d9472d7c1de510ba9f7`: Backend Auth Integration run `52117822852` and Opexnal quality run `52117822899` were still in progress at checkpoint update. Opex AI Python Checks run `52117822861` succeeded. iOS validation `52117822901` queued; Polyglot run `52117822860` pending.
+- Batch 2 commit `368cfeb31c7cdd07e3dd1a4ae08154de7e141cb1` cross-account logout-all assertion remains CI PENDING; do not mark tested until the latest auth run completes.
