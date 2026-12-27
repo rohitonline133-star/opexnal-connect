@@ -167,6 +167,49 @@ test(
       });
       assert.strictEqual(ownerStillAuthenticated.status, 200);
 
+      const unauthenticatedLogoutAll = await fetch(`${baseUrl}/api/v1/auth/logout-all`, {
+        method: "POST",
+      });
+      assert.strictEqual(unauthenticatedLogoutAll.status, 401);
+
+      const secondaryLogin = await login(verifiedEmail, password);
+      assert.strictEqual(secondaryLogin.status, 200);
+      const secondaryPayload = await secondaryLogin.json();
+      const secondaryClaims = jwt.decode(secondaryPayload.accessToken);
+      assert.ok(
+        secondaryClaims &&
+          typeof secondaryClaims === "object" &&
+          typeof secondaryClaims.jti === "string",
+      );
+
+      const logoutAll = await fetch(`${baseUrl}/api/v1/auth/logout-all`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(logoutAll.status, 200);
+      const logoutAllPayload = await logoutAll.json();
+      assert.strictEqual(logoutAllPayload.success, true);
+      assert.ok(logoutAllPayload.revokedCount >= 1);
+
+      const secondaryAfterLogoutAll = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${secondaryPayload.accessToken}` },
+      });
+      assert.strictEqual(secondaryAfterLogoutAll.status, 401);
+      const currentAfterLogoutAll = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(currentAfterLogoutAll.status, 200);
+
+      const logoutAllSessionState = await pool.query(
+        "SELECT id, revoked_at FROM auth_sessions WHERE id = ANY($1::uuid[]) AND user_id=$2",
+        [[claims.jti, secondaryClaims.jti], verifiedId],
+      );
+      const logoutAllRows = new Map(
+        logoutAllSessionState.rows.map((row) => [row.id, row.revoked_at]),
+      );
+      assert.strictEqual(logoutAllRows.get(claims.jti), null);
+      assert.ok(logoutAllRows.get(secondaryClaims.jti));
+
       const logout = await fetch(`${baseUrl}/api/v1/auth/logout`, {
         method: "POST",
         headers: { Authorization: `Bearer ${accessToken}` },
