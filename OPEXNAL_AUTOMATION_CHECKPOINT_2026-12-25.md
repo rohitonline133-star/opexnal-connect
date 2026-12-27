@@ -270,3 +270,28 @@ No merge, production deployment, production migration, production secret/configu
 3. Then continue Module 24 exact IDs and Module 29 exact IDs; no P1 until P0 exit gate.
 4. Keep SMS OTP `01.09` blocked until an approved SMS provider exists; keep distributed OTP throttling partial until shared-store implementation and tests exist.
 5. No merge, production deployment, production migration, production secret/configuration change, production DB access, service/billing mutation, or external message performed.
+
+
+### Batch 2 — P0 cross-account logout-all isolation
+- Starting commit: `20d4cedb32e4c6f15e1b2420e8c05e5bdaa7a9c6`.
+- Exact Master Sheet ID: Module 24 / `24.12` Session Revocation.
+- Dedupe evidence: extended the same existing disposable-PostgreSQL integration test and existing `POST /api/v1/auth/logout-all` route; no duplicate endpoint or schema.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Added a third-user attempt to invoke logout-all while the first user's session is active; asserts the owner remains authenticated and the owner's DB session remains unrevoked.
+- Commit: `368cfeb31c7cdd07e3dd1a4ae08154de7e141cb1`.
+- Status: TEST COMMITTED; CI PENDING; NOT VERIFIED. No local test command was available.
+
+### Module 30 — expanded RLS inventory (read-only audit batch)
+- Starting source HEAD for this audit: `185321bd40399f83cfcf5456994b44b288d94094`; code branch remained unchanged during inspection except the independent auth test commit above.
+- Master Sheet source: Module 30 has 45 core database entities and 18 backend services, with no Feature-ID column for these entities/services. No Feature IDs were fabricated.
+- Enumerated all 15 SQL migrations present in `backend/migrations` (7) and `supabase/migrations` (8), and inspected `backend/schema.sql`.
+- `backend/schema.sql` and all 7 backend migrations contained no RLS enablement/policy statements. This is the direct PostgreSQL schema used by the Express API; this does not prove runtime RLS state in any live database.
+- Supabase migrations include RLS enablement on 22 public tables: `profiles`, `user_roles`, `follows`, `follow_requests`, `blocks`, `mutes`, `audit_logs`, `posts`, `post_media`, `post_likes`, `post_saves`, `post_shares`, `post_comments`, `comment_likes`, `hashtags`, `post_hashtags`, `stories`, `story_views`, `content_reports`, `conversations`, `conversation_members`, `messages`. Separate storage-object policies exist for avatar, post-media, and story-media buckets.
+- The 22 Supabase RLS-enabled tables are not equivalent to all 45 Module 30 entity names; this is partial coverage only. No policy completeness, runtime enforcement, or cross-client RLS test was claimed.
+- Blocker: no connected Supabase project/database access and no safe isolated Supabase RLS test harness was available. Do not run production migrations or introduce blanket RLS. A table-by-table mapping and isolated policy test design is required.
+- Status: INVENTORY EVIDENCE RECORDED; MODULE 30 RLS REMAINS PARTIAL/BLOCKED.
+
+### Run 10 updated resume order
+1. Recheck CI for commits `20d4cedb32e4c6f15e1b2420e8c05e5bdaa7a9c6` and `368cfeb31c7cdd07e3dd1a4ae08154de7e141cb1`; do not mark the added tests passed until the exact workflow steps succeed.
+2. Complete Module 30 entity-to-Supabase table mapping and RLS policy review; do not invent IDs for Module 30 entities.
+3. Continue Module 24 exact Feature IDs, then Module 29 exact Feature IDs. P1 remains gated until all P0 exit criteria are met.
