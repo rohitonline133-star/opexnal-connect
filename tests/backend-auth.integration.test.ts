@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import pg from "pg";
 import jwt from "jsonwebtoken";
 import { hashPassword } from "../backend/password.js";
@@ -53,12 +53,16 @@ test(
     const verifiedId = randomUUID();
     const unverifiedId = randomUUID();
     const attackerId = randomUUID();
+    const otpLockedId = randomUUID();
+    const otpSuccessId = randomUUID();
     const verifiedUsername = `auth_ok_${suffix}`;
     const unverifiedUsername = `auth_wait_${suffix}`;
     const attackerUsername = `auth_attacker_${suffix}`;
     const verifiedEmail = `auth-ok-${suffix}@opexnal.test`;
     const unverifiedEmail = `auth-wait-${suffix}@opexnal.test`;
     const attackerEmail = `auth-attacker-${suffix}@opexnal.test`;
+    const otpLockedEmail = `auth-otp-lock-${suffix}@opexnal.test`;
+    const otpSuccessEmail = `auth-otp-success-${suffix}@opexnal.test`;
     const password = "Opexnal-Integration-Password-2026!";
     let child;
 
@@ -85,6 +89,33 @@ test(
         "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,TRUE)",
         [attackerId, attackerUsername, attackerEmail, attackerHash, "Session Security Test User"],
       );
+      await pool.query(
+        "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,FALSE),($6,$7,$8,$9,$10,FALSE)",
+        [
+          otpLockedId,
+          `auth_otp_lock_${suffix}`,
+          otpLockedEmail,
+          verifiedHash,
+          "OTP Lockout Test User",
+          otpSuccessId,
+          `auth_otp_success_${suffix}`,
+          otpSuccessEmail,
+          verifiedHash,
+          "OTP Single Use Test User",
+        ],
+      );
+      const otpLockedCode = "123456";
+      const otpSuccessCode = "654321";
+      const otpLockedHash = createHmac("sha256", testSecret)
+        .update(`${otpLockedId}:${otpLockedCode}`)
+        .digest("hex");
+      const otpSuccessHash = createHmac("sha256", testSecret)
+        .update(`${otpSuccessId}:${otpSuccessCode}`)
+        .digest("hex");
+      await pool.query(
+        "INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes'),($4,$5,$6,NOW()+INTERVAL '5 minutes')",
+        [randomUUID(), otpLockedId, otpLockedHash, randomUUID(), otpSuccessId, otpSuccessHash],
+      );
 
       const port = await reservePort();
       const baseUrl = `http://127.0.0.1:${port}`;
@@ -94,6 +125,7 @@ test(
           ...process.env,
           DATABASE_URL: databaseUrl,
           JWT_SECRET: testSecret,
+          OTP_PEPPER: testSecret,
           NODE_ENV: "test",
           PORT: String(port),
         },
@@ -113,6 +145,36 @@ test(
 
       const unverifiedLogin = await login(unverifiedEmail, password);
       assert.strictEqual(unverifiedLogin.status, 403);
+
+      const verifySignupOtp = (email, code) =>
+        fetch(`${baseUrl}/api/v1/auth/verify-signup-otp`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, code }),
+        });
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const invalidOtp = await verifySignupOtp(otpLockedEmail, "000000");
+        assert.strictEqual(invalidOtp.status, 400);
+      }
+      const lockedOtpState = await pool.query(
+        "SELECT attempts, used_at FROM email_signup_otps WHERE user_id=$1",
+        [otpLockedId],
+      );
+      assert.strictEqual(Number(lockedOtpState.rows[0].attempts), 3);
+      assert.ok(lockedOtpState.rows[0].used_at);
+      const lockedCorrectCode = await verifySignupOtp(otpLockedEmail, otpLockedCode);
+      assert.strictEqual(lockedCorrectCode.status, 400);
+
+      const validOtp = await verifySignupOtp(otpSuccessEmail, otpSuccessCode);
+      assert.strictEqual(validOtp.status, 200);
+      assert.strictEqual((await validOtp.json()).success, true);
+      const replayedOtp = await verifySignupOtp(otpSuccessEmail, otpSuccessCode);
+      assert.strictEqual(replayedOtp.status, 400);
+      const verifiedOtpUser = await pool.query(
+        "SELECT email_verified FROM users WHERE id=$1",
+        [otpSuccessId],
+      );
+      assert.strictEqual(verifiedOtpUser.rows[0].email_verified, true);
 
       const successfulLogin = await login(verifiedUsername, password);
       assert.strictEqual(successfulLogin.status, 200);
@@ -256,7 +318,7 @@ test(
         await Promise.race([once(child, "exit"), delay(3000)]);
       }
       await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [
-        [verifiedId, unverifiedId, attackerId],
+        [verifiedId, unverifiedId, attackerId, otpLockedId, otpSuccessId],
       ]);
       await pool.end();
     }
