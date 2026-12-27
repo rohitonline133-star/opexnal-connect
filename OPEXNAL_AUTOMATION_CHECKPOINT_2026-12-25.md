@@ -241,3 +241,32 @@ No merge, production deployment, production migration, production secret/configu
 - PR auth integration run `51960249508`: still IN_PROGRESS at last inspection; dependency installation still running.
 - This does not invalidate the earlier successful isolated auth integration run `51794834201` at the earlier source HEAD, but Batch B's new cross-account denial assertion has not yet been executed successfully.
 - Current branch head after the latest checkpoint update is recorded by the next PR read; code commit for Batch B remains `46d9ea12b8d828ef8d30624b9251f44ace6ad39e`.
+
+
+## Automation run 10 — 2026-12-27
+
+### Start-of-run repository and source checks
+- PR #106 re-opened: OPEN, DRAFT, UNMERGED; base `main`; head branch `feat/opex-ai-multimodal-agentic-foundation`; starting HEAD `af2af91b0b07eb5d7d99bd0016e21483aaf50ec9`; 55 changed files; 162 commits.
+- Current HEAD workflow evidence at start: Opex AI Python Checks, Opexnal quality checks, Polyglot service checks, Backend Auth Integration, and iOS platform validation all completed successfully. Backend Auth Integration run `51960394747` passed all 7 job steps, including disposable PostgreSQL startup, migration application, and auth integration tests. Quality run `51960394715` passed all validation steps including API syntax, production build, typecheck, changed-file lint, unit/security tests, Android web asset generation, and tracked-file byte scan.
+- Vercel commit status contexts on starting HEAD were SUCCESS; this is preview status only, not proof of Render/API/PostgreSQL production health. No production service health probe was made.
+- Re-opened Library Master Sheet `OPEXNAL — FINAL MASTER SHEET (BYTE-LEVEL)`, dated 2026-12-15. P0 remains Module 01 Auth, Module 30 Backend & Database, Module 24 Security, Module 29 Admin. Eight completion criteria remain mandatory. P1-P5 remain gated.
+- Exact source IDs confirmed: Module 01 `01.03` Logout, `01.19` Session Expiration; Module 24 `24.12` Session Revocation. Module 30 database entities have no Feature-ID column; do not invent IDs.
+- Inventory caveats retained: 1,751 mapped Feature-ID entries, 82 unmatched, Module 51 missing.
+
+### Batch 1 — P0 logout-all session revocation coverage
+- Starting commit: `af2af91b0b07eb5d7d99bd0016e21483aaf50ec9`.
+- Scope: add isolated PostgreSQL/API coverage for existing `POST /api/v1/auth/logout-all` without adding a duplicate route or changing production behavior.
+- Exact Master Sheet IDs: Module 01 / `01.03` Logout; Module 24 / `24.12` Session Revocation. Related `01.19` Session Expiration remains separately covered by existing test.
+- Dedupe evidence: re-used existing route in `backend/server.js`; handler updates only sessions where `user_id=req.user.id`, excludes current session, and returns `revokedCount`. Existing test already covers single-session logout, current-session revocation, expired-session rejection, active-session listing, and cross-account single-session revoke denial.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Added checks: unauthenticated logout-all returns 401; owner creates a second session; logout-all succeeds and reports at least one revocation; secondary session subsequently fails authenticated `/me` with 401; current session remains authenticated; database confirms current session remains unrevoked and secondary session is revoked.
+- Commit: `20d4cedb32e4c6f15e1b2420e8c05e5bdaa7a9c6`.
+- Status: TEST COMMITTED; CI PENDING at checkpoint write; NOT VERIFIED. No local test runner was available through this GitHub-only execution. The test requires the existing disposable `TEST_DATABASE_URL` GitHub Actions service.
+- No schema, API route, frontend, or production database was changed.
+
+### Run 10 resume / next work
+1. Recheck CI for commit `20d4cedb32e4c6f15e1b2420e8c05e5bdaa7a9c6`; only treat the added logout-all assertions as tested if the new Backend Auth Integration run succeeds.
+2. Continue P0 Module 30 inventory: inspect all tracked migrations and schema for RLS/policies and auth/session entity relationships. The three previously inspected SQL files alone were insufficient for an exhaustive conclusion. Do not add blanket RLS without table-by-table policy design and isolated compatibility tests.
+3. Then continue Module 24 exact IDs and Module 29 exact IDs; no P1 until P0 exit gate.
+4. Keep SMS OTP `01.09` blocked until an approved SMS provider exists; keep distributed OTP throttling partial until shared-store implementation and tests exist.
+5. No merge, production deployment, production migration, production secret/configuration change, production DB access, service/billing mutation, or external message performed.
