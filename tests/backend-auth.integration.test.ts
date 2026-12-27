@@ -167,6 +167,21 @@ test(
       });
       assert.strictEqual(ownerStillAuthenticated.status, 200);
 
+      const attackerLogoutAll = await fetch(`${baseUrl}/api/v1/auth/logout-all`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${attackerPayload.accessToken}` },
+      });
+      assert.strictEqual(attackerLogoutAll.status, 200);
+      const ownerAfterAttackerLogoutAll = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(ownerAfterAttackerLogoutAll.status, 200);
+      const ownerSessionAfterAttackerLogoutAll = await pool.query(
+        "SELECT revoked_at FROM auth_sessions WHERE id=$1 AND user_id=$2",
+        [claims.jti, verifiedId],
+      );
+      assert.strictEqual(ownerSessionAfterAttackerLogoutAll.rows[0].revoked_at, null);
+
       const unauthenticatedLogoutAll = await fetch(`${baseUrl}/api/v1/auth/logout-all`, {
         method: "POST",
       });
