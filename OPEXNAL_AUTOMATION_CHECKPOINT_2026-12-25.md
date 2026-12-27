@@ -310,3 +310,23 @@ No merge, production deployment, production migration, production secret/configu
 - Quality run `52117580162` completed CANCELLED after API syntax, production build, typecheck, and changed-file lint succeeded; unit/security test step was cancelled. It does not validate the full quality suite.
 - Latest PR checks for current HEAD `abb97a3dedc1d006c54a5d9472d7c1de510ba9f7`: Backend Auth Integration run `52117822852` and Opexnal quality run `52117822899` were still in progress at checkpoint update. Opex AI Python Checks run `52117822861` succeeded. iOS validation `52117822901` queued; Polyglot run `52117822860` pending.
 - Batch 2 commit `368cfeb31c7cdd07e3dd1a4ae08154de7e141cb1` cross-account logout-all assertion remains CI PENDING; do not mark tested until the latest auth run completes.
+
+
+### Batch 3 — P0 email OTP verification, lockout, and single-use coverage
+- Starting commit: `5b77380f03ffeb7e5fc0fef47ae2b22ca27261ff`.
+- Exact Master Sheet IDs: Module 01 / `01.08` Email OTP Verification; Module 24 / `24.13` OTP Rate Limiting.
+- Dedupe evidence: re-used existing `POST /api/v1/auth/verify-signup-otp`, existing `email_signup_otps` migration/table, and existing HMAC verification logic. No new route, schema, or provider integration was added.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Added two disposable test users and seeded HMAC-only OTP rows in the ephemeral PostgreSQL database. The child API receives a test-only OTP pepper; no email provider or external delivery is invoked.
+- Assertions: three invalid attempts persist `attempts=3` and invalidate the code; correct code after lockout remains rejected; a separate valid code verifies the email; replaying that code is rejected; verified state persists in `users.email_verified`.
+- Commit: `1c9306737dbd08a084d48d5c9dde08de79e1e3ea`.
+- Status: TEST COMMITTED; CI QUEUED at checkpoint creation; NOT VERIFIED until the exact integration run passes.
+- Scope limitation: this validates database-backed per-code attempt lockout and single-use behavior. It does NOT prove distributed request throttling; general `rateLimit()` still uses an in-process map and remains PARTIAL.
+
+### Run 10 current code/verification totals
+- Code/test batches committed: 3 (logout-all owner session preservation; cross-account logout-all isolation; email OTP DB lockout/single-use verification).
+- Module 30 read-only audit batches: 2 (RLS migration inventory; 45-entity mapping comparison), both PARTIAL/BLOCKED pending approved mapping and isolated Supabase policy tests.
+- No feature is VERIFIED to the full eight-rule Master Sheet standard. No UI/Android/Web two-user end-to-end proof was performed.
+- Latest code commit at this checkpoint: `1c9306737dbd08a084d48d5c9dde08de79e1e3ea`; latest checkpoint commit will be recorded by the next update.
+- Current push CI for the OTP batch: Backend Auth Integration run `52118182134` QUEUED; Opexnal quality run `52118182120` QUEUED.
+- Prior Batch 1 + Batch 2 integration suite at commit `5b77380f03ffeb7e5fc0fef47ae2b22ca27261ff`: Backend Auth Integration run `52117925721` SUCCESS, including migrations and test step.
