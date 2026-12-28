@@ -208,6 +208,16 @@ test(
       });
       assert.strictEqual(adminSecurityLogs.status, 200);
       assert.ok(Array.isArray((await adminSecurityLogs.json()).logs));
+      const invalidAdminReportFilter = await fetch(
+        `${baseUrl}/api/v1/admin/reports?status=invalid`,
+        { headers: { Authorization: `Bearer ${adminPayload.accessToken}` } },
+      );
+      assert.strictEqual(invalidAdminReportFilter.status, 400);
+      await pool.query("UPDATE users SET is_deactivated=TRUE WHERE id=$1", [adminId]);
+      const deactivatedAdminAccess = await fetch(`${baseUrl}/api/v1/admin/users`, {
+        headers: { Authorization: `Bearer ${adminPayload.accessToken}` },
+      });
+      assert.strictEqual(deactivatedAdminAccess.status, 403);
 
       const claims = jwt.decode(accessToken);
       assert.ok(claims && typeof claims === "object" && typeof claims.jti === "string");
