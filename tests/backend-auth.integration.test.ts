@@ -53,6 +53,7 @@ test(
     const verifiedId = randomUUID();
     const unverifiedId = randomUUID();
     const attackerId = randomUUID();
+    const adminId = randomUUID();
     const otpLockedId = randomUUID();
     const otpSuccessId = randomUUID();
     const verifiedUsername = `auth_ok_${suffix}`;
@@ -61,6 +62,8 @@ test(
     const verifiedEmail = `auth-ok-${suffix}@opexnal.test`;
     const unverifiedEmail = `auth-wait-${suffix}@opexnal.test`;
     const attackerEmail = `auth-attacker-${suffix}@opexnal.test`;
+    const adminUsername = `auth_admin_${suffix}`;
+    const adminEmail = `auth-admin-${suffix}@opexnal.test`;
     const otpLockedEmail = `auth-otp-lock-${suffix}@opexnal.test`;
     const otpSuccessEmail = `auth-otp-success-${suffix}@opexnal.test`;
     const password = "Opexnal-Integration-Password-2026!";
@@ -88,6 +91,10 @@ test(
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,TRUE)",
         [attackerId, attackerUsername, attackerEmail, attackerHash, "Session Security Test User"],
+      );
+      await pool.query(
+        "INSERT INTO users (id,username,email,password_hash,display_name,role,email_verified) VALUES ($1,$2,$3,$4,$5,'admin',TRUE)",
+        [adminId, adminUsername, `auth-admin-${suffix}@opexnal.test`, verifiedHash, "Admin Integration User"],
       );
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,FALSE),($6,$7,$8,$9,$10,FALSE)",
@@ -181,6 +188,26 @@ test(
       assert.strictEqual(sessionPayload.expiresIn, 3600);
       const accessToken = sessionPayload.accessToken;
       assert.ok(typeof accessToken === "string" && accessToken.length > 20);
+
+      const unauthenticatedAdminUsers = await fetch(`${baseUrl}/api/v1/admin/users`);
+      assert.strictEqual(unauthenticatedAdminUsers.status, 401);
+      const regularUserAdminUsers = await fetch(`${baseUrl}/api/v1/admin/users`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(regularUserAdminUsers.status, 403);
+      const adminLogin = await login(adminUsername, password);
+      assert.strictEqual(adminLogin.status, 200);
+      const adminPayload = await adminLogin.json();
+      const adminUsers = await fetch(`${baseUrl}/api/v1/admin/users`, {
+        headers: { Authorization: `Bearer ${adminPayload.accessToken}` },
+      });
+      assert.strictEqual(adminUsers.status, 200);
+      assert.ok(Array.isArray((await adminUsers.json()).users));
+      const adminSecurityLogs = await fetch(`${baseUrl}/api/v1/admin/security-logs`, {
+        headers: { Authorization: `Bearer ${adminPayload.accessToken}` },
+      });
+      assert.strictEqual(adminSecurityLogs.status, 200);
+      assert.ok(Array.isArray((await adminSecurityLogs.json()).logs));
 
       const claims = jwt.decode(accessToken);
       assert.ok(claims && typeof claims === "object" && typeof claims.jti === "string");
@@ -315,7 +342,7 @@ test(
         await Promise.race([once(child, "exit"), delay(3000)]);
       }
       await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [
-        [verifiedId, unverifiedId, attackerId, otpLockedId, otpSuccessId],
+        [verifiedId, unverifiedId, attackerId, adminId, otpLockedId, otpSuccessId],
       ]);
       await pool.end();
     }
