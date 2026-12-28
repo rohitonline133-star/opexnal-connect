@@ -94,7 +94,7 @@ test(
       );
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,role,email_verified) VALUES ($1,$2,$3,$4,$5,'admin',TRUE)",
-        [adminId, adminUsername, `auth-admin-${suffix}@opexnal.test`, verifiedHash, "Admin Integration User"],
+        [adminId, adminUsername, adminEmail, verifiedHash, "Admin Integration User"],
       );
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,FALSE),($6,$7,$8,$9,$10,FALSE)",
