@@ -170,10 +170,7 @@ test(
       assert.strictEqual((await validOtp.json()).success, true);
       const replayedOtp = await verifySignupOtp(otpSuccessEmail, otpSuccessCode);
       assert.strictEqual(replayedOtp.status, 400);
-      const verifiedOtpUser = await pool.query(
-        "SELECT email_verified FROM users WHERE id=$1",
-        [otpSuccessId],
-      );
+      const verifiedOtpUser = await pool.query("SELECT email_verified FROM users WHERE id=$1", [otpSuccessId]);
       assert.strictEqual(verifiedOtpUser.rows[0].email_verified, true);
 
       const successfulLogin = await login(verifiedUsername, password);
