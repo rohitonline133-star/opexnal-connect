@@ -59,3 +59,10 @@
 3. Continue P0 Module 24 distributed rate-limit feasibility only if a safe shared store contract/test harness exists; otherwise keep explicitly blocked.
 4. Complete P0 Module 29 admin authorization coverage and evidence.
 5. Do not advance to P1 until the P0 exit gate is met.
+
+## Final verification snapshot — 2026-12-28
+- Latest PR HEAD after checkpoint commit: `d074a425ab91a5a243ae8fe2d4fbe5fb1b6638a1`; PR #106 remains OPEN, DRAFT, UNMERGED. Latest metadata reports mergeable=true; mergeable_state remains unstable.
+- Latest Backend Auth Integration run for code commit `2b1cd0a862a1fcab3a0127425c34dcd46ed68b59`: run `52313591696` IN_PROGRESS; disposable PostgreSQL container initialization was still running. Migration and test steps had not started at last read.
+- Latest Opexnal quality run `52313591725`: CANCELLED before job steps were available. It did not validate the formatting repair or new admin assertions.
+- Vercel status contexts on checkpoint commit `d074a425ab91a5a243ae8fe2d4fbe5fb1b6638a1`: both PENDING. No production health assertion.
+- Checkpoint file readback confirmed 62 lines and exact contents were present. The checkpoint itself is a Markdown-only commit and did not produce a new relevant code test run.
