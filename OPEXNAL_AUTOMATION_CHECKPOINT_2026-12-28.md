@@ -66,3 +66,55 @@
 - Latest Opexnal quality run `52313591725`: CANCELLED before job steps were available. It did not validate the formatting repair or new admin assertions.
 - Vercel status contexts on checkpoint commit `d074a425ab91a5a243ae8fe2d4fbe5fb1b6638a1`: both PENDING. No production health assertion.
 - Checkpoint file readback confirmed 62 lines and exact contents were present. The checkpoint itself is a Markdown-only commit and did not produce a new relevant code test run.
+
+
+## Automation run — 2026-12-29
+
+### Start-of-run recheck
+- PR #106 remains OPEN, DRAFT, UNMERGED; base `main`.
+- Branch: `feat/opex-ai-multimodal-agentic-foundation`.
+- Starting HEAD: `8cd0336f10ae8f6e2f3ea6adb80458b04b68b8bc`.
+- PR at start: 175 commits, 56 changed files.
+- Master Sheet re-opened from Library: `OPEXNAL — FINAL MASTER SHEET (BYTE-LEVEL)`, dated 2026-12-15. P0 remains Modules 01, 30, 24, 29. Eight completion rules remain mandatory.
+- Inventory caveats retained: 1,751 mapped Feature-ID entries, 82 unmatched, Module 51 missing. No claim that all 1,833 are mapped.
+
+### Batch 1 — P0 Module 29 admin authorization integration test correction
+- Exact Feature IDs: `29.02` User Management, `29.10` Report Management, `29.19` Audit Logs, `29.20` Security Dashboard.
+- Starting commit: `8cd0336f10ae8f6e2f3ea6adb80458b04b68b8bc`.
+- Existing CI run `52313705318` failed in the integration test with expected 403 / actual 401 at the deactivated-admin request. Code inspection confirmed the active-session authentication query rejects deactivated users first with 401, before the admin role guard can return 403. This is the correct existing security behavior; the test expectation was wrong.
+- Existing CI run `52313705269` also reported one Prettier failure at `tests/backend-auth.integration.test.ts:180`.
+- Changed only `tests/backend-auth.integration.test.ts`: corrected deactivated-admin expectation to 401 and applied the exact Prettier line wrap.
+- Commit: `9379ef6e64756166e695fd219627faa9157a8048`.
+- Status: TEST FIX COMMITTED; NOT VERIFIED. New Backend Auth Integration run `52533392954` and Opexnal quality run `52533392992` were queued when checked. No successful result is claimed.
+
+### Batch 2 — P0 Module 30 entity / Supabase RLS inventory audit
+- Exact Feature IDs: none. The Master Sheet lists 45 Core Database Entities and 18 Backend Services without Feature-ID values; no synthetic IDs were assigned.
+- Read-only inspection: `backend/schema.sql`, backend migration directory, and all 8 listed Supabase migration files.
+- Supabase migration inventory observed 22 RLS-enabled tables and 62 named policies across four migrations:
+  - `20260813151138_3696e89b-d836-43d4-9626-6d7360c82f55.sql`: profiles, user_roles, follows, follow_requests, blocks, mutes, audit_logs (17 policies).
+  - `20260814035829_ecb68934-5db7-43fc-8991-fa52d7b48335.sql`: posts, post_media, post_likes, post_saves, post_shares, post_comments, comment_likes, hashtags, post_hashtags (24 policies).
+  - `20260816053825_541e2c4e-88e2-46b3-81ca-b851f243c87b.sql`: stories, story_views, content_reports (11 policies).
+  - `20260817082058_55e90594-d6a1-4f0d-a5a2-4e2a14de9279.sql`: conversations, conversation_members, messages (10 policies).
+- Dedupe / mapping finding: the first-party PostgreSQL schema and Supabase schema use overlapping but non-identical entity names and are separate persistence paths. Examples in the Master Sheet such as accounts, devices, otp_verifications, reels, highlights, message_media, groups, group_members, privacy_settings, security_events, login_history, moderation_actions, support_tickets, feature_flags, media_assets, content_insights, and scheduled_posts were not all matched to a same-named table in the inspected first-party schema. No table or migration was created to force a name match.
+- Status: INVENTORY INSPECTED; NOT VERIFIED. RLS SQL presence is not proof that policies execute correctly against a live Supabase project. No Supabase project connection, live data query, migration, or production operation was performed.
+- Files changed by this audit: none.
+
+### CI snapshot after Batch 1
+- Push-triggered Backend Auth Integration run `52533392954`: QUEUED at last check.
+- Push-triggered Opexnal quality checks run `52533392992`: QUEUED at last check.
+- Prior run `52313705267` Opex AI Python Checks: SUCCESS.
+- Prior run `52313705301` Polyglot service checks: FAILURE overall; Julia, scripting, .NET, Scala, Go/Rust/Python/Node, JVM and C++ jobs succeeded; Swift job was cancelled.
+- Prior run `52313705269` quality: production build and typecheck succeeded; targeted lint failed on the now-corrected Prettier formatting; unit/security tests were skipped.
+- Prior run `52313705318` auth integration: disposable PostgreSQL container and migrations succeeded; the test failed on the incorrect 403 expectation described above.
+- Vercel contexts on commit `9379ef6e64756166e695fd219627faa9157a8048`: one pending. These are preview status contexts, not production service-health evidence.
+
+### Current blockers and next P0 work
+1. Re-check runs `52533392954` and `52533392992`; address only actual diagnostics.
+2. Module 30: reconcile all 45 entity names against both PostgreSQL and Supabase schemas, then add isolated policy tests for missing/incorrect RLS coverage. Blocked on an isolated Supabase-compatible test harness and reliable policy fixtures; do not use production data.
+3. Module 24 / `24.13` OTP Rate Limiting remains PARTIAL: the general limiter is process-local; no Redis/shared quota store is configured.
+4. Module 01 / `01.09` SMS OTP remains BLOCKED because SMS delivery/provider configuration is absent.
+5. Module 29 IDs `29.02`, `29.10`, `29.19`, `29.20` remain NOT VERIFIED until the new integration run passes and the full Master Sheet UI/API/DB/real-user/permission/error/Android/Web gates are satisfied.
+6. Do not advance to P1 before P0 exit criteria are met.
+
+### Safety
+- No PR merge, deployment/promotion, production migration, production secret/config change, service/billing mutation, production database access, or external communication was performed.
