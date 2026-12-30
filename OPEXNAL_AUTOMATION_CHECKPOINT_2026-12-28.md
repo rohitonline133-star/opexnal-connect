@@ -118,3 +118,31 @@
 
 ### Safety
 - No PR merge, deployment/promotion, production migration, production secret/config change, service/billing mutation, production database access, or external communication was performed.
+
+
+## Automation run — 2026-12-30 (batch 1 checkpoint)
+
+### Start-of-run recheck
+- PR #106: OPEN, DRAFT, UNMERGED; base `main`; mergeable=true.
+- Starting HEAD: `80f45511f12fb3c2a23701dc08cbeb502891f6a5`.
+- Branch: `feat/opex-ai-multimodal-agentic-foundation`.
+- PR at start: 177 commits, 56 changed files.
+- Re-opened Library master sheet `OPEXNAL — FINAL MASTER SHEET (BYTE-LEVEL)`, dated 2026-12-15. P0 order remains Modules 01, 30, 24, 29. All eight completion rules remain required.
+- Inventory caveats retained: 1,751 mapped Feature-ID entries, 82 unmatched, Module 51 missing; do not infer full mapping.
+
+### Batch 1 — P0 OTP request validation and per-email throttling test coverage
+- Starting commit: `80f45511f12fb3c2a23701dc08cbeb502891f6a5`.
+- Exact Feature IDs: Module 01 `01.08` Email OTP Verification; Module 24 `24.13` OTP Rate Limiting.
+- Dedupe evidence: reused existing `POST /api/v1/auth/verify-signup-otp`, its existing email/code validation, HMAC verification, three-attempt database lockout and in-process email/IP limiter. No new route, schema, provider or runtime behavior was introduced.
+- Updated `tests/backend-auth.integration.test.ts`:
+  - malformed/missing email and non-six-digit codes return 400;
+  - malformed input does not increment OTP attempts or consume the OTP row;
+  - existing three-invalid-code lockout and successful single-use verification remain covered;
+  - fifth valid-shape request for one email is still denied by the OTP record lockout, and the sixth request is throttled with 429 by the existing five-per-email limiter.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Commit: `9205b70c17bec810055e8f41b428019eb38e15f8`.
+- Status: TEST COVERAGE COMMITTED; NOT VERIFIED. No local test command ran in this connector-only run. Push-triggered workflows for this commit were QUEUED at the last read: Backend Auth Integration `52762641260`, Opexnal quality `52762641251`, Opex AI Python `52762641361`, iOS validation `52762641422`, Polyglot `52762641191`.
+- Earlier workflow snapshot on prior HEAD: Backend Auth Integration, Opexnal quality and Opex AI Python Checks succeeded; Polyglot overall failed only because its Swift job was cancelled while its other listed language jobs passed; iOS simulator validation was cancelled. No product deployment health was established.
+
+### Next batch after this checkpoint
+- P0 Module 29 `29.10` Report Management and `29.19` Audit Logs: extend the existing disposable-PostgreSQL integration test to verify admin report status update, permission denial for a normal user, persisted review metadata and corresponding audit-log row. Reuse existing route and tables; do not create a new endpoint/schema.
