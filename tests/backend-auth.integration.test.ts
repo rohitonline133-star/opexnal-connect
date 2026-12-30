@@ -54,6 +54,7 @@ test(
     const unverifiedId = randomUUID();
     const attackerId = randomUUID();
     const adminId = randomUUID();
+    const reportId = randomUUID();
     const otpLockedId = randomUUID();
     const otpSuccessId = randomUUID();
     const verifiedUsername = `auth_ok_${suffix}`;
@@ -95,6 +96,10 @@ test(
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,role,email_verified) VALUES ($1,$2,$3,$4,$5,'admin',TRUE)",
         [adminId, adminUsername, adminEmail, verifiedHash, "Admin Integration User"],
+      );
+      await pool.query(
+        "INSERT INTO content_reports (id,reporter_id,target_type,target_id,reason,details) VALUES ($1,$2,'user',$3,'spam','Admin integration report')",
+        [reportId, verifiedId, attackerId],
       );
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,FALSE),($6,$7,$8,$9,$10,FALSE)",
@@ -229,6 +234,65 @@ test(
       });
       assert.strictEqual(adminSecurityLogs.status, 200);
       assert.ok(Array.isArray((await adminSecurityLogs.json()).logs));
+      const regularUserReportAction = await fetch(
+        `${baseUrl}/api/v1/admin/reports/${reportId}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status: "reviewed", actionNotes: "must be denied" }),
+        },
+      );
+      assert.strictEqual(regularUserReportAction.status, 403);
+      const invalidAdminReportAction = await fetch(
+        `${baseUrl}/api/v1/admin/reports/${reportId}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${adminPayload.accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status: "invalid", actionNotes: "invalid action" }),
+        },
+      );
+      assert.strictEqual(invalidAdminReportAction.status, 400);
+      const adminReportAction = await fetch(
+        `${baseUrl}/api/v1/admin/reports/${reportId}`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${adminPayload.accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ status: "reviewed", actionNotes: "Reviewed in integration test." }),
+        },
+      );
+      assert.strictEqual(adminReportAction.status, 200);
+      assert.deepStrictEqual((await adminReportAction.json()).report, {
+        id: reportId,
+        status: "reviewed",
+      });
+      const persistedReportReview = await pool.query(
+        "SELECT status,reviewed_by,reviewed_at,action_notes FROM content_reports WHERE id=$1",
+        [reportId],
+      );
+      assert.strictEqual(persistedReportReview.rows[0].status, "reviewed");
+      assert.strictEqual(persistedReportReview.rows[0].reviewed_by, adminId);
+      assert.ok(persistedReportReview.rows[0].reviewed_at);
+      assert.strictEqual(
+        persistedReportReview.rows[0].action_notes,
+        "Reviewed in integration test.",
+      );
+      const reportAudit = await pool.query(
+        "SELECT actor_id,action,target_type,target_id,metadata->>'status' AS status FROM audit_logs WHERE target_id=$1 AND action='report.reviewed'",
+        [reportId],
+      );
+      assert.strictEqual(reportAudit.rowCount, 1);
+      assert.strictEqual(reportAudit.rows[0].actor_id, adminId);
+      assert.strictEqual(reportAudit.rows[0].target_type, "report");
+      assert.strictEqual(reportAudit.rows[0].status, "reviewed");
       const invalidAdminReportFilter = await fetch(
         `${baseUrl}/api/v1/admin/reports?status=invalid`,
         { headers: { Authorization: `Bearer ${adminPayload.accessToken}` } },
@@ -372,6 +436,10 @@ test(
         child.kill("SIGTERM");
         await Promise.race([once(child, "exit"), delay(3000)]);
       }
+      await pool.query("DELETE FROM audit_logs WHERE target_id=$1 OR actor_id=$2", [
+        reportId,
+        adminId,
+      ]);
       await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [
         [verifiedId, unverifiedId, attackerId, adminId, otpLockedId, otpSuccessId],
       ]);
