@@ -159,6 +159,21 @@ test(
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ email, code }),
         });
+      const malformedOtpRequests = await Promise.all([
+        verifySignupOtp("", otpLockedCode),
+        verifySignupOtp("not-an-email", otpLockedCode),
+        verifySignupOtp(otpLockedEmail, "12345"),
+        verifySignupOtp(otpLockedEmail, "1234567"),
+      ]);
+      for (const malformedOtp of malformedOtpRequests) {
+        assert.strictEqual(malformedOtp.status, 400);
+      }
+      const otpStateAfterMalformedInput = await pool.query(
+        "SELECT attempts, used_at FROM email_signup_otps WHERE user_id=$1",
+        [otpLockedId],
+      );
+      assert.strictEqual(Number(otpStateAfterMalformedInput.rows[0].attempts), 0);
+      assert.strictEqual(otpStateAfterMalformedInput.rows[0].used_at, null);
       for (let attempt = 0; attempt < 3; attempt += 1) {
         const invalidOtp = await verifySignupOtp(otpLockedEmail, "000000");
         assert.strictEqual(invalidOtp.status, 400);
@@ -171,6 +186,10 @@ test(
       assert.ok(lockedOtpState.rows[0].used_at);
       const lockedCorrectCode = await verifySignupOtp(otpLockedEmail, otpLockedCode);
       assert.strictEqual(lockedCorrectCode.status, 400);
+      const fifthOtpAttempt = await verifySignupOtp(otpLockedEmail, "000000");
+      assert.strictEqual(fifthOtpAttempt.status, 400);
+      const rateLimitedOtpAttempt = await verifySignupOtp(otpLockedEmail, "000000");
+      assert.strictEqual(rateLimitedOtpAttempt.status, 429);
 
       const validOtp = await verifySignupOtp(otpSuccessEmail, otpSuccessCode);
       assert.strictEqual(validOtp.status, 200);
