@@ -243,3 +243,19 @@
 3. Module 24 `24.13`: distributed rate limiting remains blocked without a shared store.
 4. Module 29: further role/permission coverage only after higher-priority Module 30 work.
 5. Do not advance to P1 until P0 exit gates are met.
+
+
+## CI recheck — 2026-12-30 final snapshot
+- Backend Auth Integration run `52762641260` for the first OTP test commit `9205b70c17bec810055e8f41b428019eb38e15f8`: SUCCESS. Steps included disposable PostgreSQL initialization, dependency installation, migrations and the integration test command. This validates batch 1 as present at that earlier commit only; it does not prove later batch 2–4 assertions.
+- Latest Backend Auth Integration run `52762924905` for the current PR revision: IN PROGRESS at dependency installation; migration and test steps had not started at the last read.
+- Latest Opexnal quality run `52762924924`: CANCELLED during dependency installation; build, typecheck, lint and unit/security steps were skipped. No quality success is claimed.
+- Opex AI Python Checks run `52762925151`: SUCCESS (dependency installation, lint, compile and tests).
+- Polyglot service checks run `52762924882`: IN PROGRESS; several jobs were cancelled while some language jobs succeeded. No overall success is claimed.
+- iOS platform validation run `52762925038`: QUEUED.
+- Latest checkpoint commit `3d8379620cb0e4d3d21bb36e34da5430467e076c`: Vercel preview status contexts both PENDING at last read. These are not production health evidence.
+- No Render service ID was verified in this run; no Render account-wide service listing or production probe was performed.
+
+## Stop/resume note
+- Stop this run without further code writes while the latest auth integration workflow is still installing dependencies. On resume, re-read PR head, this checkpoint, and the workflow runs before any edit.
+- First next task remains P0 Module 30: semantic alias/column/ownership mapping for the 31 unmatched entities. Feature IDs are not supplied for Module 30 entities; use `N/A — no Feature ID in source`.
+- Do not add missing tables or RLS policies until semantic mapping and isolated Supabase-compatible tests are available.
