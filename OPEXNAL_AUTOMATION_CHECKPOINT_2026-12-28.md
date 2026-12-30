@@ -212,3 +212,34 @@
 3. Module 24 `24.13`: shared/distributed limiter remains blocked until a supported shared store contract and isolated test service are available.
 4. Module 29: follow-up role/permission coverage only after the above higher-priority Module 30 work.
 5. Do not advance to P1 until P0 exit gates are met.
+
+
+### Batch 5 — P0 Module 30 cross-schema entity reconciliation (read-only audit)
+- Starting commit: `a2f02294c538e583ea29a89c42f6ce831b24548a`.
+- Feature IDs: `N/A — the Master Sheet's 45 Core Database Entities and 18 Backend Services tables contain no Feature-ID column`. No IDs were invented.
+- Inspected `backend/schema.sql`, all 7 files under `backend/migrations/`, and all 8 SQL files under `supabase/migrations/` on the current feature branch.
+- Exact-name mapping of the 45 Master Sheet entities:
+  - First-party PostgreSQL exact matches: 12 — `users`, `posts`, `post_media`, `stories`, `story_views`, `follows`, `follow_requests`, `messages`, `conversations`, `conversation_members`, `notifications`, `audit_logs`.
+  - Supabase exact matches: 12 — `profiles`, `posts`, `post_media`, `stories`, `story_views`, `follows`, `follow_requests`, `messages`, `conversations`, `conversation_members`, `blocks`, `audit_logs`.
+  - Union of exact-name matches across both persistence paths: 14 — `users`, `profiles`, `posts`, `post_media`, `stories`, `story_views`, `follows`, `follow_requests`, `messages`, `conversations`, `conversation_members`, `notifications`, `blocks`, `audit_logs`.
+  - 31 Master Sheet entities have no exact-name table match in either inspected path. Do not assume similarly named tables are semantic aliases without column, constraint, and ownership evidence.
+- Backend SQL contains no RLS enablement statements. Supabase SQL has RLS enabled on 22 tables with 62 policy definitions (from the inspected migration files). SQL presence is not live policy verification.
+- No files changed by this audit; no database connection or migration executed.
+- Status: INVENTORY RECONCILED AT EXACT-NAME LEVEL ONLY; NOT VERIFIED. A safe isolated Supabase-compatible test harness remains unavailable.
+
+### Current run code batches
+- Batch 1: Module 01 `01.08` + Module 24 `24.13`, malformed input and email quota tests — commit `9205b70c17bec810055e8f41b428019eb38e15f8`.
+- Batch 2: Module 29 `29.10` + `29.19`, report review and audit persistence tests — commit `0bbc7761ef32837aba970cbeba635ef7da1c372e`.
+- Batch 3: Module 29 `29.02` + `29.19`, account deactivation/reactivation, session revocation and audit persistence tests — commit `180839a36ad7414918a63f642d975b99b90eb42d`.
+- Batch 4: Module 24 `24.13`, per-IP quota tests — commit `a2f02294c538e583ea29a89c42f6ce831b24548a`.
+- Batch 5: Module 30 exact-name entity reconciliation audit; no Feature IDs exist for these entities and no code files changed.
+- Latest PR HEAD after this checkpoint: `dfc9c9d0a40198f22606110ea4d90dea2c18d164`; PR #106 remains OPEN, DRAFT, UNMERGED.
+- No local shell test/lint/typecheck/build commands were run in this GitHub connector execution. New code test commits are NOT VERIFIED pending CI results. Latest commit workflow lookup returned no workflow runs; combined status on the code commit showed two Vercel preview contexts pending.
+- Dedupe evidence: existing route handlers, tables and migrations were inspected; no duplicate endpoint, table or production migration was created.
+
+## Next highest-priority P0 work
+1. Module 30: build an evidence-based alias/column/ownership map for the 31 unmatched entity names; do not create tables until semantic requirements are confirmed.
+2. Module 30: identify an isolated Supabase-compatible policy test harness; do not query production.
+3. Module 24 `24.13`: distributed rate limiting remains blocked without a shared store.
+4. Module 29: further role/permission coverage only after higher-priority Module 30 work.
+5. Do not advance to P1 until P0 exit gates are met.
