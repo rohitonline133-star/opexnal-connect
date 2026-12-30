@@ -146,3 +146,23 @@
 
 ### Next batch after this checkpoint
 - P0 Module 29 `29.10` Report Management and `29.19` Audit Logs: extend the existing disposable-PostgreSQL integration test to verify admin report status update, permission denial for a normal user, persisted review metadata and corresponding audit-log row. Reuse existing route and tables; do not create a new endpoint/schema.
+
+
+### Batch 2 — P0 Module 29 report moderation persistence and audit trail
+- Starting commit: `9671c838e29bee7c0c52b1c811600e83aca60fb7`.
+- Exact Feature IDs: Module 29 `29.10` Report Management; Module 29 `29.19` Audit Logs.
+- Dedupe: reused existing `PATCH /api/v1/admin/reports/:reportId`, existing `content_reports` and `audit_logs` tables, and existing admin guard. No route or schema was added.
+- Updated `tests/backend-auth.integration.test.ts` with a disposable report fixture and assertions:
+  - regular authenticated user is denied report moderation (403);
+  - invalid moderation status is rejected (400);
+  - admin can mark a report reviewed (200);
+  - status, reviewer, timestamp and action notes persist in `content_reports`;
+  - exactly one matching `report.reviewed` audit row is persisted with admin actor and status metadata;
+  - cleanup removes test audit rows before fixture users are deleted.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Commit: `0bbc7761ef32837aba970cbeba635ef7da1c372e`.
+- Status: TEST CODE COMMITTED; NOT VERIFIED. No local shell tests were run. GitHub's commit-workflow lookup did not yet return runs for this commit at the time of this checkpoint; do not claim a pass.
+- Review evidence: `backend/schema.sql` defines required report and audit columns; existing `backend/server.js` route performs admin authorization, validation, persistence and audit insertion. No production database was accessed.
+
+### Next highest-priority batch
+- P0 Module 29 `29.02` User Management and `29.19` Audit Logs: add integration coverage for the existing self-deactivation guard, admin deactivation/revocation of another user's sessions, and audit-log persistence. Reuse existing endpoint and transaction; no production mutation.
