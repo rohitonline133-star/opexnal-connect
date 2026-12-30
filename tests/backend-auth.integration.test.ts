@@ -55,6 +55,7 @@ test(
     const attackerId = randomUUID();
     const adminId = randomUUID();
     const reportId = randomUUID();
+    const managedUserId = randomUUID();
     const otpLockedId = randomUUID();
     const otpSuccessId = randomUUID();
     const verifiedUsername = `auth_ok_${suffix}`;
@@ -65,6 +66,8 @@ test(
     const attackerEmail = `auth-attacker-${suffix}@opexnal.test`;
     const adminUsername = `auth_admin_${suffix}`;
     const adminEmail = `auth-admin-${suffix}@opexnal.test`;
+    const managedUsername = `auth_managed_${suffix}`;
+    const managedEmail = `auth-managed-${suffix}@opexnal.test`;
     const otpLockedEmail = `auth-otp-lock-${suffix}@opexnal.test`;
     const otpSuccessEmail = `auth-otp-success-${suffix}@opexnal.test`;
     const password = "Opexnal-Integration-Password-2026!";
@@ -96,6 +99,10 @@ test(
       await pool.query(
         "INSERT INTO users (id,username,email,password_hash,display_name,role,email_verified) VALUES ($1,$2,$3,$4,$5,'admin',TRUE)",
         [adminId, adminUsername, adminEmail, verifiedHash, "Admin Integration User"],
+      );
+      await pool.query(
+        "INSERT INTO users (id,username,email,password_hash,display_name,email_verified) VALUES ($1,$2,$3,$4,$5,TRUE)",
+        [managedUserId, managedUsername, managedEmail, verifiedHash, "Managed Integration User"],
       );
       await pool.query(
         "INSERT INTO content_reports (id,reporter_id,target_type,target_id,reason,details) VALUES ($1,$2,'user',$3,'spam','Admin integration report')",
@@ -293,6 +300,87 @@ test(
       assert.strictEqual(reportAudit.rows[0].actor_id, adminId);
       assert.strictEqual(reportAudit.rows[0].target_type, "report");
       assert.strictEqual(reportAudit.rows[0].status, "reviewed");
+      const selfDeactivation = await fetch(
+        `${baseUrl}/api/v1/admin/users/${adminId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${adminPayload.accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ isDeactivated: true }),
+        },
+      );
+      assert.strictEqual(selfDeactivation.status, 400);
+      const managedLogin = await login(managedEmail, password);
+      assert.strictEqual(managedLogin.status, 200);
+      const managedPayload = await managedLogin.json();
+      const managedClaims = jwt.decode(managedPayload.accessToken);
+      assert.ok(
+        managedClaims && typeof managedClaims === "object" && typeof managedClaims.jti === "string",
+      );
+      const managedDeactivation = await fetch(
+        `${baseUrl}/api/v1/admin/users/${managedUserId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${adminPayload.accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ isDeactivated: true }),
+        },
+      );
+      assert.strictEqual(managedDeactivation.status, 200);
+      assert.strictEqual((await managedDeactivation.json()).user.is_deactivated, true);
+      const managedState = await pool.query(
+        "SELECT is_deactivated FROM users WHERE id=$1",
+        [managedUserId],
+      );
+      assert.strictEqual(managedState.rows[0].is_deactivated, true);
+      const revokedManagedSession = await pool.query(
+        "SELECT revoked_at FROM auth_sessions WHERE id=$1 AND user_id=$2",
+        [managedClaims.jti, managedUserId],
+      );
+      assert.ok(revokedManagedSession.rows[0].revoked_at);
+      const deactivatedUserRequest = await fetch(`${baseUrl}/api/v1/auth/me`, {
+        headers: { Authorization: `Bearer ${managedPayload.accessToken}` },
+      });
+      assert.strictEqual(deactivatedUserRequest.status, 401);
+      const deactivationAudit = await pool.query(
+        "SELECT actor_id,action,target_type,target_id,metadata->>'isDeactivated' AS is_deactivated FROM audit_logs WHERE target_id=$1 AND action='user.deactivate'",
+        [managedUserId],
+      );
+      assert.strictEqual(deactivationAudit.rowCount, 1);
+      assert.strictEqual(deactivationAudit.rows[0].actor_id, adminId);
+      assert.strictEqual(deactivationAudit.rows[0].target_type, "user");
+      assert.strictEqual(deactivationAudit.rows[0].is_deactivated, "true");
+      const managedReactivation = await fetch(
+        `${baseUrl}/api/v1/admin/users/${managedUserId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${adminPayload.accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ isDeactivated: false }),
+        },
+      );
+      assert.strictEqual(managedReactivation.status, 200);
+      assert.strictEqual((await managedReactivation.json()).user.is_deactivated, false);
+      const managedStateAfterReactivation = await pool.query(
+        "SELECT is_deactivated FROM users WHERE id=$1",
+        [managedUserId],
+      );
+      assert.strictEqual(managedStateAfterReactivation.rows[0].is_deactivated, false);
+      const reactivationAudit = await pool.query(
+        "SELECT actor_id,action,metadata->>'isDeactivated' AS is_deactivated FROM audit_logs WHERE target_id=$1 AND action='user.reactivate'",
+        [managedUserId],
+      );
+      assert.strictEqual(reactivationAudit.rowCount, 1);
+      assert.strictEqual(reactivationAudit.rows[0].actor_id, adminId);
+      assert.strictEqual(reactivationAudit.rows[0].is_deactivated, "false");
+      const managedRelogin = await login(managedEmail, password);
+      assert.strictEqual(managedRelogin.status, 200);
       const invalidAdminReportFilter = await fetch(
         `${baseUrl}/api/v1/admin/reports?status=invalid`,
         { headers: { Authorization: `Bearer ${adminPayload.accessToken}` } },
@@ -436,10 +524,10 @@ test(
         child.kill("SIGTERM");
         await Promise.race([once(child, "exit"), delay(3000)]);
       }
-      await pool.query("DELETE FROM audit_logs WHERE target_id=$1 OR actor_id=$2", [
-        reportId,
-        adminId,
-      ]);
+      await pool.query(
+        "DELETE FROM audit_logs WHERE target_id = ANY($1::text[]) OR actor_id=$2",
+        [[reportId, managedUserId], adminId],
+      );
       await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [
         [verifiedId, unverifiedId, attackerId, adminId, otpLockedId, otpSuccessId],
       ]);
