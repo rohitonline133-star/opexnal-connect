@@ -186,3 +186,29 @@
 
 ### Next highest-priority work
 - P0 Module 24 `24.13` OTP Rate Limiting: add a separate integration assertion for the existing per-IP quota, while keeping the implementation explicitly process-local/PARTIAL. Do not claim distributed throttling without a shared store.
+
+
+### Batch 4 — P0 Module 24 OTP per-IP quota integration coverage
+- Starting commit: `59f7bf0f25d49bc14f878e558323774aba24740e`.
+- Exact Feature ID: Module 24 `24.13` OTP Rate Limiting.
+- Dedupe: reused existing `rateLimit("signup-otp-ip:" + req.ip, 10, 10 minutes)` in `backend/server.js`; no new limiter, route, dependency or storage layer was added.
+- Updated `tests/backend-auth.integration.test.ts` to issue three additional syntactically valid requests for distinct unknown test email addresses after the existing per-email attempts. First two are expected to reach the no-record 400 path; the third reaches the existing 10-per-IP ceiling and is expected to return 429.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Commit: `a2f02294c538e583ea29a89c42f6ce831b24548a`.
+- Status: TEST CODE COMMITTED; NOT VERIFIED. No local shell tests were run. For this commit, GitHub's workflow-run lookup returned no runs; combined commit statuses showed two Vercel preview contexts pending. Pending preview contexts do not prove production health or test success.
+- Important limitation: this test exercises the current process-local limiter only. Feature `24.13` remains PARTIAL; distributed/multi-instance rate limiting is still blocked on a shared store and must not be claimed complete.
+
+## 2026-12-30 run summary / recovery point
+- Four code/test batches committed this run: `01.08`+`24.13` OTP malformed-input/attempt-counter tests; `29.10`+`29.19` report review and audit persistence; `29.02`+`29.19` user deactivation/reactivation, session revocation and audit persistence; `24.13` per-IP quota coverage.
+- All changed code is confined to `tests/backend-auth.integration.test.ts`; checkpoint documentation is in this file. No backend route/schema behavior changed.
+- Latest code HEAD: `a2f02294c538e583ea29a89c42f6ce831b24548a`; PR #106 remains OPEN, DRAFT, UNMERGED.
+- Tests actually run locally: none (GitHub-only connector execution). No code batch may be marked VERIFIED until CI for the relevant latest test commit passes and remaining master-sheet UI/Android/Web/real-user gates are met.
+- Dedupe evidence: each batch reused existing route handlers and database tables. No duplicate endpoints, tables, or production migrations were created.
+- No production service health probe, deployment, secret change, production DB query, PR merge, or external communication was performed.
+
+## Next highest-priority P0 work
+1. Module 30: reconcile all 45 Core Database Entities against the current first-party PostgreSQL schema and Supabase migrations; record exact-name matches, aliases only when supported by schema semantics, and missing entities. The Master Sheet provides no Feature IDs for these 45 entities, so record IDs as `N/A — no Feature ID in source`, not invented IDs.
+2. Module 30: identify a safe isolated Supabase-compatible policy test harness; do not query production.
+3. Module 24 `24.13`: shared/distributed limiter remains blocked until a supported shared store contract and isolated test service are available.
+4. Module 29: follow-up role/permission coverage only after the above higher-priority Module 30 work.
+5. Do not advance to P1 until P0 exit gates are met.
