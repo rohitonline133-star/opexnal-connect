@@ -166,3 +166,23 @@
 
 ### Next highest-priority batch
 - P0 Module 29 `29.02` User Management and `29.19` Audit Logs: add integration coverage for the existing self-deactivation guard, admin deactivation/revocation of another user's sessions, and audit-log persistence. Reuse existing endpoint and transaction; no production mutation.
+
+
+### Batch 3 — P0 Module 29 user deactivation, session revocation and audit trail
+- Starting commit: `aafd5aae790a373345d3d0fe3fc86ac762862f97`.
+- Exact Feature IDs: Module 29 `29.02` User Management; Module 29 `29.19` Audit Logs.
+- Dedupe: reused existing `PATCH /api/v1/admin/users/:userId/status`, existing active-session authentication guard, `auth_sessions` and `audit_logs` tables. No new route or schema.
+- Updated `tests/backend-auth.integration.test.ts`:
+  - admin cannot deactivate its own account (400);
+  - admin can deactivate a separate test user (200);
+  - user deactivation persists and revokes the user's active session;
+  - revoked token is denied by `/api/v1/auth/me` (401);
+  - `user.deactivate` audit row records admin actor and boolean metadata;
+  - admin can reactivate the account; reactivation persists, emits `user.reactivate` audit row, and a fresh login succeeds.
+- Changed file: `tests/backend-auth.integration.test.ts`.
+- Commit: `180839a36ad7414918a63f642d975b99b90eb42d`.
+- Status: TEST CODE COMMITTED; NOT VERIFIED. No local shell tests were run. Workflow lookup for this exact commit returned no associated runs at the last read; CI outcome remains unknown, not passed.
+- Test cleanup explicitly removes the two audit fixture rows before deleting fixture users.
+
+### Next highest-priority work
+- P0 Module 24 `24.13` OTP Rate Limiting: add a separate integration assertion for the existing per-IP quota, while keeping the implementation explicitly process-local/PARTIAL. Do not claim distributed throttling without a shared store.
