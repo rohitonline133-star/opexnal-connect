@@ -3,7 +3,7 @@ import {
   randomInt, randomUUID, timingSafeEqual,
 } from "node:crypto";
 
-function normalizePhone(value) {
+export function normalizePhone(value) {
   if (typeof value !== "string") return "";
   const phone = value.trim().replace(/[()\s-]/g, "");
   if (/^\+[1-9]\d{7,14}$/.test(phone)) return phone;
@@ -25,6 +25,15 @@ function decryptOtp(row, pepper) {
   const decipher = createDecipheriv("aes-256-gcm", otpKey(pepper), Buffer.from(row.otp_iv, "hex"));
   decipher.setAuthTag(Buffer.from(row.otp_tag, "hex"));
   return Buffer.concat([decipher.update(Buffer.from(row.otp_ciphertext, "base64url")), decipher.final()]).toString("utf8");
+}
+export async function enqueuePhoneOtp(client, phone, pepper) {
+  const otp = String(randomInt(0, 1000000)).padStart(6, "0");
+  const otpId = randomUUID();
+  const hash = createHmac("sha256", pepper).update(phone + ":" + otp).digest("hex");
+  const encrypted = encryptOtp(otp, pepper);
+  await client.query("UPDATE phone_signup_otps SET used_at=NOW() WHERE phone_e164=$1 AND used_at IS NULL", [phone]);
+  await client.query("INSERT INTO phone_signup_otps (id,phone_e164,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')", [otpId, phone, hash]);
+  await client.query("INSERT INTO sms_bridge_jobs (id,otp_id,phone_e164,otp_ciphertext,otp_iv,otp_tag) VALUES ($1,$2,$3,$4,$5,$6)", [randomUUID(), otpId, phone, encrypted.ciphertext, encrypted.iv, encrypted.tag]);
 }
 export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpPepper }) {
   function deviceRequired(req, res, next) {
