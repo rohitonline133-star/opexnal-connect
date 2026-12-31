@@ -4,6 +4,7 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY, username VARCHAR(30) NOT NULL UNIQUE CHECK (username ~ '^[a-zA-Z0-9._]{3,30}$'),
   email VARCHAR(254) NOT NULL UNIQUE, password_hash TEXT NOT NULL, display_name VARCHAR(80) NOT NULL,
+  date_of_birth DATE,
   avatar_url TEXT, bio TEXT NOT NULL DEFAULT '', website TEXT, location VARCHAR(120),
   locale VARCHAR(12) NOT NULL DEFAULT 'en', timezone VARCHAR(80) NOT NULL DEFAULT 'UTC',
   country_code CHAR(2), is_private BOOLEAN NOT NULL DEFAULT TRUE, is_deactivated BOOLEAN NOT NULL DEFAULT FALSE,

@@ -35,6 +35,7 @@ function SignupPage() {
   const [username, setUsername] = useState("");
   const [birthday, setBirthday] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
   const [emailVerified, setEmailVerified] = useState(false);
@@ -158,7 +159,7 @@ function SignupPage() {
         return false;
       }
       const dateParts = birthday.split("-");
-      if (dateParts.length !== 3 || dateParts.some((part) => !/^\\d+$/.test(part))) {
+      if (dateParts.length !== 3 || dateParts.some((part) => !/^\d+$/.test(part))) {
         setErrorMessage("Enter a valid date.");
         return false;
       }
@@ -175,8 +176,11 @@ function SignupPage() {
         return false;
       }
       const now = new Date();
-      let age = now.getFullYear() - year;
-      if (now.getMonth() + 1 < month || (now.getMonth() + 1 === month && now.getDate() < day))
+      let age = now.getUTCFullYear() - year;
+      if (
+        now.getUTCMonth() + 1 < month ||
+        (now.getUTCMonth() + 1 === month && now.getUTCDate() < day)
+      )
         age--;
       if (age < 13) {
         setErrorMessage("You must be at least 13 years old to create an Opexnal account.");
@@ -185,8 +189,8 @@ function SignupPage() {
       return true;
     }
     if (step === "password") {
-      if (!passwordEval.isValid) {
-        setErrorMessage(passwordEval.errors[0] || "Choose a stronger password.");
+      if (password.length > 128) {
+        setErrorMessage("Password must be 128 characters or fewer.");
         return false;
       }
       return true;
@@ -212,6 +216,21 @@ function SignupPage() {
   ];
   const goNext = async () => {
     if (!validateStep()) return;
+    if (step === "password" && password.length === 0) {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_+";
+      const randomValues = new Uint32Array(24);
+      crypto.getRandomValues(randomValues);
+      const generatedPassword = Array.from(
+        randomValues,
+        (value) => alphabet[value % alphabet.length],
+      ).join("");
+      setPassword(generatedPassword);
+      setShowPassword(true);
+      setErrorMessage(
+        "A strong 24-character password was generated and shown below. Save it in your password manager, then continue.",
+      );
+      return;
+    }
     if (step === "terms") {
       await createAccount();
       return;
@@ -337,7 +356,8 @@ function SignupPage() {
     name: "Add the name people know you by.",
     username: "Choose a username. You can change it later.",
     birthday: "This won't be part of your public profile.",
-    password: "Choose a strong password for your account.",
+    password:
+      "Choose any password you can remember, or leave it empty and Continue to generate a strong one.",
     terms: "Review and accept Opexnal's policies to create your account.",
     purpose: "Choose Personal, Business or Creator. Skip to keep your account private.",
     welcome: "Enter the 6-digit code sent to your email. The code expires in 5 minutes.",
@@ -575,16 +595,23 @@ function SignupPage() {
             <>
               <input
                 autoFocus
-                type="password"
+                type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 placeholder="Password"
                 aria-label="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
-                required
+                maxLength={128}
                 className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                className="text-sm font-medium text-[#0866ff]"
+              >
+                {showPassword ? "Hide password" : "Show password"}
+              </button>
               {password.length > 0 && (
                 <p className="text-sm text-[#737373]">Password strength: {passwordEval.label}</p>
               )}
