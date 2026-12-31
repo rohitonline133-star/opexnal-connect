@@ -256,41 +256,32 @@ test(
       });
       assert.strictEqual(adminSecurityLogs.status, 200);
       assert.ok(Array.isArray((await adminSecurityLogs.json()).logs));
-      const regularUserReportAction = await fetch(
-        `${baseUrl}/api/v1/admin/reports/${reportId}`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ status: "reviewed", actionNotes: "must be denied" }),
+      const regularUserReportAction = await fetch(`${baseUrl}/api/v1/admin/reports/${reportId}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ status: "reviewed", actionNotes: "must be denied" }),
+      });
       assert.strictEqual(regularUserReportAction.status, 403);
-      const invalidAdminReportAction = await fetch(
-        `${baseUrl}/api/v1/admin/reports/${reportId}`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${adminPayload.accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ status: "invalid", actionNotes: "invalid action" }),
+      const invalidAdminReportAction = await fetch(`${baseUrl}/api/v1/admin/reports/${reportId}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${adminPayload.accessToken}`,
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ status: "invalid", actionNotes: "invalid action" }),
+      });
       assert.strictEqual(invalidAdminReportAction.status, 400);
-      const adminReportAction = await fetch(
-        `${baseUrl}/api/v1/admin/reports/${reportId}`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${adminPayload.accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ status: "reviewed", actionNotes: "Reviewed in integration test." }),
+      const adminReportAction = await fetch(`${baseUrl}/api/v1/admin/reports/${reportId}`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${adminPayload.accessToken}`,
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ status: "reviewed", actionNotes: "Reviewed in integration test." }),
+      });
       assert.strictEqual(adminReportAction.status, 200);
       assert.deepStrictEqual((await adminReportAction.json()).report, {
         id: reportId,
@@ -315,17 +306,14 @@ test(
       assert.strictEqual(reportAudit.rows[0].actor_id, adminId);
       assert.strictEqual(reportAudit.rows[0].target_type, "report");
       assert.strictEqual(reportAudit.rows[0].status, "reviewed");
-      const selfDeactivation = await fetch(
-        `${baseUrl}/api/v1/admin/users/${adminId}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${adminPayload.accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ isDeactivated: true }),
+      const selfDeactivation = await fetch(`${baseUrl}/api/v1/admin/users/${adminId}/status`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${adminPayload.accessToken}`,
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ isDeactivated: true }),
+      });
       assert.strictEqual(selfDeactivation.status, 400);
       const managedLogin = await login(managedEmail, password);
       assert.strictEqual(managedLogin.status, 200);
@@ -334,23 +322,19 @@ test(
       assert.ok(
         managedClaims && typeof managedClaims === "object" && typeof managedClaims.jti === "string",
       );
-      const managedDeactivation = await fetch(
-        `${baseUrl}/api/v1/admin/users/${managedUserId}/status`,
-        {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${adminPayload.accessToken}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ isDeactivated: true }),
+      const managedDeactivation = await fetch(`${baseUrl}/api/v1/admin/users/${managedUserId}/status`, {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${adminPayload.accessToken}`,
+          "Content-Type": "application/json",
         },
-      );
+        body: JSON.stringify({ isDeactivated: true }),
+      });
       assert.strictEqual(managedDeactivation.status, 200);
       assert.strictEqual((await managedDeactivation.json()).user.is_deactivated, true);
-      const managedState = await pool.query(
-        "SELECT is_deactivated FROM users WHERE id=$1",
-        [managedUserId],
-      );
+      const managedState = await pool.query("SELECT is_deactivated FROM users WHERE id=$1", [
+        managedUserId,
+      ]);
       assert.strictEqual(managedState.rows[0].is_deactivated, true);
       const revokedManagedSession = await pool.query(
         "SELECT revoked_at FROM auth_sessions WHERE id=$1 AND user_id=$2",
