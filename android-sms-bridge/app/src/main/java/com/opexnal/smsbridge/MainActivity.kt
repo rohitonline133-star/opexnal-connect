@@ -41,7 +41,7 @@ class MainActivity : Activity() {
         fun field(hintText: String, value: String = "") = EditText(this).apply {
             hint = hintText
             setText(value)
-            singleLine = true
+            setSingleLine(true)
         }
         baseUrl = field("Render API URL (https://your-service.onrender.com)", prefs.getString("baseUrl", "") ?: "")
         enrollment = field("One-time enrollment secret")
