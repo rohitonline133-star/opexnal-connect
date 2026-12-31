@@ -60,7 +60,7 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      const r = await client.query("SELECT id,phone_e164,otp_ciphertext,otp_iv,otp_tag FROM sms_bridge_jobs WHERE attempts<3 AND (status='pending' OR (status='leased' AND lease_until<NOW())) ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED");
+      const r = await client.query("SELECT id,phone_e164,otp_ciphertext,otp_iv,otp_tag FROM sms_bridge_jobs WHERE attempts<3 AND (status='pending' OR (status='leased' AND lease_until<NOW())) AND EXISTS (SELECT 1 FROM phone_signup_otps o WHERE o.id=sms_bridge_jobs.otp_id AND o.used_at IS NULL AND o.expires_at>NOW() AND o.attempts<3) ORDER BY created_at ASC LIMIT 1 FOR UPDATE SKIP LOCKED");
       if (!r.rowCount) {
         await client.query("UPDATE sms_bridge_devices SET last_seen_at=NOW() WHERE id=$1", [req.bridgeDeviceId]);
         await client.query("COMMIT");
