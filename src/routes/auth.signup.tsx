@@ -9,7 +9,7 @@ import { evaluatePasswordStrength, type PasswordEvaluation } from "@/lib/account
 
 const signupSearchSchema = z.object({ redirect: z.string().optional() });
 type SignupStep =
-  "email" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
+  "email" | "phone" | "purpose" | "name" | "username" | "birthday" | "password" | "terms" | "welcome";
 
 export const Route = createFileRoute("/auth/signup")({
   validateSearch: (search: Record<string, unknown>) => signupSearchSchema.parse(search),
@@ -31,6 +31,9 @@ function SignupPage() {
   );
   const [privateAccount, setPrivateAccount] = useState(false);
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phoneVerified, setPhoneVerified] = useState(false);
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [birthday, setBirthday] = useState("");
@@ -130,6 +133,11 @@ function SignupPage() {
       setEmail(value);
       return true;
     }
+    if (step === "phone") {
+      const digits = phone.replace(/[\\s()-]/g, "");
+      if (!/^\\+?[1-9]\\d{7,14}$/.test(digits)) { setErrorMessage("Enter a valid phone number with country code, e.g. +919876543210."); return false; }
+      setPhone(digits); return true;
+    }
     if (step === "purpose") return true;
     if (step === "name") {
       if (!fullName.trim()) {
@@ -207,6 +215,7 @@ function SignupPage() {
 
   const steps: SignupStep[] = [
     "email",
+    "phone",
     "purpose",
     "name",
     "username",
@@ -254,6 +263,7 @@ function SignupPage() {
       const { data, error } = await authClient.signUp({
         email,
         password,
+        phone,
         dateOfBirth: birthday,
         options: {
           data: {
@@ -269,11 +279,11 @@ function SignupPage() {
         toast.error(error.message);
         return;
       }
-      if (data?.emailVerificationRequired) {
+      if (data?.emailVerificationRequired && data.phoneVerificationRequired) {
         setStep("welcome");
         toast.success("Account created. Enter the verification code sent to your email.");
       } else {
-        setErrorMessage("The server did not confirm email verification. Please try again later.");
+        setErrorMessage("The server did not confirm both email and phone verification setup. Please try again later.");
       }
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Registration failed";
@@ -313,6 +323,17 @@ function SignupPage() {
       setLoading(false);
     }
   };
+  const verifyPhoneCode = async () => {
+    if (!/^\\d{6}$/.test(phoneCode)) { setErrorMessage("Enter the 6-digit SMS code."); return; }
+    setLoading(true); setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/phone-otp/verify"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, code: phoneCode }) });
+      const payload = (await response.json().catch(() => ({}))) as { success?: boolean; error?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "Phone verification failed.");
+      setPhoneVerified(true); toast.success("Phone number verified successfully.");
+    } catch (err) { const message = err instanceof Error ? err.message : "Phone verification failed."; setErrorMessage(message); toast.error(message); }
+    finally { setLoading(false); }
+  };
   const resendEmailCode = async () => {
     setLoading(true);
     setErrorMessage(null);
@@ -343,6 +364,7 @@ function SignupPage() {
   };
   const titles: Record<SignupStep, string> = {
     email: "Enter your email",
+    phone: "Verify your phone number",
     purpose: "What’s Your Purpose?",
     name: "What's your name?",
     username: "Create a username",
@@ -353,6 +375,7 @@ function SignupPage() {
   };
   const descriptions: Record<SignupStep, string> = {
     email: "You'll use this to log in and receive updates.",
+    phone: "A one-time code will be sent to this number through the paired Opexnal SIM phone.",
     name: "Add the name people know you by.",
     username: "Choose a username. You can change it later.",
     birthday: "This won't be part of your public profile.",
@@ -394,58 +417,28 @@ function SignupPage() {
 
       {step === "welcome" ? (
         <div className="space-y-5">
-          {emailVerified ? (
+          {emailVerified && phoneVerified ? (
             <>
-              <div className="flex justify-center">
-                <CheckCircle2 className="h-14 w-14 text-emerald-600" />
-              </div>
-              <button
-                type="button"
-                onClick={() =>
-                  navigate({
-                    to: "/auth/login",
-                    search: { redirect: search.redirect },
-                    replace: true,
-                  })
-                }
-                className="h-[52px] w-full rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6]"
-              >
-                Continue to Log In
-              </button>
+              <div className="flex justify-center"><CheckCircle2 className="h-14 w-14 text-emerald-600" /></div>
+              <p className="text-center text-sm text-[#737373]">Email and phone number verified.</p>
+              <button type="button" onClick={() => navigate({ to: "/auth/login", search: { redirect: search.redirect }, replace: true })} className="h-[52px] w-full rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6]">Continue to Log In</button>
             </>
           ) : (
             <>
-              <input
-                autoFocus
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                maxLength={6}
-                placeholder="6-digit code"
-                aria-label="Email verification code"
-                value={verificationCode}
-                onChange={(event) =>
-                  setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))
-                }
-                disabled={loading}
-                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]"
-              />
-              <button
-                type="button"
-                onClick={() => void verifyEmailCode()}
-                disabled={loading || verificationCode.length !== 6}
-                className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white hover:bg-[#005ce6] disabled:opacity-60"
-              >
-                {loading && <Loader2 className="h-4 w-4 animate-spin" />} Verify code
-              </button>
-              <button
-                type="button"
-                onClick={() => void resendEmailCode()}
-                disabled={loading}
-                className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50"
-              >
-                Resend code
-              </button>
+              {!emailVerified ? (
+                <>
+                  <p className="text-sm text-[#737373]">Email code sent to {email}</p>
+                  <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="Email 6-digit code" aria-label="Email verification code" value={verificationCode} onChange={(event) => setVerificationCode(event.target.value.replace(/\D/g, "").slice(0, 6))} disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
+                  <button type="button" onClick={() => void verifyEmailCode()} disabled={loading || verificationCode.length !== 6} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white disabled:opacity-60">Verify email</button>
+                  <button type="button" onClick={() => void resendEmailCode()} disabled={loading} className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50">Resend email code</button>
+                </>
+              ) : (
+                <>
+                  <p className="text-sm text-[#737373]">SMS code sent to {phone}. Keep the paired Opexnal Android bridge online.</p>
+                  <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="SMS 6-digit code" aria-label="Phone verification code" value={phoneCode} onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))} disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
+                  <button type="button" onClick={() => void verifyPhoneCode()} disabled={loading || phoneCode.length !== 6} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white disabled:opacity-60">Verify phone</button>
+                </>
+              )}
             </>
           )}
         </div>
@@ -486,6 +479,9 @@ function SignupPage() {
                 Skip
               </button>
             </div>
+          )}
+          {step === "phone" && (
+            <input autoFocus type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" aria-label="Phone number" value={phone} onChange={(e) => setPhone(e.target.value)} disabled={loading} required className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]" />
           )}
           {step === "email" && (
             <input
