@@ -40,6 +40,10 @@ This is a read-only verification query. If the preflight detects case-only dupli
 - POST /api/v1/auth/signup — username/email/password registration (password hashed using Node scrypt); requires SMTP delivery, server-only OTP_PEPPER (32+ random characters), and a 13+ date of birth. Sends a 6-digit email OTP; plaintext OTP is never stored.
 - POST /api/v1/auth/verify-signup-otp — verifies the 6-digit signup email OTP (5-minute expiry, single-use, 3 attempts); OTP is HMAC-hashed in PostgreSQL.
 - POST /api/v1/auth/resend-signup-otp — rate-limited resend for unverified signup email addresses (60-second cooldown).
+- POST /api/v1/auth/phone-otp/resend — rate-limited resend for an unverified signup phone number.
+- POST /api/v1/auth/phone-otp/verify — verifies a one-time phone code; successful signup phone verification is required before login.
+- POST /api/v1/sms-bridge/pair — pairs the Android bridge using the separate enrollment secret; returns a one-time device token.
+- POST /api/v1/sms-bridge/jobs/claim and POST /api/v1/sms-bridge/jobs/:jobId/ack — authenticated OTP-only queue polling and submission acknowledgement.
 - POST /api/v1/auth/login — returns a short-lived HS256 JWT only after email verification.
 - GET /api/v1/auth/me, POST /api/v1/auth/logout.
 - POST /api/auth/recovery/request and POST /api/auth/recovery/status — persist a recovery intake and track it with a private bearer ticket ID. Account identifiers are stored as keyed HMAC hashes and ticket IDs as SHA-256 hashes; tracking tickets expire after 90 days. Requests are not automatic account restoration.
@@ -55,7 +59,7 @@ The frontend and API are separate processes. Deploy the API on a Node.js host th
 
 ## Not yet production complete
 
-- Email verification uses the configured SMTP server and expiring, single-use hashed tokens. Password reset is email-only; phone OTP/SMS delivery is not implemented. Recovery intake records a request but does not verify ownership, send a notification, or restore account access; a staffed review workflow and operator tooling are still required.
+- Signup can collect a phone number and queue a fixed-format OTP through the paired Android SIM bridge. Phone OTPs expire after five minutes, are HMAC-hashed for verification and AES-256-GCM encrypted in the queue. The companion app requires explicit SEND_SMS permission and a visible foreground notification. SMS submission is not a carrier delivery receipt. Phone OTP resend and attempt limits currently use process-local rate limiting; configure shared Redis-backed limits before multi-instance production.
 - Durable access sessions and revocation are implemented; refresh-token rotation is not implemented, and access tokens expire after one hour.
 - WebSocket authorization uses one-time tickets bound to a currently active server-side session; it only broadcasts messages created through authenticated REST routes.
 - Rate limiting is process-local, not distributed. Add Redis rate limiting, stricter request validation, media storage, integration tests, monitoring, backups, and load testing before public launch.
@@ -108,3 +112,16 @@ limit, events are marked dead-lettered for operator review and replay.
 
 Do not expose the webhook secret to the browser. Do not deploy the publisher until a
 real HTTPS consumer endpoint is available and its signature/idempotency tests pass.
+
+
+## Jio SIM OTP bridge setup
+
+Apply the bridge migration with `npm run backend:migrate` (the startup migration runner also includes it). Configure server-only Render variables:
+- `DATABASE_URL`
+- `OPEXNAL_OTP_PEPPER` (32+ random characters; keep stable because it derives OTP hashes and the queue encryption key)
+- `OPEXNAL_SMS_BRIDGE_ENROLLMENT_SECRET` (a separate random secret, 32+ characters)
+- Existing `JWT_SECRET` / `OPEXNAL_JWT_SECRET` and email delivery variables remain required for signup.
+
+Build/install the debug APK from the `opexnal-sms-bridge-debug` GitHub Actions artifact. Open it on the Jio SIM phone, enter the HTTPS API origin and enrollment secret, pair once, grant SEND_SMS permission, then start the OTP foreground service. The app keeps an ongoing notification while polling. Android 15 applies time limits to data-sync foreground services, and device vendors may stop background work; this is not a guaranteed 24/7 carrier gateway. Keep the phone powered, online, with the SIM active and SMS balance/service available.
+
+Signup asks for an email and phone number. The backend queues one OTP to the exact submitted number and sends the existing email OTP. Users must verify both before login. Recipients see the SIM's own sender number, not an Opexnal branded sender ID. Use only for requested account verification, not bulk or promotional messaging. Google Play distribution requires a separate SMS permission policy review.
