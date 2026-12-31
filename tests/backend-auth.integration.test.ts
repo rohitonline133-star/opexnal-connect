@@ -322,14 +322,17 @@ test(
       assert.ok(
         managedClaims && typeof managedClaims === "object" && typeof managedClaims.jti === "string",
       );
-      const managedDeactivation = await fetch(`${baseUrl}/api/v1/admin/users/${managedUserId}/status`, {
-        method: "PATCH",
-        headers: {
-          Authorization: `Bearer ${adminPayload.accessToken}`,
-          "Content-Type": "application/json",
+      const managedDeactivation = await fetch(
+        `${baseUrl}/api/v1/admin/users/${managedUserId}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${adminPayload.accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ isDeactivated: true }),
         },
-        body: JSON.stringify({ isDeactivated: true }),
-      });
+      );
       assert.strictEqual(managedDeactivation.status, 200);
       assert.strictEqual((await managedDeactivation.json()).user.is_deactivated, true);
       const managedState = await pool.query("SELECT is_deactivated FROM users WHERE id=$1", [
@@ -523,10 +526,10 @@ test(
         child.kill("SIGTERM");
         await Promise.race([once(child, "exit"), delay(3000)]);
       }
-      await pool.query(
-        "DELETE FROM audit_logs WHERE target_id = ANY($1::text[]) OR actor_id=$2",
-        [[reportId, managedUserId], adminId],
-      );
+      await pool.query("DELETE FROM audit_logs WHERE target_id = ANY($1::text[]) OR actor_id=$2", [
+        [reportId, managedUserId],
+        adminId,
+      ]);
       await pool.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [
         [verifiedId, unverifiedId, attackerId, adminId, otpLockedId, otpSuccessId],
       ]);
