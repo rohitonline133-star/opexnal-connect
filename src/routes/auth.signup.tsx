@@ -134,8 +134,8 @@ function SignupPage() {
       return true;
     }
     if (step === "phone") {
-      const digits = phone.replace(/[\\s()-]/g, "");
-      if (!/^\\+?[1-9]\\d{7,14}$/.test(digits)) { setErrorMessage("Enter a valid phone number with country code, e.g. +919876543210."); return false; }
+      const digits = phone.replace(/[\s()-]/g, "");
+      if (!/^\+?[1-9]\d{7,14}$/.test(digits)) { setErrorMessage("Enter a valid phone number with country code, e.g. +919876543210."); return false; }
       setPhone(digits); return true;
     }
     if (step === "purpose") return true;
@@ -324,7 +324,7 @@ function SignupPage() {
     }
   };
   const verifyPhoneCode = async () => {
-    if (!/^\\d{6}$/.test(phoneCode)) { setErrorMessage("Enter the 6-digit SMS code."); return; }
+    if (!/^\d{6}$/.test(phoneCode)) { setErrorMessage("Enter the 6-digit SMS code."); return; }
     setLoading(true); setErrorMessage(null);
     try {
       const response = await fetch(apiUrl("/api/v1/auth/phone-otp/verify"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone, code: phoneCode }) });
