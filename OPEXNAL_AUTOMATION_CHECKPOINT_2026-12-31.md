@@ -65,3 +65,62 @@ For main commit `ba5e6ca0b1f093113d9768bc5b89ed9e88bd0a81`:
 - Cloudflare diagnosis needs the failed build log contents; the dashboard build URL above is available, but the log body was not accessible in this run.
 - Render service health needs an accessible non-interactive workspace/service listing or verified service ID.
 - P0 phase is not complete. No feature is marked VERIFIED merely because CI passed.
+
+
+## Module 30 — semantic entity reconciliation (read-only follow-up)
+Compared the 45 Master Sheet entity names against the current main `backend/schema.sql`, all 9 first-party backend migration files, and the 4 Supabase migrations inspected in this run. The two persistence paths remain separate; a match in one is not evidence that the other path is equivalent.
+
+| Master Sheet entity | Evidence / mapping | Status |
+| --- | --- | --- |
+| users | First-party `users` table | Exact |
+| profiles | Supabase `public.profiles` | Exact |
+| accounts | No dedicated account table; `users` carries account identity and account_type | Partial / not equivalent |
+| sessions | First-party `auth_sessions`: user_id, created_at, expires_at, revoked_at, user_agent, ip_address | Strong semantic alias |
+| devices | `sms_bridge_devices` stores only OTP-bridge devices, not general user devices | Partial / not equivalent |
+| otp_verifications | Split between `email_signup_otps` and `phone_signup_otps`; separate channel-specific tables | Split implementation |
+| posts | First-party and Supabase `posts` | Exact |
+| post_media | First-party and Supabase `post_media` | Exact |
+| reels | No reel table; posts support video media but no distinct reel lifecycle/schema | Partial |
+| stories | First-party and Supabase `stories` | Exact |
+| story_views | First-party and Supabase `story_views` | Exact |
+| highlights | No highlight entity table found | Missing |
+| highlight_items | No highlight-item entity table found | Missing |
+| comments | `post_comments` stores comments and parent_id | Strong semantic alias |
+| comment_replies | `post_comments.parent_id` is a self-reference for replies | Strong semantic alias |
+| likes | Split between `post_likes` and `comment_likes` | Split implementation |
+| follows | First-party and Supabase `follows` | Exact |
+| follow_requests | First-party and Supabase `follow_requests` | Exact |
+| mentions | No dedicated mention records table; profile mention preferences are not mention records | Missing |
+| tags | Supabase `hashtags` / `post_hashtags` represent hashtags, not tagged people | Partial / not equivalent |
+| saved_posts | `post_saves` in both persistence paths | Strong semantic alias |
+| collections | No collection entity table found | Missing |
+| messages | First-party and Supabase `messages` | Exact |
+| message_media | No message-media attachment table found; message body alone is not equivalent | Missing |
+| conversations | First-party and Supabase `conversations` | Exact |
+| conversation_members | First-party and Supabase `conversation_members` | Exact |
+| groups | No group entity table found | Missing |
+| group_members | No group-membership table found | Missing |
+| notifications | First-party `notifications` | Exact |
+| reports | First-party `content_reports` | Strong semantic alias |
+| blocks | First-party `user_blocks`; Supabase `blocks` | Strong semantic alias |
+| restrictions | First-party `user_restrictions` | Strong semantic alias |
+| muted_accounts | Supabase `mutes` supports post/story mute flags; first-party `story_mutes` covers story-only mute | Supabase strong alias; first-party partial |
+| archived_content | First-party `posts.archived_at` only; no general archived-content entity | Partial |
+| content_preferences | No dedicated content-preferences table found | Missing |
+| privacy_settings | Individual privacy fields live on `users` / Supabase `profiles`; no dedicated settings row | Partial / not equivalent |
+| security_events | `audit_logs` is a general action trail, not a dedicated security-event model | Related only |
+| login_history | `auth_sessions` captures login/session metadata but is not a separate history ledger | Partial |
+| moderation_actions | `content_reports` review fields plus `audit_logs` record some moderation outcomes; no dedicated action entity | Partial |
+| support_tickets | `account_recovery_requests` is recovery-only, not a general support ticket system | Partial / not equivalent |
+| audit_logs | First-party and Supabase `audit_logs` | Exact name; schemas differ |
+| feature_flags | No feature-flag persistence table found | Missing |
+| media_assets | First-party `media_objects` stores owner, object key, MIME type, size and deleted_at; `post_media` links content to storage | Strong semantic alias |
+| content_insights | No content-insights entity table found | Missing |
+| scheduled_posts | Current first-party `posts` definition has no `scheduled_at`; no scheduled-post entity table found | Missing |
+
+- This audit improves the earlier exact-name-only map; it does not silently convert every candidate into a match.
+- No Feature IDs exist for these 45 Module 30 entities or 18 services. All remain `N/A — no Feature ID in source`.
+- Missing/partial entities cannot safely be implemented from names alone: the Master Sheet does not define columns, ownership, retention, state transitions, uniqueness, or access rules for each entity. Inventing these would risk incompatible data models and authorization gaps.
+- RLS remains unverified at runtime. An isolated Supabase-compatible harness and fixtures are still required before adding or changing Supabase policies.
+- Status: SEMANTIC SOURCE MAP COMPLETED; IMPLEMENTATION / RLS VERIFICATION BLOCKED BY INCOMPLETE ENTITY CONTRACTS AND UNAVAILABLE ISOLATED SUPABASE HARNESS. No product code was changed.
+
