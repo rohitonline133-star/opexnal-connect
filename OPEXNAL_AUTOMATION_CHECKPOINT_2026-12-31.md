@@ -124,3 +124,20 @@ Compared the 45 Master Sheet entity names against the current main `backend/sche
 - RLS remains unverified at runtime. An isolated Supabase-compatible harness and fixtures are still required before adding or changing Supabase policies.
 - Status: SEMANTIC SOURCE MAP COMPLETED; IMPLEMENTATION / RLS VERIFICATION BLOCKED BY INCOMPLETE ENTITY CONTRACTS AND UNAVAILABLE ISOLATED SUPABASE HARNESS. No product code was changed.
 
+
+
+## Batch 1 — P0 Module 24 / Feature ID 24.13 — shared rate limiting implementation
+- Starting commit: `c5f3239b0f099e2b010c079b00d5550d06113a3b` (after the Module 30 semantic source map).
+- Ending commit: `2f824c89198fffedee291a5b259637fddd5a7889`.
+- Implementation (not test-only): replaced production API-instance-local throttling with PostgreSQL-backed atomic upsert counters. All Express API and SMS-bridge rate-limit call sites now await the shared store when PostgreSQL is configured. Scope keys are HMACed with the existing server JWT secret; raw IP/email/username/user IDs are not stored. Expired rows are periodically cleaned up. The in-memory limiter remains only as a development fallback when PostgreSQL is absent; it is explicitly not distributed.
+- Added migration `backend/migrations/20261231_shared_rate_limits.sql`, registered it in `backend/migrate.js`, and added the base table/index to `backend/schema.sql`.
+- Updated `backend/server.js` and `backend/sms-bridge.js` to use asynchronous shared limits.
+- Updated `tests/backend-auth.integration.test.ts` to start two independent API processes against the same disposable PostgreSQL database, verify 58 shared requests plus a concurrent burst (two allowed, two denied at the 60-request boundary), and verify that an expired window resets.
+- Dedupe: reused the existing `rateLimit(key,max,windowMs)` call contract and existing PostgreSQL pool/migration runner; no new route, external provider or Redis dependency. Added one internal storage table because no shared rate-limit table existed.
+- CI: Backend Auth Integration run `52980396772` was still QUEUED at last check. No test pass is claimed. No local shell commands were available/run. Vercel preview status is not a production deployment gate.
+- Status: IMPLEMENTED; VERIFICATION PENDING. Do not mark `24.13` VERIFIED until the integration run succeeds and Android/Web + real-user + permission/error gates are met.
+- No production migration or deployment was run.
+
+### Next batch after CI completes
+1. Recheck run `52980396772`. If it fails, inspect exact logs and fix only the concrete failure; if it passes, continue the next feasible P0 Module 01/29 gaps while Module 30's incomplete entity contracts and isolated RLS harness remain explicitly blocked.
+2. Recheck migration and schema consistency; no production DB was queried.
