@@ -1,4 +1,7 @@
 -- OTP-only Android SIM bridge. No arbitrary SMS body or destination is accepted.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_e164 VARCHAR(16);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS phone_verified BOOLEAN NOT NULL DEFAULT FALSE;
+CREATE UNIQUE INDEX IF NOT EXISTS users_phone_e164_unique_idx ON users (phone_e164) WHERE phone_e164 IS NOT NULL;
 CREATE TABLE IF NOT EXISTS phone_signup_otps (
   id UUID PRIMARY KEY,
   phone_e164 VARCHAR(16) NOT NULL,
