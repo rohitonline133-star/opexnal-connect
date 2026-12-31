@@ -155,8 +155,15 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
         await client.query("COMMIT");
         return res.status(400).json({ error: "Invalid or expired verification code." });
       }
+      const verifiedAccount = await client.query(
+        "UPDATE users SET phone_verified=TRUE WHERE phone_e164=$1 AND phone_verified=FALSE RETURNING id",
+        [phone],
+      );
+      if (!verifiedAccount.rowCount) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({ error: "Invalid or expired verification code." });
+      }
       await client.query("UPDATE phone_signup_otps SET used_at=NOW() WHERE id=$1", [row.id]);
-      await client.query("UPDATE users SET phone_verified=TRUE WHERE phone_e164=$1", [phone]);
       await client.query("COMMIT");
       return res.json({ success: true, phoneVerified: true, phone });
     } catch (e) { await client.query("ROLLBACK").catch(() => {}); return next(e); }
