@@ -615,10 +615,7 @@ function SignupPage() {
           )}
           {step === "password" && (
             <>
-              <label
-                htmlFor="signup-password-username"
-                className="block text-sm text-[#737373]"
-              >
+              <label htmlFor="signup-password-username" className="block text-sm text-[#737373]">
                 Saving password for
               </label>
               <input
