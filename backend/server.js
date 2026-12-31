@@ -336,15 +336,9 @@ function validEmail(value) {
   );
 }
 function validPassword(value) {
-  return (
-    typeof value === "string" &&
-    value.length >= 12 &&
-    value.length <= 128 &&
-    /[a-z]/.test(value) &&
-    /[A-Z]/.test(value) &&
-    /[0-9]/.test(value) &&
-    /[^a-zA-Z0-9]/.test(value)
-  );
+  // Accept the user's own password choice (including short passwords).
+  // The signup UI generates a strong random password when the field is left blank.
+  return typeof value === "string" && value.length >= 1 && value.length <= 128;
 }
 
 // Public account recovery intake. Ticket IDs are bearer secrets; only their hashes are stored.
@@ -509,16 +503,29 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   ) {
     return res.status(429).json({ error: "Too many signup attempts for this email or username." });
   }
-  const birthDate = typeof dateOfBirth === "string" ? new Date(dateOfBirth) : null;
-  if (!birthDate || !Number.isFinite(birthDate.getTime()) || birthDate.getTime() > Date.now()) {
+  const dateMatch = typeof dateOfBirth === "string"
+    ? /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateOfBirth)
+    : null;
+  const birthYear = dateMatch ? Number(dateMatch[1]) : NaN;
+  const birthMonth = dateMatch ? Number(dateMatch[2]) : NaN;
+  const birthDay = dateMatch ? Number(dateMatch[3]) : NaN;
+  const birthDate = dateMatch ? new Date(Date.UTC(birthYear, birthMonth - 1, birthDay)) : null;
+  if (
+    !birthDate ||
+    birthDate.getUTCFullYear() !== birthYear ||
+    birthDate.getUTCMonth() !== birthMonth - 1 ||
+    birthDate.getUTCDate() !== birthDay
+  ) {
     return res.status(400).json({ error: "A valid date of birth is required." });
   }
-  const ageCutoff = new Date();
-  ageCutoff.setFullYear(ageCutoff.getFullYear() - 13);
-  if (birthDate > ageCutoff) {
-    return res
-      .status(400)
-      .json({ error: "You must be at least 13 years old to create an account." });
+  const today = new Date();
+  let age = today.getUTCFullYear() - birthYear;
+  if (
+    today.getUTCMonth() + 1 < birthMonth ||
+    (today.getUTCMonth() + 1 === birthMonth && today.getUTCDate() < birthDay)
+  ) age--;
+  if (age < 13) {
+    return res.status(400).json({ error: "You must be at least 13 years old to create an account." });
   }
 
   const client = await pool.connect();
