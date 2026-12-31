@@ -334,6 +334,21 @@ function SignupPage() {
     } catch (err) { const message = err instanceof Error ? err.message : "Phone verification failed."; setErrorMessage(message); toast.error(message); }
     finally { setLoading(false); }
   };
+  const resendPhoneCode = async () => {
+    setLoading(true); setErrorMessage(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/auth/phone-otp/resend"), {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ phone }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { success?: boolean; error?: string; message?: string };
+      if (!response.ok || !payload.success) throw new Error(payload.error || "Could not resend SMS code.");
+      setPhoneCode("");
+      toast.success(payload.message || "If eligible, a new SMS code will be queued.");
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Could not resend SMS code.";
+      setErrorMessage(message); toast.error(message);
+    } finally { setLoading(false); }
+  };
   const resendEmailCode = async () => {
     setLoading(true);
     setErrorMessage(null);
@@ -437,6 +452,7 @@ function SignupPage() {
                   <p className="text-sm text-[#737373]">SMS code sent to {phone}. Keep the paired Opexnal Android bridge online.</p>
                   <input autoFocus type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="SMS 6-digit code" aria-label="Phone verification code" value={phoneCode} onChange={(event) => setPhoneCode(event.target.value.replace(/\D/g, "").slice(0, 6))} disabled={loading} className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-center text-2xl tracking-[0.45em] text-[#262626] outline-none focus:border-[#0866ff]" />
                   <button type="button" onClick={() => void verifyPhoneCode()} disabled={loading || phoneCode.length !== 6} className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[#0866ff] text-base font-semibold text-white disabled:opacity-60">Verify phone</button>
+                  <button type="button" onClick={() => void resendPhoneCode()} disabled={loading} className="w-full text-center text-sm font-semibold text-[#0866ff] disabled:opacity-50">Resend SMS code</button>
                 </>
               )}
             </>
