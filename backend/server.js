@@ -487,6 +487,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     });
   }
   const { username, email, password, displayName, dateOfBirth } = req.body || {};
+  const phone = req.body?.phone ? normalizePhone(req.body.phone) : "";
   const accountPurpose = ["personal", "business", "creator"].includes(req.body?.accountPurpose)
     ? req.body.accountPurpose
     : "personal";
@@ -494,7 +495,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   if (!rateLimit("signup:" + String(req.ip || "unknown"), 5)) {
     return res.status(429).json({ error: "Too many signup attempts. Try again later." });
   }
-  if (!validUsername(username) || !validEmail(email) || !validPassword(password)) {
+  if (!validUsername(username) || !validEmail(email) || !validPassword(password) || (req.body?.phone && !phone)) {
     return res.status(400).json({
       error:
         "Use a 3–30 character username, valid email, and password of 12–128 characters with mixed character classes.",
@@ -551,7 +552,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     }
     const passwordHash = await hashPassword(password);
     const result = await client.query(
-      "INSERT INTO users (id, username, email, password_hash, display_name, date_of_birth, account_type, is_private, email_verified) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,FALSE) RETURNING id, username, email, display_name, avatar_url, created_at",
+      "INSERT INTO users (id, username, email, password_hash, display_name, date_of_birth, account_type, is_private, email_verified, phone_e164) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,FALSE,$9) RETURNING id, username, email, display_name, avatar_url, created_at",
       [
         randomUUID(),
         username.toLowerCase(),
@@ -561,6 +562,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
         dateOfBirth,
         accountPurpose,
         isPrivate,
+        phone || null,
       ],
     );
     const user = result.rows[0];
@@ -576,6 +578,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
       "INSERT INTO email_signup_otps (id,user_id,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')",
       [randomUUID(), user.id, otpHash],
     );
+    if (phone) await enqueuePhoneOtp(client, phone, otpPepper);
     await sendEmail({
       to: user.email,
       subject: "Your Opexnal verification code",
@@ -592,7 +595,8 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     return res.status(201).json({
       user: publicUser(user),
       emailVerificationRequired: true,
-      verificationMethod: "email_otp",
+      verificationMethod: phone ? "email_and_jio_sim_sms" : "email_otp",
+      phoneVerificationRequired: Boolean(phone),
       message: "Account created. Enter the 6-digit code sent to your email.",
     });
   } catch (error) {
