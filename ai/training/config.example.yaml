@@ -1,0 +1,33 @@
+# Example only. Replace values after model/license/hardware review.
+# Never put credentials or private dataset URLs in this file.
+model:
+  id: "REVIEWED_OPEN_WEIGHT_MODEL_ID"
+  revision: "PINNED_COMMIT_OR_TAG"
+  license_reviewed: false
+
+data:
+  train_file: "data/train.jsonl"
+  validation_file: "data/validation.jsonl"
+  require_provenance: true
+  reject_missing_license: true
+  remove_personal_data: true
+  deduplicate: true
+
+training:
+  method: "sft_lora"
+  output_dir: "artifacts/opex-ai-sft"
+  max_seq_length: 2048
+  learning_rate: 0.0001
+  num_train_epochs: 1
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 8
+  seed: 42
+
+evaluation:
+  run_before_and_after: true
+  require_held_out_data: true
+  fail_on_safety_regression: true
+
+serving:
+  external_model_api_required: false
+  production_promotion_requires_manual_review: true

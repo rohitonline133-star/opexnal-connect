@@ -1,0 +1,2 @@
+# Install after selecting a compatible CUDA/PyTorch build for the target GPU.
+-e .[training]

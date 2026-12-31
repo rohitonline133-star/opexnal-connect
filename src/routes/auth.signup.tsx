@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { Loader2, AlertCircle, CheckCircle2, XCircle, ArrowLeft, ArrowRight } from "lucide-react";
 import { z } from "zod";
@@ -68,9 +68,7 @@ function SignupPage() {
       } | null;
       if (!response.ok) {
         setErrorMessage(
-          payload?.error ||
-            payload?.message ||
-            `Username service returned HTTP ${response.status}. Check the Opexnal API deployment.`,
+          payload?.error || payload?.message || "Username check failed. Please retry in a moment.",
         );
         return null;
       }
@@ -91,46 +89,34 @@ function SignupPage() {
     }
   };
 
-  const checkUsername = async (value: string) => {
-    const clean = value.toLowerCase().replace(/[^a-z0-9_.]/g, "");
+  const checkUsername = (value: string) => {
+    const clean = value
+      .toLowerCase()
+      .replace(/[^a-z0-9_.]/g, "")
+      .slice(0, 30);
+    usernameCheckSequence.current += 1;
     setUsername(clean);
-    const sequence = ++usernameCheckSequence.current;
+    setUsernameStatus("idle");
     setErrorMessage(null);
     setUsernameSuggestions([]);
-    if (clean.length < 3) {
-      setUsernameStatus("idle");
-      return;
-    }
-    setUsernameStatus("checking");
-    const available = await fetchUsernameAvailability(clean);
-    if (sequence !== usernameCheckSequence.current) return;
-    if (available === null) {
-      setUsernameStatus("idle");
-      setErrorMessage(
-        (current) =>
-          current ||
-          "Opexnal username service did not return a valid JSON availability result. Please retry or check the API deployment.",
-      );
-      return;
-    }
-    setUsernameStatus(available ? "available" : "taken");
-    if (!available) {
-      const candidates = [clean + "_", clean + ".official", clean + "2026", "the_" + clean].filter(
-        (candidate) => candidate.length <= 30 && candidate !== clean,
-      );
-      const results = await Promise.all(
-        candidates.map(async (candidate) => ({
-          username: candidate,
-          available: await fetchUsernameAvailability(candidate),
-        })),
-      );
-      if (sequence === usernameCheckSequence.current) {
-        setUsernameSuggestions(
-          results.filter((item) => item.available === true).map((item) => item.username),
-        );
-      }
-    }
   };
+
+  // Debounce checks so each keystroke does not consume the per-IP API quota.
+  useEffect(() => {
+    if (step !== "username" || username.length < 3) {
+      setUsernameStatus("idle");
+      return;
+    }
+    const sequence = ++usernameCheckSequence.current;
+    setUsernameStatus("checking");
+    const timer = window.setTimeout(async () => {
+      const available = await fetchUsernameAvailability(username);
+      if (sequence === usernameCheckSequence.current) {
+        setUsernameStatus(available === null ? "idle" : available ? "available" : "taken");
+      }
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [step, username]);
 
   const validateStep = () => {
     setErrorMessage(null);
