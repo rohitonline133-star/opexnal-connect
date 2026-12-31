@@ -19,6 +19,7 @@ import nodemailer from "nodemailer";
 import multer from "multer";
 import { fileTypeFromFile } from "file-type";
 import { enqueueEvent } from "./event-outbox.js";
+import { registerSmsBridgeRoutes } from "./sms-bridge.js";
 
 const { Pool } = pg;
 const app = express();
@@ -176,6 +177,8 @@ function rateLimit(key, max = 10, windowMs = 60_000) {
   old.count += 1;
   return old.count <= max;
 }
+registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpPepper });
+
 async function authRequired(req, res, next) {
   if (!pool) return res.status(503).json({ error: "Database is not configured." });
   if (!jwtSecret || jwtSecret.length < 32) {
