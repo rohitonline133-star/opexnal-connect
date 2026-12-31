@@ -215,7 +215,7 @@ function SignupPage() {
     if (step === "password" && password.length === 0) {
       const values = new Uint32Array(1);
       crypto.getRandomValues(values);
-      const generatedPassword = String((values[0] % 90000000) + 10000000);
+      const generatedPassword = String((((values[0] ?? 0) % 90000000) + 10000000));
       setPassword(generatedPassword);
       setErrorMessage("An 8-digit password was generated. Save it in your password manager.");
       return;
