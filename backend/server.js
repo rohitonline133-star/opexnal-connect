@@ -160,9 +160,39 @@ function dbRequired(_req, res, next) {
     return res.status(503).json({ error: "Database is not configured on this deployment." });
   next();
 }
-function rateLimit(key, max = 10, windowMs = 60_000) {
+let rateLimitCleanupCounter = 0;
+async function rateLimit(key, max = 10, windowMs = 60_000) {
+  if (pool) {
+    // HMAC the complete scope key so IPs, emails, usernames and user IDs are not stored in cleartext.
+    const keyHash = createHmac("sha256", jwtSecret).update(key).digest("hex");
+    const result = await pool.query(
+      `INSERT INTO auth_rate_limits (key_hash, hit_count, reset_at)
+       VALUES ($1, 1, NOW() + ($2::double precision * INTERVAL '1 millisecond'))
+       ON CONFLICT (key_hash) DO UPDATE SET
+         hit_count = CASE
+           WHEN auth_rate_limits.reset_at <= NOW() THEN 1
+           ELSE auth_rate_limits.hit_count + 1
+         END,
+         reset_at = CASE
+           WHEN auth_rate_limits.reset_at <= NOW()
+             THEN NOW() + ($2::double precision * INTERVAL '1 millisecond')
+           ELSE auth_rate_limits.reset_at
+         END,
+         updated_at = NOW()
+       RETURNING hit_count`,
+      [keyHash, windowMs],
+    );
+    rateLimitCleanupCounter += 1;
+    if (rateLimitCleanupCounter % 1000 === 0) {
+      void pool
+        .query("DELETE FROM auth_rate_limits WHERE reset_at < NOW() - INTERVAL '1 day'")
+        .catch(() => {});
+    }
+    return Number(result.rows[0]?.hit_count || 0) <= max;
+  }
+
+  // Development-only fallback when PostgreSQL is not configured; it is not shared across instances.
   const now = Date.now();
-  // Keep the in-process fallback bounded; use Redis/shared storage for multi-instance production.
   if (attempts.size > 10_000) {
     for (const [attemptKey, record] of attempts) {
       if (record.resetAt <= now) attempts.delete(attemptKey);
@@ -370,7 +400,7 @@ app.post("/api/auth/recovery/request", dbRequired, async (req, res, next) => {
   const ipKey = "recovery-request:" + String(req.ip || "unknown");
   const identityKey =
     "recovery-identity:" + createHmac("sha256", jwtSecret).update(identity).digest("hex");
-  if (!rateLimit(ipKey, 5, 60 * 60 * 1000) || !rateLimit(identityKey, 3, 60 * 60 * 1000)) {
+  if (!(await rateLimit(ipKey, 5, 60 * 60 * 1000)) || !(await rateLimit(identityKey, 3, 60 * 60 * 1000))) {
     return res.status(429).json({ error: "Too many recovery requests. Try again later." });
   }
   try {
@@ -406,7 +436,7 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   if (!/^rec_[A-Za-z0-9_-]{30,50}$/.test(ticketId)) {
     return res.status(400).json({ error: "Enter a valid recovery tracking ID." });
   }
-  if (!rateLimit("recovery-status:" + String(req.ip || "unknown"), 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit("recovery-status:" + String(req.ip || "unknown"), 20, 60 * 60 * 1000))) {
     return res.status(429).json({ error: "Too many status checks. Try again later." });
   }
   const ticketHash = createHash("sha256").update(ticketId).digest("hex");
@@ -460,7 +490,7 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
       error: "Username must be 3–30 characters using letters, numbers, dots, or underscores.",
     });
   }
-  if (!rateLimit("username-check:" + String(req.ip || "unknown"), 30)) {
+  if (!(await rateLimit("username-check:" + String(req.ip || "unknown"), 30))) {
     return res
       .status(429)
       .json({ available: false, error: "Too many username checks. Try again shortly." });
@@ -492,7 +522,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     ? req.body.accountPurpose
     : "personal";
   const isPrivate = typeof req.body?.isPrivate === "boolean" ? req.body.isPrivate : true;
-  if (!rateLimit("signup:" + String(req.ip || "unknown"), 5)) {
+  if (!(await rateLimit("signup:" + String(req.ip || "unknown"), 5))) {
     return res.status(429).json({ error: "Too many signup attempts. Try again later." });
   }
   if (
@@ -507,8 +537,8 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     });
   }
   if (
-    !rateLimit("signup-email:" + email.toLowerCase(), 3) ||
-    !rateLimit("signup-username:" + username.toLowerCase(), 3)
+    !(await rateLimit("signup-email:" + email.toLowerCase(), 3)) ||
+    !(await rateLimit("signup-username:" + username.toLowerCase(), 3))
   ) {
     return res.status(429).json({ error: "Too many signup attempts for this email or username." });
   }
@@ -622,8 +652,8 @@ app.post("/api/v1/auth/resend-signup-otp", dbRequired, async (req, res, next) =>
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
   const emailKey = createHmac("sha256", otpPepper).update(email).digest("hex");
   if (
-    !rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000) ||
-    !rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000)
+    !(await rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000)) ||
+    !(await rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000))
   ) {
     return res.status(429).json({ error: "Too many code requests. Try again later." });
   }
@@ -696,12 +726,12 @@ app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) =>
       .status(400)
       .json({ error: "Enter the email address and 6-digit verification code." });
   if (
-    !rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000) ||
-    !rateLimit(
+    !(await rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000)) ||
+    !(await rateLimit(
       "signup-otp-email:" + createHmac("sha256", otpPepper).update(email).digest("hex"),
       5,
       10 * 60_000,
-    )
+    ))
   ) {
     return res.status(429).json({ error: "Too many verification attempts. Try again later." });
   }
@@ -789,8 +819,8 @@ app.post("/api/v1/auth/password-reset/request", dbRequired, async (req, res, nex
   if (!validEmail(email))
     return res.status(400).json({ error: "A valid email address is required." });
   if (
-    !rateLimit("password-reset:" + String(req.ip || "unknown"), 5) ||
-    !rateLimit("password-reset-email:" + email, 3)
+    !(await rateLimit("password-reset:" + String(req.ip || "unknown"), 5)) ||
+    !(await rateLimit("password-reset-email:" + email, 3))
   ) {
     return res.status(429).json({ error: "Too many reset requests. Try again later." });
   }
@@ -855,7 +885,7 @@ app.post("/api/v1/auth/password-reset/confirm", dbRequired, async (req, res, nex
         "Password must be 12–128 characters and include lowercase, uppercase, a number, and a symbol.",
     });
   }
-  if (!rateLimit("password-reset-confirm:" + String(req.ip || "unknown"), 10)) {
+  if (!(await rateLimit("password-reset-confirm:" + String(req.ip || "unknown"), 10))) {
     return res.status(429).json({ error: "Too many reset attempts. Try again later." });
   }
 
@@ -902,7 +932,7 @@ app.post("/api/v1/auth/password-reset/confirm", dbRequired, async (req, res, nex
 app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
   try {
     const { identity, password } = req.body || {};
-    if (!rateLimit("login:" + String(req.ip || "unknown"), 10))
+    if (!(await rateLimit("login:" + String(req.ip || "unknown"), 10)))
       return res.status(429).json({ error: "Too many login attempts. Try again later." });
     if (
       typeof identity !== "string" ||
@@ -911,7 +941,7 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
       password.length > 128
     )
       return res.status(400).json({ error: "Username/email and password are required." });
-    if (!rateLimit("login-identity:" + identity.toLowerCase(), 10)) {
+    if (!(await rateLimit("login-identity:" + identity.toLowerCase(), 10))) {
       return res
         .status(429)
         .json({ error: "Too many login attempts for this account. Try again later." });
@@ -1386,7 +1416,7 @@ app.post("/api/v1/reports", dbRequired, authRequired, async (req, res, next) => 
   ) {
     return res.status(400).json({ error: "Invalid report payload." });
   }
-  if (!rateLimit("report:" + req.user.id, 20)) {
+  if (!(await rateLimit("report:" + req.user.id, 20))) {
     return res.status(429).json({ error: "Too many reports. Try again later." });
   }
   const tables = {
@@ -1594,7 +1624,7 @@ app.get("/api/v1/users/id/:userId", dbRequired, authRequired, async (req, res, n
 app.get("/api/v1/users/search", dbRequired, authRequired, async (req, res, next) => {
   const query = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 50) : "";
   const limit = Math.min(Math.max(Number(req.query.limit || 20), 1), 30);
-  if (!rateLimit("user-search:" + req.user.id, 60)) {
+  if (!(await rateLimit("user-search:" + req.user.id, 60))) {
     return res.status(429).json({ error: "Too many searches. Try again shortly." });
   }
   try {
