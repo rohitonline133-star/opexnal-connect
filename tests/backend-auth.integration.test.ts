@@ -208,9 +208,18 @@ test(
       assert.strictEqual((await validOtp.json()).success, true);
       const replayedOtp = await verifySignupOtp(otpSuccessEmail, otpSuccessCode);
       assert.strictEqual(replayedOtp.status, 400);
-      const firstIpQuotaAttempt = await verifySignupOtp(`ip-quota-a-${suffix}@opexnal.test`, "000000");
-      const secondIpQuotaAttempt = await verifySignupOtp(`ip-quota-b-${suffix}@opexnal.test`, "000000");
-      const thirdIpQuotaAttempt = await verifySignupOtp(`ip-quota-c-${suffix}@opexnal.test`, "000000");
+      const firstIpQuotaAttempt = await verifySignupOtp(
+        `ip-quota-a-${suffix}@opexnal.test`,
+        "000000",
+      );
+      const secondIpQuotaAttempt = await verifySignupOtp(
+        `ip-quota-b-${suffix}@opexnal.test`,
+        "000000",
+      );
+      const thirdIpQuotaAttempt = await verifySignupOtp(
+        `ip-quota-c-${suffix}@opexnal.test`,
+        "000000",
+      );
       assert.strictEqual(firstIpQuotaAttempt.status, 400);
       assert.strictEqual(secondIpQuotaAttempt.status, 400);
       assert.strictEqual(thirdIpQuotaAttempt.status, 429);
