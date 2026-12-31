@@ -284,6 +284,7 @@ class AuthClient {
       user: AuthUser;
       session: AuthSession | null;
       emailVerificationRequired?: boolean;
+      phoneVerificationRequired?: boolean;
     } | null;
     error: Error | null;
   }> {
