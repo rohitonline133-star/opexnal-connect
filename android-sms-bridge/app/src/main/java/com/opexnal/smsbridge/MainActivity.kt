@@ -10,7 +10,6 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.app.ActivityCompat
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -87,7 +86,7 @@ class MainActivity : Activity() {
         if (checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
             status.text = "SMS permission granted."
         } else {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.SEND_SMS), 4102)
+            requestPermissions(arrayOf(Manifest.permission.SEND_SMS), 4102)
         }
     }
 
