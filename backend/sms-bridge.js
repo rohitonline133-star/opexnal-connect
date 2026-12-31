@@ -57,15 +57,19 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
     if (!rateLimit("sms-bridge-pair:" + String(req.ip || "unknown"), 3, 3600000)) return res.status(429).json({ error: "Too many pairing attempts." });
     const name = typeof req.body?.deviceName === "string" ? req.body.deviceName.trim().slice(0, 80) : "";
     if (!name) return res.status(400).json({ error: "Device name is required." });
+    const client = await pool.connect();
     try {
       const token = randomBytes(36).toString("base64url");
-      await pool.query("BEGIN");
-      await pool.query("UPDATE sms_bridge_devices SET revoked_at=NOW() WHERE revoked_at IS NULL");
-      await pool.query("INSERT INTO sms_bridge_devices (id,device_name,token_hash) VALUES ($1,$2,$3)", [randomUUID(), name, createHash("sha256").update(token).digest("hex")]);
-      await pool.query("COMMIT");
+      await client.query("BEGIN");
+      await client.query("UPDATE sms_bridge_devices SET revoked_at=NOW() WHERE revoked_at IS NULL");
+      await client.query("INSERT INTO sms_bridge_devices (id,device_name,token_hash) VALUES ($1,$2,$3)", [randomUUID(), name, createHash("sha256").update(token).digest("hex")]);
+      await client.query("COMMIT");
       res.setHeader("Cache-Control", "no-store");
       return res.status(201).json({ deviceToken: token, message: "Paired. Save this token; it is shown once." });
-    } catch (e) { return next(e); }
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      return next(e);
+    } finally { client.release(); }
   });
 
   app.post("/api/v1/sms-bridge/jobs/claim", dbRequired, deviceRequired, async (req, res, next) => {
