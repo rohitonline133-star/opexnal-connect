@@ -390,7 +390,8 @@ function SignupPage() {
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {errorMessage}
-            {errorMessage.toLowerCase().includes("already registered") && (
+            {(errorMessage.toLowerCase().includes("already registered") ||
+              errorMessage.toLowerCase().includes("already associated")) && (
               <>
                 {" "}
                 <Link
