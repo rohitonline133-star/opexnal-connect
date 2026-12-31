@@ -391,7 +391,17 @@ function SignupPage() {
           <span>
             {errorMessage}
             {errorMessage.toLowerCase().includes("already registered") && (
-              <> <Link to="/auth/login" search={{ redirect: search.redirect }} className="font-semibold underline">Log in</Link> or use Forgot password to recover your account.</>
+              <>
+                {" "}
+                <Link
+                  to="/auth/login"
+                  search={{ redirect: search.redirect }}
+                  className="font-semibold underline"
+                >
+                  Log in
+                </Link>{" "}
+                or use Forgot password to recover your account.
+              </>
             )}
           </span>
         </div>
@@ -605,7 +615,12 @@ function SignupPage() {
           )}
           {step === "password" && (
             <>
-              <label htmlFor="signup-password-username" className="block text-sm text-[#737373]">Saving password for</label>
+              <label
+                htmlFor="signup-password-username"
+                className="block text-sm text-[#737373]"
+              >
+                Saving password for
+              </label>
               <input
                 id="signup-password-username"
                 name="username"
