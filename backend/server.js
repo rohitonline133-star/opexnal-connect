@@ -19,7 +19,7 @@ import nodemailer from "nodemailer";
 import multer from "multer";
 import { fileTypeFromFile } from "file-type";
 import { enqueueEvent } from "./event-outbox.js";
-import { registerSmsBridgeRoutes } from "./sms-bridge.js";
+import { enqueuePhoneOtp, normalizePhone, registerSmsBridgeRoutes } from "./sms-bridge.js";
 
 const { Pool } = pg;
 const app = express();
