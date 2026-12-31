@@ -119,6 +119,8 @@ class MainActivity : Activity() {
     private fun startOtpService() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 4104)
+            status.text = "Allow notifications, then tap Start OTP service again."
+            return
         }
         val token = prefs.getString("deviceToken", null)
         val base = prefs.getString("baseUrl", null)
