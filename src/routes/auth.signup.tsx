@@ -92,7 +92,10 @@ function SignupPage() {
   };
 
   const checkUsername = (value: string) => {
-    const clean = value.toLowerCase().replace(/[^a-z0-9_.]/g, "").slice(0, 30);
+    const clean = value
+      .toLowerCase()
+      .replace(/[^a-z0-9_.]/g, "")
+      .slice(0, 30);
     usernameCheckSequence.current += 1;
     setUsername(clean);
     setUsernameStatus("idle");
