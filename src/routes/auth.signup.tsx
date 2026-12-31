@@ -225,9 +225,9 @@ function SignupPage() {
         (value) => alphabet[value % alphabet.length],
       ).join("");
       setPassword(generatedPassword);
-      setShowPassword(true);
+      setShowPassword(false);
       setErrorMessage(
-        "A strong 24-character password was generated and shown below. Save it in your password manager, then continue.",
+        "A strong password was generated. Your phone or browser may offer to save it after account creation.",
       );
       return;
     }
@@ -388,7 +388,23 @@ function SignupPage() {
           className="mb-4 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-          <span>{errorMessage}</span>
+          <span>
+            {errorMessage}
+            {(errorMessage.toLowerCase().includes("already registered") ||
+              errorMessage.toLowerCase().includes("already associated")) && (
+              <>
+                {" "}
+                <Link
+                  to="/auth/login"
+                  search={{ redirect: search.redirect }}
+                  className="font-semibold underline"
+                >
+                  Log in
+                </Link>{" "}
+                or use Forgot password to recover your account.
+              </>
+            )}
+          </span>
         </div>
       )}
 
@@ -500,7 +516,7 @@ function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
               required
-              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+              className={`h-[58px] w-full rounded-[16px] border bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none ${errorMessage ? "border-red-500 focus:border-red-600" : "border-[#dbdbdb] focus:border-[#0866ff]"}`}
             />
           )}
           {step === "name" && (
@@ -582,28 +598,52 @@ function SignupPage() {
           {step === "birthday" && (
             <input
               autoFocus
+              id="signup-date-of-birth"
+              name="bday"
               type="date"
+              autoComplete="bday"
               aria-label="Date of birth"
+              aria-invalid={Boolean(errorMessage)}
+              max={new Date().toISOString().slice(0, 10)}
               value={birthday}
-              onChange={(e) => setBirthday(e.target.value)}
+              onChange={(e) => {
+                setBirthday(e.currentTarget.value);
+                setErrorMessage(null);
+              }}
               disabled={loading}
               required
-              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] outline-none focus:border-[#0866ff]"
+              className={`h-[58px] w-full rounded-[16px] border bg-white px-5 text-base text-[#262626] outline-none ${errorMessage ? "border-red-500 focus:border-red-600" : "border-[#dbdbdb] focus:border-[#0866ff]"}`}
             />
           )}
           {step === "password" && (
             <>
+              <label htmlFor="signup-password-username" className="block text-sm text-[#737373]">
+                Saving password for
+              </label>
+              <input
+                id="signup-password-username"
+                name="username"
+                type="email"
+                autoComplete="username"
+                value={email}
+                readOnly
+                aria-label="Account email for password manager"
+                className="h-[48px] w-full rounded-[14px] border border-[#dbdbdb] bg-[#f7f7f7] px-4 text-base text-[#525252]"
+              />
               <input
                 autoFocus
+                id="signup-new-password"
+                name="new-password"
                 type={showPassword ? "text" : "password"}
                 autoComplete="new-password"
                 placeholder="Password"
                 aria-label="Password"
+                aria-invalid={Boolean(errorMessage)}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={loading}
                 maxLength={128}
-                className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+                className={`h-[58px] w-full rounded-[16px] border bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none ${errorMessage ? "border-red-500 focus:border-red-600" : "border-[#dbdbdb] focus:border-[#0866ff]"}`}
               />
               <button
                 type="button"
