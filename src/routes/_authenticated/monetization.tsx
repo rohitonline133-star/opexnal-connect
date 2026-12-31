@@ -35,9 +35,7 @@ function MonetizationPage() {
             <div className="flex items-center gap-3">
               <ShieldCheck className="h-6 w-6 shrink-0 text-gray-300" />
               <div>
-                <h2 className="text-sm font-semibold text-white">
-                  Monetization is not enabled
-                </h2>
+                <h2 className="text-sm font-semibold text-white">Monetization is not enabled</h2>
                 <p className="mt-1 text-sm text-gray-400">
                   Eligibility checks and payout services are not yet available on this account.
                 </p>
@@ -45,8 +43,8 @@ function MonetizationPage() {
             </div>
             <p className="mt-4 text-xs leading-5 text-gray-400">
               Monetization is not automatically enabled based on age. Any future access requires
-              verified eligibility and applicable policy checks. Accounts belonging to people
-              under 18 cannot use creator earning or payout features.
+              verified eligibility and applicable policy checks. Accounts belonging to people under
+              18 cannot use creator earning or payout features.
             </p>
           </section>
         </div>
