@@ -59,7 +59,10 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
     if (!name) return res.status(400).json({ error: "Device name is required." });
     try {
       const token = randomBytes(36).toString("base64url");
+      await pool.query("BEGIN");
+      await pool.query("UPDATE sms_bridge_devices SET revoked_at=NOW() WHERE revoked_at IS NULL");
       await pool.query("INSERT INTO sms_bridge_devices (id,device_name,token_hash) VALUES ($1,$2,$3)", [randomUUID(), name, createHash("sha256").update(token).digest("hex")]);
+      await pool.query("COMMIT");
       res.setHeader("Cache-Control", "no-store");
       return res.status(201).json({ deviceToken: token, message: "Paired. Save this token; it is shown once." });
     } catch (e) { return next(e); }
@@ -94,33 +97,6 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
       if (!r.rowCount) return res.status(409).json({ error: "Job lease expired or is not assigned to this device." });
       return res.json({ success: true });
     } catch (e) { return next(e); }
-  });
-
-  app.post("/api/v1/auth/phone-otp/request", dbRequired, async (req, res, next) => {
-    if (otpPepper.length < 32) return res.status(503).json({ error: "OTP security is not configured." });
-    const phone = normalizePhone(req.body?.phone);
-    if (!phone) return res.status(400).json({ error: "Enter a valid phone number with country code." });
-    const phoneKey = createHmac("sha256", otpPepper).update(phone).digest("hex");
-    if (!rateLimit("phone-otp-ip:" + String(req.ip || "unknown"), 5, 3600000) || !rateLimit("phone-otp-number:" + phoneKey, 3, 3600000)) return res.status(429).json({ error: "Too many code requests. Try again later." });
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const recent = await client.query("SELECT created_at FROM phone_signup_otps WHERE phone_e164=$1 ORDER BY created_at DESC LIMIT 1", [phone]);
-      if (recent.rowCount && Date.now() - new Date(recent.rows[0].created_at).getTime() < 60000) {
-        await client.query("ROLLBACK");
-        return res.status(429).json({ error: "Please wait before requesting another code." });
-      }
-      const otp = String(randomInt(0, 1000000)).padStart(6, "0");
-      const otpId = randomUUID();
-      const hash = createHmac("sha256", otpPepper).update(phone + ":" + otp).digest("hex");
-      const encrypted = encryptOtp(otp, otpPepper);
-      await client.query("UPDATE phone_signup_otps SET used_at=NOW() WHERE phone_e164=$1 AND used_at IS NULL", [phone]);
-      await client.query("INSERT INTO phone_signup_otps (id,phone_e164,otp_hash,expires_at) VALUES ($1,$2,$3,NOW()+INTERVAL '5 minutes')", [otpId, phone, hash]);
-      await client.query("INSERT INTO sms_bridge_jobs (id,otp_id,phone_e164,otp_ciphertext,otp_iv,otp_tag) VALUES ($1,$2,$3,$4,$5,$6)", [randomUUID(), otpId, phone, encrypted.ciphertext, encrypted.iv, encrypted.tag]);
-      await client.query("COMMIT");
-      return res.status(202).json({ success: true, verificationMethod: "jio_sim_sms_bridge", message: "If the paired Opexnal SMS Bridge phone is online, your code will be sent shortly. It expires in 5 minutes." });
-    } catch (e) { await client.query("ROLLBACK").catch(() => {}); return next(e); }
-    finally { client.release(); }
   });
 
   app.post("/api/v1/auth/phone-otp/resend", dbRequired, async (req, res, next) => {
