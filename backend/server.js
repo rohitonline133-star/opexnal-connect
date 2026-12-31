@@ -503,9 +503,8 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   ) {
     return res.status(429).json({ error: "Too many signup attempts for this email or username." });
   }
-  const dateMatch = typeof dateOfBirth === "string"
-    ? /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(dateOfBirth)
-    : null;
+  const dateMatch =
+    typeof dateOfBirth === "string" ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOfBirth) : null;
   const birthYear = dateMatch ? Number(dateMatch[1]) : NaN;
   const birthMonth = dateMatch ? Number(dateMatch[2]) : NaN;
   const birthDay = dateMatch ? Number(dateMatch[3]) : NaN;
@@ -523,9 +522,13 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   if (
     today.getUTCMonth() + 1 < birthMonth ||
     (today.getUTCMonth() + 1 === birthMonth && today.getUTCDate() < birthDay)
-  ) age--;
+  ) {
+    age--;
+  }
   if (age < 13) {
-    return res.status(400).json({ error: "You must be at least 13 years old to create an account." });
+    return res
+      .status(400)
+      .json({ error: "You must be at least 13 years old to create an account." });
   }
 
   const client = await pool.connect();
