@@ -495,7 +495,12 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
   if (!rateLimit("signup:" + String(req.ip || "unknown"), 5)) {
     return res.status(429).json({ error: "Too many signup attempts. Try again later." });
   }
-  if (!validUsername(username) || !validEmail(email) || !validPassword(password) || (req.body?.phone && !phone)) {
+  if (
+    !validUsername(username) ||
+    !validEmail(email) ||
+    !validPassword(password) ||
+    (req.body?.phone && !phone)
+  ) {
     return res.status(400).json({
       error:
         "Use a 3–30 character username, valid email, and password of 12–128 characters with mixed character classes.",
