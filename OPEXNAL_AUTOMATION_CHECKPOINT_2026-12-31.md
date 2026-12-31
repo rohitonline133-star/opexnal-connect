@@ -151,3 +151,11 @@ Compared the 45 Master Sheet entity names against the current main `backend/sche
 - Dedupe: use the existing route and server endpoints. Next UI batch should replace sample state with authenticated API data/actions and add loading, empty, error/retry, and 401/403 states. Do not claim live engine health from static arrays.
 - Status: AUDIT FINDING; NO UI CODE CHANGED.
 
+
+
+### Batch 1 verification failure and correction
+- First integration run `52980396772` FAILED during `Apply migrations to disposable CI database`; tests were skipped. Exact diagnostic: `Migration 0000_base_schema failed: syntax error at or near "image"`.
+- Root cause was an accidental malformed edit to `backend/schema.sql` while inserting the table (a replacement-string special-token expansion truncated the new table declaration and duplicated part of the base schema). This was introduced in this run, not an existing repository regression.
+- Corrected by restoring `backend/schema.sql` from the current main baseline and re-inserting only the single `auth_rate_limits` table using a literal callback replacement. Readback confirms 289 lines, exactly one `posts` table and exactly one `auth_rate_limits` table; server SQL placeholders remain intact.
+- Fix commit: `e908b8425c3d83cee903356df8f183fd5532029a`.
+- New Backend Auth Integration run `52980735665`: QUEUED at last check. No pass is claimed. The first failed run remains part of the audit trail.
