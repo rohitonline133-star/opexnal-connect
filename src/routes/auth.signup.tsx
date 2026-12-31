@@ -177,7 +177,10 @@ function SignupPage() {
       }
       const now = new Date();
       let age = now.getUTCFullYear() - year;
-      if (now.getUTCMonth() + 1 < month || (now.getUTCMonth() + 1 === month && now.getUTCDate() < day))
+      if (
+        now.getUTCMonth() + 1 < month ||
+        (now.getUTCMonth() + 1 === month && now.getUTCDate() < day)
+      )
         age--;
       if (age < 13) {
         setErrorMessage("You must be at least 13 years old to create an Opexnal account.");
@@ -217,10 +220,15 @@ function SignupPage() {
       const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_+";
       const randomValues = new Uint32Array(24);
       crypto.getRandomValues(randomValues);
-      const generatedPassword = Array.from(randomValues, (value) => alphabet[value % alphabet.length]).join("");
+      const generatedPassword = Array.from(
+        randomValues,
+        (value) => alphabet[value % alphabet.length],
+      ).join("");
       setPassword(generatedPassword);
       setShowPassword(true);
-      setErrorMessage("A strong 24-character password was generated and shown below. Save it in your password manager, then continue.");
+      setErrorMessage(
+        "A strong 24-character password was generated and shown below. Save it in your password manager, then continue.",
+      );
       return;
     }
     if (step === "terms") {
@@ -348,7 +356,8 @@ function SignupPage() {
     name: "Add the name people know you by.",
     username: "Choose a username. You can change it later.",
     birthday: "This won't be part of your public profile.",
-    password: "Choose any password you can remember, or leave it empty and Continue to generate a strong one.",
+    password:
+      "Choose any password you can remember, or leave it empty and Continue to generate a strong one.",
     terms: "Review and accept Opexnal's policies to create your account.",
     purpose: "Choose Personal, Business or Creator. Skip to keep your account private.",
     welcome: "Enter the 6-digit code sent to your email. The code expires in 5 minutes.",
@@ -596,7 +605,11 @@ function SignupPage() {
                 maxLength={128}
                 className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
               />
-              <button type="button" onClick={() => setShowPassword((visible) => !visible)} className="text-sm font-medium text-[#0866ff]">
+              <button
+                type="button"
+                onClick={() => setShowPassword((visible) => !visible)}
+                className="text-sm font-medium text-[#0866ff]"
+              >
                 {showPassword ? "Hide password" : "Show password"}
               </button>
               {password.length > 0 && (
