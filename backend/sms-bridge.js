@@ -5,10 +5,10 @@ import {
 
 function normalizePhone(value) {
   if (typeof value !== "string") return "";
-  const phone = value.trim().replace(/[()\\s-]/g, "");
-  if (/^\\+[1-9]\\d{7,14}$/.test(phone)) return phone;
-  if (/^0[1-9]\\d{9}$/.test(phone)) return "+91" + phone.slice(1);
-  if (/^[6-9]\\d{9}$/.test(phone)) return "+91" + phone;
+  const phone = value.trim().replace(/[()\s-]/g, "");
+  if (/^\+[1-9]\d{7,14}$/.test(phone)) return phone;
+  if (/^0[1-9]\d{9}$/.test(phone)) return "+91" + phone.slice(1);
+  if (/^[6-9]\d{9}$/.test(phone)) return "+91" + phone;
   return "";
 }
 function otpKey(pepper) {
@@ -118,7 +118,7 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
     if (otpPepper.length < 32) return res.status(503).json({ error: "OTP security is not configured." });
     const phone = normalizePhone(req.body?.phone);
     const code = typeof req.body?.code === "string" ? req.body.code : "";
-    if (!phone || !/^\\d{6}$/.test(code)) return res.status(400).json({ error: "Enter a valid phone number and 6-digit code." });
+    if (!phone || !/^\d{6}$/.test(code)) return res.status(400).json({ error: "Enter a valid phone number and 6-digit code." });
     const key = createHmac("sha256", otpPepper).update(phone).digest("hex");
     if (!rateLimit("phone-verify-ip:" + String(req.ip || "unknown"), 10, 600000) || !rateLimit("phone-verify-number:" + key, 5, 600000)) return res.status(429).json({ error: "Too many verification attempts." });
     const client = await pool.connect();
