@@ -91,7 +91,7 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
     const b = createHash("sha256").update(supplied).digest();
     if (expected.length < 32 || !timingSafeEqual(a, b))
       return res.status(403).json({ error: "Device enrollment is not authorized." });
-    if (!rateLimit("sms-bridge-pair:" + String(req.ip || "unknown"), 3, 3600000))
+    if (!(await rateLimit("sms-bridge-pair:" + String(req.ip || "unknown"), 3, 3600000)))
       return res.status(429).json({ error: "Too many pairing attempts." });
     const name =
       typeof req.body?.deviceName === "string" ? req.body.deviceName.trim().slice(0, 80) : "";
@@ -192,8 +192,8 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
     if (!phone) return res.status(400).json({ error: "Enter a valid phone number." });
     const key = createHmac("sha256", otpPepper).update(phone).digest("hex");
     if (
-      !rateLimit("phone-resend-ip:" + String(req.ip || "unknown"), 5, 3600000) ||
-      !rateLimit("phone-resend-number:" + key, 3, 3600000)
+      !(await rateLimit("phone-resend-ip:" + String(req.ip || "unknown"), 5, 3600000)) ||
+      !(await rateLimit("phone-resend-number:" + key, 3, 3600000))
     ) {
       return res.status(429).json({ error: "Too many code requests. Try again later." });
     }
@@ -242,8 +242,8 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
       return res.status(400).json({ error: "Enter a valid phone number and 6-digit code." });
     const key = createHmac("sha256", otpPepper).update(phone).digest("hex");
     if (
-      !rateLimit("phone-verify-ip:" + String(req.ip || "unknown"), 10, 600000) ||
-      !rateLimit("phone-verify-number:" + key, 5, 600000)
+      !(await rateLimit("phone-verify-ip:" + String(req.ip || "unknown"), 10, 600000)) ||
+      !(await rateLimit("phone-verify-number:" + key, 5, 600000))
     )
       return res.status(429).json({ error: "Too many verification attempts." });
     const client = await pool.connect();
