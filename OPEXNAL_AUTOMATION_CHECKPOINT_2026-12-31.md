@@ -141,3 +141,13 @@ Compared the 45 Master Sheet entity names against the current main `backend/sche
 ### Next batch after CI completes
 1. Recheck run `52980396772`. If it fails, inspect exact logs and fix only the concrete failure; if it passes, continue the next feasible P0 Module 01/29 gaps while Module 30's incomplete entity contracts and isolated RLS harness remain explicitly blocked.
 2. Recheck migration and schema consistency; no production DB was queried.
+
+
+## Additional P0 Module 29 UI dedupe finding
+- Existing route `src/routes/_authenticated/admin.tsx` already exists; do not create a duplicate admin route.
+- Read-only inspection found its Users and Moderation tabs still initialize hard-coded local sample users/reports and mutate only React state. The route does not call the existing admin APIs. The same file also declares a hard-coded 21-engine status matrix with many `VERIFIED` labels; these are not live health evidence.
+- Existing server APIs already provide admin-guarded `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/:userId/status`, `GET /api/v1/admin/reports`, `PATCH /api/v1/admin/reports/:reportId`, and `GET /api/v1/admin/security-logs`.
+- Exact Master Sheet IDs: Module 29 `29.01` Admin Dashboard, `29.02` User Management, `29.10` Report Management, `29.19` Audit Logs, `29.20` Security Dashboard.
+- Dedupe: use the existing route and server endpoints. Next UI batch should replace sample state with authenticated API data/actions and add loading, empty, error/retry, and 401/403 states. Do not claim live engine health from static arrays.
+- Status: AUDIT FINDING; NO UI CODE CHANGED.
+
