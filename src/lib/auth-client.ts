@@ -269,6 +269,7 @@ class AuthClient {
   async signUp(params: {
     email: string;
     password: string;
+    phone?: string;
     dateOfBirth?: string;
     options?: {
       data?: {
@@ -295,6 +296,7 @@ class AuthClient {
           username,
           email: params.email.trim(),
           password: params.password,
+          phone: params.phone,
           displayName: params.options?.data?.full_name?.trim() || username,
           dateOfBirth: params.dateOfBirth,
           accountPurpose: params.options?.data?.account_purpose || "personal",
@@ -305,6 +307,7 @@ class AuthClient {
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
         emailVerificationRequired?: boolean;
+        phoneVerificationRequired?: boolean;
         user?: {
           id?: string;
           username?: string;
@@ -335,6 +338,7 @@ class AuthClient {
           user,
           session: null,
           emailVerificationRequired: Boolean(payload.emailVerificationRequired),
+          phoneVerificationRequired: Boolean(payload.phoneVerificationRequired),
         },
         error: null,
       };
