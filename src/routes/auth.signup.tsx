@@ -185,8 +185,8 @@ function SignupPage() {
       return true;
     }
     if (step === "password") {
-      if (!passwordEval.isValid) {
-        setErrorMessage(passwordEval.errors[0] || "Choose a stronger password.");
+      if (password.length > 0 && password.length < 5) {
+        setErrorMessage("Password must be at least 5 characters.");
         return false;
       }
       return true;
@@ -212,6 +212,14 @@ function SignupPage() {
   ];
   const goNext = async () => {
     if (!validateStep()) return;
+    if (step === "password" && password.length === 0) {
+      const values = new Uint32Array(1);
+      crypto.getRandomValues(values);
+      const generatedPassword = String((values[0] % 90000000) + 10000000);
+      setPassword(generatedPassword);
+      setErrorMessage("An 8-digit password was generated. Save it in your password manager.");
+      return;
+    }
     if (step === "terms") {
       await createAccount();
       return;
