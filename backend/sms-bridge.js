@@ -123,6 +123,35 @@ export function registerSmsBridgeRoutes({ app, pool, dbRequired, rateLimit, otpP
     finally { client.release(); }
   });
 
+  app.post("/api/v1/auth/phone-otp/resend", dbRequired, async (req, res, next) => {
+    if (otpPepper.length < 32) return res.status(503).json({ error: "OTP security is not configured." });
+    const phone = normalizePhone(req.body?.phone);
+    if (!phone) return res.status(400).json({ error: "Enter a valid phone number." });
+    const key = createHmac("sha256", otpPepper).update(phone).digest("hex");
+    if (!rateLimit("phone-resend-ip:" + String(req.ip || "unknown"), 5, 3600000) ||
+        !rateLimit("phone-resend-number:" + key, 3, 3600000)) {
+      return res.status(429).json({ error: "Too many code requests. Try again later." });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const account = await client.query("SELECT id FROM users WHERE phone_e164=$1 AND phone_verified=FALSE FOR UPDATE", [phone]);
+      if (!account.rowCount) {
+        await client.query("COMMIT");
+        return res.json({ success: true, message: "If an unverified account exists for this number, a new code will be queued." });
+      }
+      const recent = await client.query("SELECT created_at FROM phone_signup_otps WHERE phone_e164=$1 ORDER BY created_at DESC LIMIT 1", [phone]);
+      if (recent.rowCount && Date.now() - new Date(recent.rows[0].created_at).getTime() < 60000) {
+        await client.query("ROLLBACK");
+        return res.status(429).json({ error: "Please wait before requesting another code." });
+      }
+      await enqueuePhoneOtp(client, phone, otpPepper);
+      await client.query("COMMIT");
+      return res.json({ success: true, message: "If an unverified account exists for this number, a new code will be queued." });
+    } catch (e) { await client.query("ROLLBACK").catch(() => {}); return next(e); }
+    finally { client.release(); }
+  });
+
   app.post("/api/v1/auth/phone-otp/verify", dbRequired, async (req, res, next) => {
     if (otpPepper.length < 32) return res.status(503).json({ error: "OTP security is not configured." });
     const phone = normalizePhone(req.body?.phone);
