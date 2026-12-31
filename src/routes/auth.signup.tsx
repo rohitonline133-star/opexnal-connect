@@ -515,7 +515,7 @@ function SignupPage() {
               onChange={(e) => setEmail(e.target.value)}
               disabled={loading}
               required
-              className="h-[58px] w-full rounded-[16px] border border-[#dbdbdb] bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none focus:border-[#0866ff]"
+              className={`h-[58px] w-full rounded-[16px] border bg-white px-5 text-base text-[#262626] placeholder:text-[#737373] outline-none ${errorMessage ? "border-red-500 focus:border-red-600" : "border-[#dbdbdb] focus:border-[#0866ff]"}`}
             />
           )}
           {step === "name" && (
@@ -603,6 +603,7 @@ function SignupPage() {
               autoComplete="bday"
               aria-label="Date of birth"
               aria-invalid={Boolean(errorMessage)}
+              max={new Date().toISOString().slice(0, 10)}
               value={birthday}
               onChange={(e) => {
                 setBirthday(e.currentTarget.value);
