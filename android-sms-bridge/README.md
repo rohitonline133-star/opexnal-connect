@@ -1,33 +1,43 @@
 # Opexnal SMS Bridge (Android)
 
-OTP-only Android companion for a Jio SIM phone. This is not a general SMS gateway and cannot send arbitrary messages.
+OTP-only Android companion for a phone with an active Jio SIM. It cannot send arbitrary SMS text or user-selected destinations.
 
-## Backend setup (Render)
+## Render backend configuration
 
-Set these environment variables on the existing Opexnal backend service:
+Set these server-only variables on the Opexnal API service:
 - `DATABASE_URL`: PostgreSQL connection string.
-- `JWT_SECRET`: existing Opexnal API secret (32+ random characters).
-- `OPEXNAL_OTP_PEPPER`: existing OTP HMAC secret (32+ random characters). This also derives the AES-256-GCM key used to encrypt queued OTPs; keep it stable and secret.
-- `OPEXNAL_SMS_BRIDGE_ENROLLMENT_SECRET`: a separate random secret of at least 32 characters. Enter it once in the Android app to pair the phone.
+- `JWT_SECRET` (or `OPEXNAL_JWT_SECRET`): existing API signing secret, 32+ random characters.
+- `OPEXNAL_OTP_PEPPER` (or existing `OTP_PEPPER`): 32+ random characters. Keep it stable; it derives OTP HMAC hashes and the AES-256-GCM queue encryption key.
+- `OPEXNAL_SMS_BRIDGE_ENROLLMENT_SECRET`: a separate random secret of at least 32 characters. Never put it in the web app or repository.
 
-Deploy the branch/PR to the Render backend and ensure its start command runs `node backend/migrate.js && node backend/server.js` (or the repository's `npm run backend:start`). The migration runner registers `20261231_jio_sim_sms_bridge`.
+Deploy the API branch and run `npm run backend:migrate`. The startup runner includes `20261231_jio_sim_sms_bridge`. Ensure the backend process uses the repository's normal `npm run backend:start` command.
 
 ## Pair and operate
 
-1. Install the debug APK from the GitHub Actions artifact `opexnal-sms-bridge-debug`.
-2. Open the app, enter the HTTPS Render API URL, a device name, and the enrollment secret; tap **Pair this phone**. The one-time device token is stored in app-private preferences.
-3. Tap **Grant SMS permission** and explicitly allow Android's SEND_SMS permission.
-4. Tap **Start OTP service**. Keep the app open and the phone powered on, connected to the internet, and able to send SMS.
-5. An app/client requests a code with `POST /api/v1/auth/phone-otp/request` and JSON `{"phone":"+919876543210"}`. Indian 10-digit mobile numbers are also normalized to +91.
-6. The user verifies with `POST /api/v1/auth/phone-otp/verify` and JSON `{"phone":"+919876543210","code":"123456"}`.
+1. Download the GitHub Actions artifact named `opexnal-sms-bridge-debug` after the Android APK workflow succeeds.
+2. Install the debug APK on the Android phone containing the Jio SIM.
+3. Open the app, enter the Render API HTTPS origin, a device name, and the enrollment secret; tap **Pair this phone**. The returned device token is stored using AndroidX encrypted shared preferences backed by Android Keystore. Pairing a replacement device revokes the previous bridge device.
+4. Tap **Grant SMS permission** and allow Android's SEND_SMS permission.
+5. Tap **Start OTP service**. Allow notification permission when prompted; tap Start again. A persistent foreground notification indicates that the OTP bridge is active.
+6. In Opexnal signup, enter the email and the phone number that should receive the OTP. The API queues an SMS only for that submitted number and sends the separate email OTP.
+7. Verify the email code, then the SMS code. Both are required before login for accounts with a phone number.
+8. Tap **Stop service** when you no longer want the phone to poll for OTPs.
 
-The API creates only fixed-format Opexnal OTP messages. The Android app validates the destination and message format before calling SmsManager. OTPs expire after five minutes, are HMAC-hashed for verification, AES-GCM encrypted in the queue, and limited to three verification attempts. Pairing credentials are stored as SHA-256 hashes and can be revoked by setting `revoked_at` in `sms_bridge_devices`.
+The Android service polls the authenticated queue over HTTPS every eight seconds. It validates the E.164 destination and the fixed Opexnal OTP message format before calling Android SmsManager. The server hashes OTPs with HMAC, encrypts queued OTP values with AES-256-GCM, expires them after five minutes, and allows at most three verification attempts. Resend is throttled. The pairing token is stored as a hash on the server and encrypted on the phone.
 
-## Important limitations
+## API routes
 
-- This APK currently polls while its Activity is running; it is not yet a persistent Android foreground service. Do not force-stop the app or expect reliable background delivery after Android suspends/kills it.
-- A successful Android SmsManager submission is not a carrier delivery receipt. The bridge acknowledgement records submission, not proof the recipient received the SMS.
-- The recipient sees the Jio SIM's own sender number, not a branded Opexnal Sender ID. Jio/carrier anti-spam controls, charges, regional rules and terms apply.
-- Test with numbers you own or have permission to verify. Never use the bridge for bulk, promotional, or arbitrary SMS.
-- Google Play restricts SMS permissions. This debug/sideload APK does not bypass Play policy; a Play release requires a separate policy review.
-- A real end-to-end test requires Render environment setup, running the migration, installing the APK on the SIM phone, pairing it, granting permission, and sending a test OTP. CI cannot verify the physical SIM or carrier delivery.
+- `POST /api/v1/sms-bridge/pair` — one-time enrollment-secret pairing.
+- `POST /api/v1/sms-bridge/jobs/claim` — authenticated device claims one eligible unexpired OTP job.
+- `POST /api/v1/sms-bridge/jobs/:jobId/ack` — device acknowledges SMS submission/failure.
+- `POST /api/v1/auth/phone-otp/resend` — rate-limited resend for an unverified signup phone number.
+- `POST /api/v1/auth/phone-otp/verify` — verifies the code and marks the matching signup phone as verified.
+
+## Important operating limits
+
+- The foreground service improves reliability while the app is active, but Android may stop it due to battery management, force-stop, reboot, network loss, or vendor restrictions. Android 15 also limits data-sync foreground-service runtime. This is **not guaranteed 24/7 delivery**; open the app and restart the service after a reboot or interruption.
+- The server's acknowledgement means Android accepted the SMS submission call; it is not a carrier delivery receipt or proof the recipient received the SMS.
+- The recipient sees the SIM's own sender number, not an Opexnal branded Sender ID. Jio/carrier fees, anti-spam limits, service terms, and regional rules apply.
+- Use only for account verification requested by the person entering the number. Never use for bulk, promotional, or arbitrary messaging.
+- Google Play restricts SMS permissions. This sideload/debug APK does not bypass Play policy; a Play Store release requires policy review and may not be approved.
+- Real end-to-end validation still requires the Render environment variables and database migration, installing/pairing the APK, granting permissions, and testing a Jio SIM with a phone number you control. CI cannot test physical carrier delivery.
