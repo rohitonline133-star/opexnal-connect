@@ -67,7 +67,9 @@ function SignupPage() {
         message?: string;
       } | null;
       if (!response.ok) {
-        setErrorMessage(payload?.error || payload?.message || "Username check failed. Please retry in a moment.");
+        setErrorMessage(
+          payload?.error || payload?.message || "Username check failed. Please retry in a moment.",
+        );
         return null;
       }
       if (!payload || typeof payload !== "object") {
