@@ -159,3 +159,19 @@ Compared the 45 Master Sheet entity names against the current main `backend/sche
 - Corrected by restoring `backend/schema.sql` from the current main baseline and re-inserting only the single `auth_rate_limits` table using a literal callback replacement. Readback confirms 289 lines, exactly one `posts` table and exactly one `auth_rate_limits` table; server SQL placeholders remain intact.
 - Fix commit: `e908b8425c3d83cee903356df8f183fd5532029a`.
 - New Backend Auth Integration run `52980735665`: QUEUED at last check. No pass is claimed. The first failed run remains part of the audit trail.
+
+
+## Verification follow-up — 2027-01-01
+
+- Rechecked PR #106: still CLOSED / MERGED; merge commit remains `9446ef78bdb45be003bb6e8f561f04ded1f58bf4`. The original feature branch head is `bbdde740dcd63e465cd62efa7cdb9cc59e63b327`; it is no longer an open PR work target.
+- Rechecked continuation branch `automation/p0-module30-next-20261231`: head remains `6607dcedcebaa1d6a28508a651bda048cdd36bcb`.
+- P0 Module 24 / Feature ID `24.13`: the corrected implementation commit `e908b8425c3d83cee903356df8f183fd5532029a` has Backend Auth Integration run `52980735665` completed SUCCESS. Its `auth-integration` job passed every step, including disposable PostgreSQL container initialization, migrations, and first-party auth integration tests. This verifies the CI test harness for the shared limiter integration path; it does not verify Android/Web or real two-user product behavior.
+- Status for `24.13`: IMPLEMENTED / CI-TESTED; NOT VERIFIED against the Master Sheet's eight gates.
+- The continuation branch head is a documentation-only descendant of the passing code commit; no new product-code edits were made after the passing integration run.
+- Current branch status contexts for `6607dced`: Vercel contexts report FAILURE due to deployment rate limiting (retry in 24 hours); this is not the user's production target. Cloudflare Workers Build check run `164039870797` is FAILURE for build `e700f9b0-7876-4086-9840-ac4dbd30570f`. The check summary exposes no compiler/runtime diagnostic. No deployment is claimed.
+- No production migration, deployment, merge, secret update, or service mutation was performed.
+
+### Next exact P0 work
+- Continue Module 01 in Master Sheet order, beginning with `01.01` Create Account and then audit adjacent signup IDs `01.04`–`01.09` against existing UI/API/database/security behavior before changing anything.
+- Preserve Module 30's 45 entities and 18 services as `N/A — no Feature ID in source`; do not invent Feature IDs.
+- Keep Module 29 UI integration behind Module 01/30/24 P0 gaps; existing admin route and server endpoints are present but UI still contains local sample data.
