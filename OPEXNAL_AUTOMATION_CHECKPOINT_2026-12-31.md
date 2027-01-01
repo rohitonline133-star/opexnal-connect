@@ -175,3 +175,25 @@ Compared the 45 Master Sheet entity names against the current main `backend/sche
 - Continue Module 01 in Master Sheet order, beginning with `01.01` Create Account and then audit adjacent signup IDs `01.04`–`01.09` against existing UI/API/database/security behavior before changing anything.
 - Preserve Module 30's 45 entities and 18 services as `N/A — no Feature ID in source`; do not invent Feature IDs.
 - Keep Module 29 UI integration behind Module 01/30/24 P0 gaps; existing admin route and server endpoints are present but UI still contains local sample data.
+
+
+## P0 Module 01 signup-path deduplication audit — 2027-01-01
+
+Re-read the current continuation-branch source before considering new signup work. No duplicate signup route or OTP handler was added.
+
+| Exact Master Sheet ID | Source evidence found | Current evidence status |
+| --- | --- | --- |
+| 01.01 Create Account | Existing `src/routes/auth.signup.tsx` calls `authClient.signUp`; `backend/server.js` exposes `POST /api/v1/auth/signup`; account creation is transactional and verification-gated. | IMPLEMENTED / CI-TESTED paths exist; NOT VERIFIED across all eight gates |
+| 01.04 Username Registration | Signup form collects username and sends it through the first-party signup API. | IMPLEMENTED path; NOT VERIFIED |
+| 01.05 Username Availability Check | Existing `GET /api/v1/auth/username-availability` performs case-insensitive DB lookup, reserved-name checks and rate limiting. | IMPLEMENTED / CI-TESTED path; NOT VERIFIED |
+| 01.06 Email Registration | Signup API validates email and creates email OTP flow; email delivery requires configured provider and OTP pepper. | IMPLEMENTED; real delivery configuration/production evidence not established |
+| 01.07 Mobile Registration | Signup API normalizes optional phone; phone OTP resend/verify routes exist in `backend/sms-bridge.js`; Android bridge queue is separately present. | PARTIAL; carrier delivery / paired device / real-device verification not established |
+| 01.08 Email OTP Verification | Existing email OTP verify endpoint and integration assertions for invalid input, attempt lockout, single-use and replay. | IMPLEMENTED / CI-TESTED; NOT VERIFIED across all gates |
+| 01.09 SMS OTP Verification | Existing phone OTP verify/resend endpoints and bridge path. | PARTIAL; external SMS delivery and device verification remain blockers |
+| 01.30 Age Verification and Age-Appropriate Account Controls | Signup passes `dateOfBirth`; PR #107 is already merged in main and added strict DOB parsing/persistence. | DOB implementation exists; age-appropriate feature enforcement and Android/Web end-to-end gates not proven |
+
+### Dedupe / next action
+- Existing route, auth client, API endpoints and SMS bridge are already present; no duplicate endpoint was created.
+- The next useful Module 01 implementation should be based on a proven gap in a specific route/handler, not a broad rewrite. Existing account creation and username/OTP flows have substantial source coverage; end-to-end two-user, Android and Web evidence is still absent.
+- Exact Feature IDs above are from the Master Sheet. No new IDs were inferred.
+- No tests were run in this read-only audit; the earlier successful Backend Auth Integration run `52980735665` remains the only newly confirmed test result in this follow-up.
