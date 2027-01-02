@@ -176,7 +176,11 @@ test(
         fetch(`${baseUrl}/api/v1/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identity, password: suppliedPassword, deviceToken: trustedDeviceToken }),
+          body: JSON.stringify({
+            identity,
+            password: suppliedPassword,
+            deviceToken: trustedDeviceToken,
+          }),
         });
 
       const invalidPassword = await login(verifiedEmail, "Wrong-Integration-Password-2026!");
@@ -298,10 +302,9 @@ test(
         "UPDATE auth_rate_limits SET reset_at=NOW()-INTERVAL '1 second' WHERE key_hash=$1",
         [searchLimitKeyHash],
       );
-      const searchAfterWindowReset = await fetch(
-        `${secondBaseUrl}/api/v1/users/search?limit=1`,
-        { headers: { Authorization: `Bearer ${accessToken}` } },
-      );
+      const searchAfterWindowReset = await fetch(`${secondBaseUrl}/api/v1/users/search?limit=1`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
       assert.strictEqual(searchAfterWindowReset.status, 200);
 
       const unauthenticatedAdminUsers = await fetch(`${baseUrl}/api/v1/admin/users`);
