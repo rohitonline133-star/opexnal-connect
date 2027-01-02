@@ -6,12 +6,14 @@ const { Pool } = pg;
 const databaseUrl = process.env.DATABASE_URL || "";
 const pollMs = Math.max(1000, Math.min(Number(process.env.OPEXNAL_BUILDER_POLL_MS || 5000), 60000));
 const workerId = "builder-" + (process.env.RENDER_INSTANCE_ID || randomUUID());
-const pool = databaseUrl ? new Pool({
-  connectionString: databaseUrl,
-  ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
-  max: 2,
-  connectionTimeoutMillis: 10000,
-}) : null;
+const pool = databaseUrl
+  ? new Pool({
+      connectionString: databaseUrl,
+      ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
+      max: 2,
+      connectionTimeoutMillis: 10000,
+    })
+  : null;
 
 if (!pool) throw new Error("DATABASE_URL is required for the Opexnal builder worker.");
 
@@ -37,7 +39,11 @@ async function claimTask() {
     );
     await client.query(
       "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,$2,'running',$3)",
-      [task.id, task.status, task.status === "running" ? "Recovered expired worker lease" : "Claimed by worker"],
+      [
+        task.id,
+        task.status,
+        task.status === "running" ? "Recovered expired worker lease" : "Claimed by worker",
+      ],
     );
     await client.query("COMMIT");
     return { ...task, lockToken, attempts: task.attempts + 1 };
@@ -99,10 +105,10 @@ async function finishTask(task, result) {
 }
 
 async function failTask(task, error) {
-  const message = String(error && error.message || "Task failed").slice(0, 1000);
+  const message = String((error && error.message) || "Task failed").slice(0, 1000);
   const permanent = error.permanent === true || task.attempts >= task.max_attempts;
   const nextStatus = permanent ? "blocked" : "queued";
-  const delaySeconds = Math.min(3600, 15 * (2 ** Math.min(task.attempts, 8)));
+  const delaySeconds = Math.min(3600, 15 * 2 ** Math.min(task.attempts, 8));
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -156,7 +162,9 @@ process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);
 console.info("Opexnal API-free builder worker started", { workerId, pollMs });
 while (!stopping) {
-  await tick().catch((error) => console.error("Builder polling failed", error && error.message || "unknown error"));
+  await tick().catch((error) =>
+    console.error("Builder polling failed", (error && error.message) || "unknown error"),
+  );
   if (!stopping) await new Promise((resolve) => setTimeout(resolve, pollMs));
 }
 await pool.end();
