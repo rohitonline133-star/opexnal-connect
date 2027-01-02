@@ -1,0 +1,35 @@
+name: Opexnal Builder Checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feat/opexnal-autonomous-builder-24x7]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: builder-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Check backend syntax
+        run: |
+          node --check backend/server.js
+          node --check backend/migrate.js
+          node --check backend/autonomous-builder-worker.js
+      - name: Run automated tests
+        run: npm test
