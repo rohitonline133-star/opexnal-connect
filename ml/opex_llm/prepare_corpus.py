@@ -27,8 +27,8 @@ def main() -> None:
     items = list(docs.values()); random.Random(args.seed).shuffle(items)
     split = max(1, min(len(items) - 1, round(len(items) * (1 - args.validation_fraction))))
     out = Path(args.out_dir); out.mkdir(parents=True, exist_ok=True)
-    (out / "train.txt").write_text("\\n\\n".join(items[:split]), encoding="utf-8")
-    (out / "validation.txt").write_text("\\n\\n".join(items[split:]), encoding="utf-8")
+    (out / "train.txt").write_text("\n\n".join(items[:split]), encoding="utf-8")
+    (out / "validation.txt").write_text("\n\n".join(items[split:]), encoding="utf-8")
     print(f"Prepared {split} train and {len(items) - split} validation documents (deduplicated).")
     print("Review source rights and remove personal/sensitive data before training.")
 
