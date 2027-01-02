@@ -50,7 +50,7 @@ async function claimBatch() {
       [maxAttempts],
     );
     const selected = await client.query(
-      `SELECT id,event_type,occurred_at,version,payload
+      `SELECT id,event_type,occurred_at,version,payload,attempts
        FROM opexnal_event_outbox
        WHERE delivered_at IS NULL AND available_at <= NOW()
          AND attempts < $1

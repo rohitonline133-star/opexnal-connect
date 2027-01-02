@@ -19,12 +19,14 @@ import nodemailer from "nodemailer";
 import multer from "multer";
 import { fileTypeFromFile } from "file-type";
 import { enqueueEvent } from "./event-outbox.js";
+import { createHealthHandlers } from "./health-checks.js";
 import { enqueuePhoneOtp, normalizePhone, registerSmsBridgeRoutes } from "./sms-bridge.js";
 
 const { Pool } = pg;
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocketServer({ noServer: true });
+let shuttingDown = false;
 const port = Number(process.env.PORT || process.env.API_PORT || 4000);
 const jwtSecret = process.env.OPEXNAL_JWT_SECRET || process.env.JWT_SECRET || "";
 const databaseUrl = process.env.DATABASE_URL || "";
@@ -44,6 +46,7 @@ const pool = databaseUrl
       connectionString: databaseUrl,
       ssl: process.env.DATABASE_SSL === "true" ? { rejectUnauthorized: false } : undefined,
       max: Number(process.env.DB_POOL_MAX || 10),
+      connectionTimeoutMillis: Number(process.env.DB_CONNECT_TIMEOUT_MS || 5000),
     })
   : null;
 const smtpHost = process.env.SMTP_HOST || "";
@@ -431,25 +434,14 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   }
 });
 
-app.get("/health", async (_req, res) => {
-  if (!pool)
-    return res
-      .status(503)
-      .json({ status: "not_ready", service: "opexnal-api", reason: "database_not_configured" });
-  try {
-    await pool.query("SELECT 1");
-    return res.json({
-      status: "ok",
-      service: "opexnal-api",
-      database: "connected",
-      websocket: true,
-    });
-  } catch {
-    return res
-      .status(503)
-      .json({ status: "not_ready", service: "opexnal-api", reason: "database_unavailable" });
-  }
+const healthHandlers = createHealthHandlers({
+  pool,
+  isShuttingDown: () => shuttingDown,
 });
+app.get("/health/live", healthHandlers.live);
+app.get("/health/ready", healthHandlers.ready);
+// Keep the existing health URL compatible with the hosting provider.
+app.get("/health", healthHandlers.ready);
 
 app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next) => {
   const username =
@@ -3113,7 +3105,9 @@ app.delete("/api/v1/messages/:messageId", dbRequired, authRequired, async (req, 
 server.on("upgrade", (req, socket, head) => {
   void (async () => {
     const url = new URL(req.url || "/", "http://localhost");
-    if (url.pathname !== "/ws" || !pool) throw new Error("Invalid WebSocket route.");
+    if (shuttingDown || url.pathname !== "/ws" || !pool) {
+      throw new Error("Invalid WebSocket route.");
+    }
     const rawTicket = url.searchParams.get("ticket") || "";
     if (!/^[A-Za-z0-9_-]{40,60}$/.test(rawTicket)) throw new Error("Invalid WebSocket ticket.");
     const tokenHash = createHash("sha256").update(rawTicket).digest("hex");
@@ -3170,11 +3164,34 @@ app.use((error, _req, res, _next) => {
 });
 app.use((_req, res) => res.status(404).json({ error: "Route not found." }));
 server.listen(port, () => console.log("Opexnal API listening on :" + port));
+
+let shutdownPromise;
 async function shutdown() {
-  server.close();
-  wss.close();
-  if (pool) await pool.end();
-  process.exit(0);
+  if (shutdownPromise) return shutdownPromise;
+  shuttingDown = true;
+  console.info("Opexnal API is draining before shutdown.");
+
+  const forceExitTimer = setTimeout(() => {
+    for (const socket of wss.clients) socket.terminate();
+    server.closeAllConnections?.();
+    console.error("Opexnal API graceful shutdown timed out.");
+    process.exit(1);
+  }, 25_000);
+  forceExitTimer.unref();
+
+  shutdownPromise = (async () => {
+    for (const socket of wss.clients) socket.close(1001, "Server shutting down");
+    await Promise.all([
+      new Promise((resolve) => server.close(resolve)),
+      new Promise((resolve) => wss.close(resolve)),
+    ]);
+    if (pool) await pool.end();
+    clearTimeout(forceExitTimer);
+    console.info("Opexnal API shutdown completed.");
+    process.exit(0);
+  })();
+
+  return shutdownPromise;
 }
-process.on("SIGTERM", shutdown);
-process.on("SIGINT", shutdown);
+process.on("SIGTERM", () => void shutdown());
+process.on("SIGINT", () => void shutdown());
