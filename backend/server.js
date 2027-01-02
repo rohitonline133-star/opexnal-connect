@@ -310,9 +310,10 @@ async function builderAdminRequired(req, res, next) {
 
 app.post("/api/v1/admin/builder/tasks", dbRequired, authRequired, builderAdminRequired, async (req, res, next) => {
   const instruction = typeof req.body?.instruction === "string" ? req.body.instruction.trim() : "";
-  const taskType = req.body?.taskType || "ai.plan";
-  if (taskType !== "ai.plan" || !instruction || instruction.length > 5000) {
-    return res.status(400).json({ error: "Only ai.plan tasks with a 1–5000 character instruction are accepted." });
+  const taskType = req.body?.taskType;
+  const allowedTaskTypes = new Set(["db.health", "queue.stats"]);
+  if (!allowedTaskTypes.has(taskType) || !instruction || instruction.length > 5000) {
+    return res.status(400).json({ error: "Choose db.health or queue.stats and provide a 1–5000 character instruction." });
   }
   if (!rateLimit("builder-task:" + req.user.id, 5, 60_000)) {
     return res.status(429).json({ error: "Too many builder tasks. Try again shortly." });
