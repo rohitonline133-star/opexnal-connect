@@ -293,6 +293,59 @@ async function adminRequired(req, res, next) {
   }
 }
 
+async function builderAdminRequired(req, res, next) {
+  try {
+    const result = await pool.query(
+      "SELECT role FROM users WHERE id=$1 AND is_deactivated=FALSE LIMIT 1",
+      [req.user.id],
+    );
+    if (result.rows[0]?.role !== "admin") {
+      return res.status(403).json({ error: "Builder administration requires an admin account." });
+    }
+    return next();
+  } catch (error) {
+    return next(error);
+  }
+}
+
+app.post("/api/v1/admin/builder/tasks", dbRequired, authRequired, builderAdminRequired, async (req, res, next) => {
+  const instruction = typeof req.body?.instruction === "string" ? req.body.instruction.trim() : "";
+  const taskType = req.body?.taskType || "ai.plan";
+  if (taskType !== "ai.plan" || !instruction || instruction.length > 5000) {
+    return res.status(400).json({ error: "Only ai.plan tasks with a 1–5000 character instruction are accepted." });
+  }
+  if (!rateLimit("builder-task:" + req.user.id, 5, 60_000)) {
+    return res.status(429).json({ error: "Too many builder tasks. Try again shortly." });
+  }
+  try {
+    const taskId = randomUUID();
+    const result = await pool.query(
+      "INSERT INTO opexnal_builder_tasks (id,created_by,task_type,instruction) VALUES ($1,$2,$3,$4) RETURNING id,status,created_at",
+      [taskId, req.user.id, taskType, instruction],
+    );
+    await pool.query(
+      "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,NULL,'queued','Created by admin')",
+      [taskId],
+    );
+    return res.status(201).json({ task: result.rows[0] });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+app.get("/api/v1/admin/builder/tasks", dbRequired, authRequired, builderAdminRequired, async (req, res, next) => {
+  const limit = Math.min(Math.max(Number(req.query.limit || 20), 1), 50);
+  try {
+    const result = await pool.query(
+      "SELECT id,task_type,status,instruction,result,attempts,max_attempts,last_error,created_at,started_at,finished_at,updated_at FROM opexnal_builder_tasks ORDER BY created_at DESC LIMIT $1",
+      [limit],
+    );
+    return res.json({ tasks: result.rows });
+  } catch (error) {
+    return next(error);
+  }
+});
+
 function publicUser(row) {
   return {
     id: row.id,
