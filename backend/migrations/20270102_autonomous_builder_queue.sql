@@ -23,3 +23,15 @@ CREATE INDEX IF NOT EXISTS opexnal_builder_tasks_ready_idx
   ON opexnal_builder_tasks (available_at, created_at) WHERE status = 'queued';
 CREATE INDEX IF NOT EXISTS opexnal_builder_tasks_owner_idx
   ON opexnal_builder_tasks (created_by, created_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS opexnal_builder_task_events (
+  id BIGSERIAL PRIMARY KEY,
+  task_id UUID NOT NULL REFERENCES opexnal_builder_tasks(id) ON DELETE CASCADE,
+  from_status VARCHAR(20),
+  to_status VARCHAR(20) NOT NULL,
+  message VARCHAR(1000) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS opexnal_builder_task_events_task_idx
+  ON opexnal_builder_task_events (task_id, created_at DESC);
