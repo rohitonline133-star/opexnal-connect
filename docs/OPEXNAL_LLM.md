@@ -1,41 +1,27 @@
-# Opex LLM — Opexnal's private language model
+# OPEX LLM — Opexnal's independent language-model project
 
-**Product/model name: Opex LLM.** This first release is a branded inference runtime, not a newly trained foundation model. It connects Opexnal to a privately hosted Ollama instance running an open-weight base model such as `qwen3:4b`. It connects Opexnal to a privately hosted Ollama instance running an open-weight model such as `qwen3:4b`.
+OPEX LLM now has a separate from-scratch research model in ml/opex_llm. It is a decoder-only Transformer initialized with random weights, trained on a supplied UTF-8 corpus, and able to save and load its own checkpoint. It does not require Ollama, a pretrained model, or an external AI provider API.
 
-## Components
+## From-scratch model
 
-- `backend/llm-server.js`: separate Express service for authenticated AI chat.
-- `backend/opexnal-llm-core.js`: strict input validation and server-owned system prompt.
-- `tests/opexnal-llm.test.ts`: validation and prompt tests.
+See ml/opex_llm/README.md for requirements, dataset safety, training, generation, and research milestones.
 
-## Local development
+Current status:
+- Architecture, byte-level tokenizer, training loop, checkpointing, and generation code: committed to this branch.
+- Trained model weights: NOT YET CREATED. No approved training corpus or GPU training run has been supplied or completed.
+- The initial implementation is a small research baseline, not human-level intelligence and not ready to replace a production assistant.
+- A dedicated multilingual subword tokenizer, larger licensed corpus, instruction tuning, benchmark suite, and independent safety evaluation remain future work.
 
-1. Install Ollama on a computer you control.
-2. Download the selected model using the Ollama application/CLI, for example `ollama pull qwen3:4b`.
-3. Start Ollama and keep its API bound to localhost or a private network. Do not expose port 11434 to the public internet.
-4. Configure the LLM service environment:
-   - `DATABASE_URL`: private PostgreSQL connection string (server-side secret only).
-   - `JWT_SECRET` or `OPEXNAL_JWT_SECRET`: same signing secret as the Opexnal API, at least 32 characters.
-   - `OPEXNAL_LLM_BASE_URL`: private Ollama URL, default `http://127.0.0.1:11434`.
-   - `OPEXNAL_LLM_MODEL`: model tag, default `qwen3:4b`.
-   - `OPEXNAL_LLM_CORS_ORIGINS`: comma-separated exact Opexnal web origins.
-   - `PORT`: service port, default 4100.
-5. Start with `npm run llm:start`.
+## Existing private chat gateway
 
-The gateway verifies Opexnal JWT issuer/audience, checks the active database session, limits requests to 10 per user per minute, accepts only bounded user/assistant chat messages, and never accepts client-supplied system prompts, model names, tool calls, or SQL. It does not store chat content.
+The existing backend/llm-server.js is a separate experimental gateway. It currently targets a privately hosted Ollama-compatible endpoint and a configured base model. It is NOT the runtime for the new from-scratch OPEX checkpoint and must not be described as proof that OPEX model weights have been trained.
 
-## API
+The gateway validates bounded chat input, verifies Opexnal JWTs and active sessions, applies a per-process rate limit, and does not store chat content. Its deployment and schema compatibility require separate verification.
 
-- `GET /health`: non-sensitive service health.
-- `POST /api/v1/ai/chat`: requires `Authorization: Bearer <Opexnal access token>`.
-- Request: `{ "messages": [{ "role": "user", "content": "..." }] }`.
-- Response: `{ "answer": "...", "model": "Opex LLM", "baseModel": "qwen3:4b", "provider": "private-ollama" }`.
+## Security and rollout
 
-## Limits and rollout
-
-- This service does not train new model weights or guarantee 24x7 uptime.
-- Local inference requires a computer/server with enough RAM/compute and electricity.
-- The in-memory rate limiter is per process; multi-instance production needs shared rate-limit storage.
-- Keep Ollama private; use a private network between gateway and model host.
-- Do not deploy or connect production secrets until the repository checks pass and the account owner reviews hosting, costs, backups, and access.
-- The service has not been deployed by this change.
+- Never put database URLs, JWT secrets, API keys, private messages, or production database exports into training data or model prompts.
+- Keep model inference private and do not give the model direct database, shell, or deployment access.
+- Use only data the project owner owns or is licensed to use; document provenance and remove personal data.
+- Training compute, billing, production credentials, and deployment require separate account-owner review.
+- No GPU has been rented, no model weights have been trained, and no production deployment has been performed by this change.
