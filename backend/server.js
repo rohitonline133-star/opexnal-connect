@@ -46,12 +46,16 @@ const pool = databaseUrl
       max: Number(process.env.DB_POOL_MAX || 10),
     })
   : null;
-const smtpHost = process.env.SMTP_HOST || "";
-const smtpUser = process.env.SMTP_USER || "";
-const smtpPass = process.env.SMTP_PASS || "";
-const smtpFrom = process.env.SMTP_FROM || "";
+// Prefer explicitly configured SMTP. Otherwise support Gmail SMTP with a Google
+// App Password (never a normal Google account password).
+const gmailUser = (process.env.GMAIL_USER || "").trim();
+const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s/g, "");
+const smtpHost = process.env.SMTP_HOST || (gmailUser && gmailAppPassword ? "smtp.gmail.com" : "");
+const smtpUser = process.env.SMTP_USER || gmailUser;
+const smtpPass = process.env.SMTP_PASS || gmailAppPassword;
+const smtpFrom = process.env.SMTP_FROM || (gmailUser ? `Opex <${gmailUser}>` : "");
 const smtpFromAddress = smtpFrom.match(/<([^>]+)>/)?.[1] || smtpFrom;
-const smtpSender = { name: "Opexnal", address: smtpFromAddress };
+const smtpSender = { name: "Opex", address: smtpFromAddress };
 const otpPepper = process.env.OPEXNAL_OTP_PEPPER || process.env.OTP_PEPPER || "";
 const publicWebUrl = process.env.PUBLIC_WEB_URL || "";
 const emailTransport =
@@ -60,6 +64,7 @@ const emailTransport =
         host: smtpHost,
         port: Number(process.env.SMTP_PORT || 587),
         secure: process.env.SMTP_SECURE === "true",
+        requireTLS: process.env.SMTP_SECURE !== "true",
         auth: { user: smtpUser, pass: smtpPass },
       })
     : null;
@@ -74,7 +79,13 @@ async function sendEmail({ to, subject, text, html }) {
         Authorization: `Bearer ${resendApiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: resendFrom, to: [to], subject, text, html }),
+      body: JSON.stringify({
+        from: /</.test(resendFrom) ? resendFrom : `Opex <${resendFrom}>`,
+        to: [to],
+        subject,
+        text,
+        html,
+      }),
     });
     if (!response.ok) {
       throw new Error(`Transactional email provider returned HTTP ${response.status}.`);
@@ -160,9 +171,39 @@ function dbRequired(_req, res, next) {
     return res.status(503).json({ error: "Database is not configured on this deployment." });
   next();
 }
-function rateLimit(key, max = 10, windowMs = 60_000) {
+let rateLimitCleanupCounter = 0;
+async function rateLimit(key, max = 10, windowMs = 60_000) {
+  if (pool) {
+    // HMAC the complete scope key so IPs, emails, usernames and user IDs are not stored in cleartext.
+    const keyHash = createHmac("sha256", jwtSecret).update(key).digest("hex");
+    const result = await pool.query(
+      `INSERT INTO auth_rate_limits (key_hash, hit_count, reset_at)
+       VALUES ($1, 1, NOW() + ($2::double precision * INTERVAL '1 millisecond'))
+       ON CONFLICT (key_hash) DO UPDATE SET
+         hit_count = CASE
+           WHEN auth_rate_limits.reset_at <= NOW() THEN 1
+           ELSE auth_rate_limits.hit_count + 1
+         END,
+         reset_at = CASE
+           WHEN auth_rate_limits.reset_at <= NOW()
+             THEN NOW() + ($2::double precision * INTERVAL '1 millisecond')
+           ELSE auth_rate_limits.reset_at
+         END,
+         updated_at = NOW()
+       RETURNING hit_count`,
+      [keyHash, windowMs],
+    );
+    rateLimitCleanupCounter += 1;
+    if (rateLimitCleanupCounter % 1000 === 0) {
+      void pool
+        .query("DELETE FROM auth_rate_limits WHERE reset_at < NOW() - INTERVAL '1 day'")
+        .catch(() => {});
+    }
+    return Number(result.rows[0]?.hit_count || 0) <= max;
+  }
+
+  // Development-only fallback when PostgreSQL is not configured; it is not shared across instances.
   const now = Date.now();
-  // Keep the in-process fallback bounded; use Redis/shared storage for multi-instance production.
   if (attempts.size > 10_000) {
     for (const [attemptKey, record] of attempts) {
       if (record.resetAt <= now) attempts.delete(attemptKey);
@@ -370,7 +411,10 @@ app.post("/api/auth/recovery/request", dbRequired, async (req, res, next) => {
   const ipKey = "recovery-request:" + String(req.ip || "unknown");
   const identityKey =
     "recovery-identity:" + createHmac("sha256", jwtSecret).update(identity).digest("hex");
-  if (!rateLimit(ipKey, 5, 60 * 60 * 1000) || !rateLimit(identityKey, 3, 60 * 60 * 1000)) {
+  if (
+    !(await rateLimit(ipKey, 5, 60 * 60 * 1000)) ||
+    !(await rateLimit(identityKey, 3, 60 * 60 * 1000))
+  ) {
     return res.status(429).json({ error: "Too many recovery requests. Try again later." });
   }
   try {
@@ -406,7 +450,7 @@ app.post("/api/auth/recovery/status", dbRequired, async (req, res, next) => {
   if (!/^rec_[A-Za-z0-9_-]{30,50}$/.test(ticketId)) {
     return res.status(400).json({ error: "Enter a valid recovery tracking ID." });
   }
-  if (!rateLimit("recovery-status:" + String(req.ip || "unknown"), 20, 60 * 60 * 1000)) {
+  if (!(await rateLimit("recovery-status:" + String(req.ip || "unknown"), 20, 60 * 60 * 1000))) {
     return res.status(429).json({ error: "Too many status checks. Try again later." });
   }
   const ticketHash = createHash("sha256").update(ticketId).digest("hex");
@@ -460,7 +504,7 @@ app.get("/api/v1/auth/username-availability", dbRequired, async (req, res, next)
       error: "Username must be 3–30 characters using letters, numbers, dots, or underscores.",
     });
   }
-  if (!rateLimit("username-check:" + String(req.ip || "unknown"), 30)) {
+  if (!(await rateLimit("username-check:" + String(req.ip || "unknown"), 30))) {
     return res
       .status(429)
       .json({ available: false, error: "Too many username checks. Try again shortly." });
@@ -492,7 +536,7 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     ? req.body.accountPurpose
     : "personal";
   const isPrivate = typeof req.body?.isPrivate === "boolean" ? req.body.isPrivate : true;
-  if (!rateLimit("signup:" + String(req.ip || "unknown"), 5)) {
+  if (!(await rateLimit("signup:" + String(req.ip || "unknown"), 5))) {
     return res.status(429).json({ error: "Too many signup attempts. Try again later." });
   }
   if (
@@ -507,8 +551,8 @@ app.post("/api/v1/auth/signup", dbRequired, async (req, res, next) => {
     });
   }
   if (
-    !rateLimit("signup-email:" + email.toLowerCase(), 3) ||
-    !rateLimit("signup-username:" + username.toLowerCase(), 3)
+    !(await rateLimit("signup-email:" + email.toLowerCase(), 3)) ||
+    !(await rateLimit("signup-username:" + username.toLowerCase(), 3))
   ) {
     return res.status(429).json({ error: "Too many signup attempts for this email or username." });
   }
@@ -622,8 +666,8 @@ app.post("/api/v1/auth/resend-signup-otp", dbRequired, async (req, res, next) =>
   if (!validEmail(email)) return res.status(400).json({ error: "Enter a valid email address." });
   const emailKey = createHmac("sha256", otpPepper).update(email).digest("hex");
   if (
-    !rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000) ||
-    !rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000)
+    !(await rateLimit("signup-otp-resend-ip:" + String(req.ip || "unknown"), 10, 60 * 60_000)) ||
+    !(await rateLimit("signup-otp-resend-email:" + emailKey, 3, 60 * 60_000))
   ) {
     return res.status(429).json({ error: "Too many code requests. Try again later." });
   }
@@ -696,12 +740,12 @@ app.post("/api/v1/auth/verify-signup-otp", dbRequired, async (req, res, next) =>
       .status(400)
       .json({ error: "Enter the email address and 6-digit verification code." });
   if (
-    !rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000) ||
-    !rateLimit(
+    !(await rateLimit("signup-otp-ip:" + String(req.ip || "unknown"), 10, 10 * 60_000)) ||
+    !(await rateLimit(
       "signup-otp-email:" + createHmac("sha256", otpPepper).update(email).digest("hex"),
       5,
       10 * 60_000,
-    )
+    ))
   ) {
     return res.status(429).json({ error: "Too many verification attempts. Try again later." });
   }
@@ -789,8 +833,8 @@ app.post("/api/v1/auth/password-reset/request", dbRequired, async (req, res, nex
   if (!validEmail(email))
     return res.status(400).json({ error: "A valid email address is required." });
   if (
-    !rateLimit("password-reset:" + String(req.ip || "unknown"), 5) ||
-    !rateLimit("password-reset-email:" + email, 3)
+    !(await rateLimit("password-reset:" + String(req.ip || "unknown"), 5)) ||
+    !(await rateLimit("password-reset-email:" + email, 3))
   ) {
     return res.status(429).json({ error: "Too many reset requests. Try again later." });
   }
@@ -855,7 +899,7 @@ app.post("/api/v1/auth/password-reset/confirm", dbRequired, async (req, res, nex
         "Password must be 12–128 characters and include lowercase, uppercase, a number, and a symbol.",
     });
   }
-  if (!rateLimit("password-reset-confirm:" + String(req.ip || "unknown"), 10)) {
+  if (!(await rateLimit("password-reset-confirm:" + String(req.ip || "unknown"), 10))) {
     return res.status(429).json({ error: "Too many reset attempts. Try again later." });
   }
 
@@ -901,8 +945,8 @@ app.post("/api/v1/auth/password-reset/confirm", dbRequired, async (req, res, nex
 
 app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
   try {
-    const { identity, password } = req.body || {};
-    if (!rateLimit("login:" + String(req.ip || "unknown"), 10))
+    const { identity, password, deviceToken } = req.body || {};
+    if (!(await rateLimit("login:" + String(req.ip || "unknown"), 10)))
       return res.status(429).json({ error: "Too many login attempts. Try again later." });
     if (
       typeof identity !== "string" ||
@@ -910,35 +954,177 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
       identity.length > 254 ||
       password.length > 128
     )
-      return res.status(400).json({ error: "Username/email and password are required." });
-    if (!rateLimit("login-identity:" + identity.toLowerCase(), 10)) {
+      return res
+        .status(400)
+        .json({ error: "Username, email or mobile number and password are required." });
+    if (!(await rateLimit("login-identity:" + identity.toLowerCase(), 10)))
       return res
         .status(429)
         .json({ error: "Too many login attempts for this account. Try again later." });
-    }
+    const normalizedIdentity = identity.trim().toLowerCase();
+    const phoneIdentity = normalizePhone(identity);
     const result = await pool.query(
-      "SELECT id, username, email, password_hash, display_name, avatar_url, created_at, email_verified, phone_e164, phone_verified FROM users WHERE lower(username) = lower($1) OR lower(email) = lower($1) LIMIT 1",
-      [identity.toLowerCase()],
+      "SELECT id, username, email, password_hash, display_name, avatar_url, created_at, email_verified, phone_e164, phone_verified FROM users WHERE lower(username)=lower($1) OR lower(email)=lower($1) OR ($2 <> '' AND phone_e164=$2) LIMIT 1",
+      [normalizedIdentity, phoneIdentity || ""],
     );
     const user = result.rows[0];
-    if (!user || !(await verifyPassword(password, user.password_hash))) {
-      return res.status(401).json({ error: "Invalid username/email or password." });
-    }
-    if (!user.email_verified) {
+    if (!user || !(await verifyPassword(password, user.password_hash)))
+      return res
+        .status(401)
+        .json({ error: "Invalid username, email or mobile number, or password." });
+    if (!user.email_verified)
       return res.status(403).json({ error: "Please verify your email before signing in." });
-    }
-    if (user.phone_e164 && !user.phone_verified) {
+    if (user.phone_e164 && !user.phone_verified)
       return res.status(403).json({ error: "Please verify your phone number before signing in." });
+    if (!/^[a-f0-9]{64}$/i.test(deviceToken || ""))
+      return res
+        .status(400)
+        .json({ error: "Secure device identification is unavailable. Refresh and try again." });
+    const deviceHash = createHash("sha256").update(deviceToken).digest("hex");
+    const trusted = await pool.query(
+      "SELECT id FROM trusted_auth_devices WHERE user_id=$1 AND device_token_hash=$2 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
+      [user.id, deviceHash],
+    );
+    if (trusted.rowCount) {
+      return res.json({
+        user: publicUser(user),
+        accessToken: await issueToken(user, req),
+        tokenType: "Bearer",
+        expiresIn: 3600,
+        emailVerified: true,
+        trustedDevice: true,
+      });
     }
+    if (!emailConfigured || otpPepper.length < 32)
+      return res.status(503).json({
+        error:
+          "New-device verification is not configured. Login is blocked until Opex email OTP is available.",
+      });
+    if (!(await rateLimit("new-device-login:" + user.id, 5, 60 * 60 * 1000)))
+      return res.status(429).json({ error: "Too many new-device login codes. Try again later." });
+    const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
+    const rawChallenge = randomBytes(32).toString("base64url");
+    const challengeHash = createHash("sha256").update(rawChallenge).digest("hex");
+    const otpHash = createHmac("sha256", otpPepper)
+      .update(user.id + ":" + rawChallenge + ":" + code)
+      .digest("hex");
+    await pool.query(
+      "UPDATE auth_login_challenges SET consumed_at=NOW() WHERE user_id=$1 AND consumed_at IS NULL",
+      [user.id],
+    );
+    await pool.query(
+      "INSERT INTO auth_login_challenges (id,user_id,challenge_token_hash,otp_hash,expires_at) VALUES ($1,$2,$3,$4,NOW()+INTERVAL '5 minutes')",
+      [randomUUID(), user.id, challengeHash, otpHash],
+    );
+    try {
+      await sendEmail({
+        to: user.email,
+        subject: "Your Opex security code",
+        text:
+          "Your Opexnal new-device login code is " +
+          code +
+          ". It expires in 5 minutes and can be used once. If this was not you, ignore this email and secure your account.",
+        html:
+          '<div style="font-family:Arial,sans-serif;color:#101b3d"><h2>Opex</h2><p>We detected a sign-in from a new device for your Opexnal account.</p><p>Your verification code:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px">' +
+          code +
+          "</p><p>This code expires in 5 minutes and can be used once.</p><p>If this was not you, do not share this code and change your password.</p></div>",
+      });
+    } catch {
+      await pool.query(
+        "UPDATE auth_login_challenges SET consumed_at=NOW() WHERE challenge_token_hash=$1",
+        [challengeHash],
+      );
+      return res.status(503).json({
+        error: "Opex verification email could not be delivered. Login was not completed.",
+      });
+    }
+    return res.json({
+      requiresOtp: true,
+      challengeToken: rawChallenge,
+      maskedEmail: user.email.replace(/^(.{1,2}).*(@.*)$/, "$1•••$2"),
+      message: "We sent an Opex security code to your registered email.",
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.post("/api/v1/auth/login/verify-device", dbRequired, async (req, res, next) => {
+  const challengeToken =
+    typeof req.body?.challengeToken === "string" ? req.body.challengeToken : "";
+  const code = typeof req.body?.code === "string" ? req.body.code : "";
+  const deviceToken = typeof req.body?.deviceToken === "string" ? req.body.deviceToken : "";
+  if (
+    !/^[A-Za-z0-9_-]{40,60}$/.test(challengeToken) ||
+    !/^\d{6}$/.test(code) ||
+    !/^[a-f0-9]{64}$/i.test(deviceToken)
+  )
+    return res.status(400).json({ error: "Enter the 6-digit Opex code." });
+  if (!(await rateLimit("device-otp:" + String(req.ip || "unknown"), 10)))
+    return res.status(429).json({ error: "Too many verification attempts. Try again later." });
+  const challengeHash = createHash("sha256").update(challengeToken).digest("hex");
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const found = await client.query(
+      "SELECT c.id AS challenge_id,c.user_id,c.otp_hash,u.username,u.email,u.display_name,u.avatar_url,u.created_at FROM auth_login_challenges c JOIN users u ON u.id=c.user_id WHERE c.challenge_token_hash=$1 AND c.consumed_at IS NULL AND c.expires_at>NOW() AND c.attempts<5 FOR UPDATE OF c",
+      [challengeHash],
+    );
+    if (!found.rowCount) {
+      await client.query("ROLLBACK");
+      return res
+        .status(400)
+        .json({ error: "This Opex code is invalid or expired. Request a new code." });
+    }
+    const row = found.rows[0];
+    const actual = createHmac("sha256", otpPepper)
+      .update(row.user_id + ":" + challengeToken + ":" + code)
+      .digest("hex");
+    const expected = Buffer.from(row.otp_hash, "hex");
+    const supplied = Buffer.from(actual, "hex");
+    if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
+      await client.query(
+        "UPDATE auth_login_challenges SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=$1",
+        [row.challenge_id],
+      );
+      await client.query("COMMIT");
+      return res.status(400).json({ error: "Incorrect Opex code. Check it and try again." });
+    }
+    await client.query("UPDATE auth_login_challenges SET consumed_at=NOW() WHERE id=$1", [
+      row.challenge_id,
+    ]);
+    const deviceHash = createHash("sha256").update(deviceToken).digest("hex");
+    await client.query(
+      "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,$4,NOW()+INTERVAL '180 days') ON CONFLICT (user_id,device_token_hash) DO UPDATE SET revoked_at=NULL,expires_at=NOW()+INTERVAL '180 days',last_seen_at=NOW()",
+      [
+        randomUUID(),
+        row.user_id,
+        deviceHash,
+        String(req.headers["user-agent"] || "Trusted device").slice(0, 160),
+      ],
+    );
+    await client.query("COMMIT");
+    const user = {
+      id: row.user_id,
+      username: row.username,
+      email: row.email,
+      display_name: row.display_name,
+      avatar_url: row.avatar_url,
+      created_at: row.created_at,
+    };
     return res.json({
       user: publicUser(user),
       accessToken: await issueToken(user, req),
       tokenType: "Bearer",
       expiresIn: 3600,
       emailVerified: true,
+      trustedDevice: true,
     });
   } catch (error) {
-    next(error);
+    await client.query("ROLLBACK").catch(() => {});
+    return next(error);
+  } finally {
+    client.release();
   }
 });
 app.get("/api/v1/auth/me", dbRequired, authRequired, async (req, res, next) => {
@@ -1386,7 +1572,7 @@ app.post("/api/v1/reports", dbRequired, authRequired, async (req, res, next) => 
   ) {
     return res.status(400).json({ error: "Invalid report payload." });
   }
-  if (!rateLimit("report:" + req.user.id, 20)) {
+  if (!(await rateLimit("report:" + req.user.id, 20))) {
     return res.status(429).json({ error: "Too many reports. Try again later." });
   }
   const tables = {
@@ -1594,7 +1780,7 @@ app.get("/api/v1/users/id/:userId", dbRequired, authRequired, async (req, res, n
 app.get("/api/v1/users/search", dbRequired, authRequired, async (req, res, next) => {
   const query = typeof req.query.q === "string" ? req.query.q.trim().slice(0, 50) : "";
   const limit = Math.min(Math.max(Number(req.query.limit || 20), 1), 30);
-  if (!rateLimit("user-search:" + req.user.id, 60)) {
+  if (!(await rateLimit("user-search:" + req.user.id, 60))) {
     return res.status(429).json({ error: "Too many searches. Try again shortly." });
   }
   try {

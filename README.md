@@ -1240,3 +1240,19 @@ The self-hosted stack runs the TanStack web app, the first-party Express API, an
 5. Start the stack with `docker compose --env-file .env -f docker-compose.selfhosted.yml up --build -d`.
 
 The web service proxies `/api/v1/*` to the fixed server-side `OPEXNAL_API_URL`. The PostgreSQL database is not published to the host; only the web service exposes port 3000. Configure TLS/reverse proxy, backups, SMTP, and monitoring before public production use. Existing legacy settings and other feature modules still need migration to the first-party database.
+
+
+## Gmail OTP delivery (production backend)
+
+The backend can send signup verification, resend, password-recovery and new-device login codes through Gmail SMTP. Configure these **server-side Render environment variables**:
+
+- `GMAIL_USER`: the dedicated Gmail sender address.
+- `GMAIL_APP_PASSWORD`: a Google App Password for that account (not the account password).
+- `OTP_PEPPER`: a unique random secret of at least 32 characters.
+- `DATABASE_URL`: the active PostgreSQL connection string.
+- `JWT_SECRET`: a unique random secret of at least 32 characters.
+- `PUBLIC_WEB_URL`: the public Opexnal HTTPS origin, for example `https://opexnal.com`.
+
+The Gmail transport uses `smtp.gmail.com:587` with STARTTLS. The default sender is `Opex <GMAIL_USER>`; set `SMTP_FROM` only if the address is an authorized Gmail send-as identity. Explicit `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS` settings take precedence over the Gmail shortcut. Never place these secrets in `VITE_*` variables, frontend code, Git, screenshots, or chat.
+
+After setting variables, redeploy/restart the backend and run a real signup/new-device verification using an email inbox you control. A successful deployment alone does not prove delivery. Gmail may require 2-Step Verification and an App Password; availability can depend on the Google account type and administrator policy. OTPs expire in five minutes and are single-use.

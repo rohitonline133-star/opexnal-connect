@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import pg from "pg";
 import jwt from "jsonwebtoken";
 import { hashPassword } from "../backend/password.js";
@@ -72,6 +72,7 @@ test(
     const otpSuccessEmail = `auth-otp-success-${suffix}@opexnal.test`;
     const password = "Opexnal-Integration-Password-2026!";
     let child;
+    let secondChild;
 
     try {
       const verifiedHash = await hashPassword(password);
@@ -136,6 +137,25 @@ test(
         [randomUUID(), otpLockedId, otpLockedHash, randomUUID(), otpSuccessId, otpSuccessHash],
       );
 
+      const trustedDeviceToken = "a".repeat(64);
+      const trustedDeviceHash = createHash("sha256").update(trustedDeviceToken).digest("hex");
+      await pool.query(
+        "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,'CI trusted device',NOW()+INTERVAL '180 days')",
+        [randomUUID(), verifiedId, trustedDeviceHash],
+      );
+      await pool.query(
+        "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,'CI admin trusted device',NOW()+INTERVAL '180 days')",
+        [randomUUID(), adminId, trustedDeviceHash],
+      );
+      await pool.query(
+        "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,'CI managed-user trusted device',NOW()+INTERVAL '180 days')",
+        [randomUUID(), managedUserId, trustedDeviceHash],
+      );
+      await pool.query(
+        "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,'CI attacker trusted device',NOW()+INTERVAL '180 days')",
+        [randomUUID(), attackerId, trustedDeviceHash],
+      );
+
       const port = await reservePort();
       const baseUrl = `http://127.0.0.1:${port}`;
       child = spawn(process.execPath, ["backend/server.js"], {
@@ -156,7 +176,11 @@ test(
         fetch(`${baseUrl}/api/v1/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identity, password: suppliedPassword }),
+          body: JSON.stringify({
+            identity,
+            password: suppliedPassword,
+            deviceToken: trustedDeviceToken,
+          }),
         });
 
       const invalidPassword = await login(verifiedEmail, "Wrong-Integration-Password-2026!");
@@ -236,6 +260,52 @@ test(
       assert.strictEqual(sessionPayload.expiresIn, 3600);
       const accessToken = sessionPayload.accessToken;
       assert.ok(typeof accessToken === "string" && accessToken.length > 20);
+
+      // A second API process must share the same PostgreSQL-backed user-search quota.
+      const secondPort = await reservePort();
+      const secondBaseUrl = `http://127.0.0.1:${secondPort}`;
+      secondChild = spawn(process.execPath, ["backend/server.js"], {
+        cwd: process.cwd(),
+        env: {
+          ...process.env,
+          DATABASE_URL: databaseUrl,
+          JWT_SECRET: testSecret,
+          OTP_PEPPER: testSecret,
+          NODE_ENV: "test",
+          PORT: String(secondPort),
+        },
+        stdio: "ignore",
+      });
+      await waitForHealthyApi(secondChild, secondBaseUrl);
+      for (let index = 0; index < 58; index += 1) {
+        const origin = index % 2 === 0 ? baseUrl : secondBaseUrl;
+        const searchResponse = await fetch(`${origin}/api/v1/users/search?limit=1`, {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        });
+        assert.strictEqual(searchResponse.status, 200);
+      }
+      const concurrentSearches = await Promise.all(
+        [baseUrl, secondBaseUrl, baseUrl, secondBaseUrl].map((origin) =>
+          fetch(`${origin}/api/v1/users/search?limit=1`, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          }),
+        ),
+      );
+      assert.deepStrictEqual(
+        concurrentSearches.map((response) => response.status).sort((a, b) => a - b),
+        [200, 200, 429, 429],
+      );
+      const searchLimitKeyHash = createHmac("sha256", testSecret)
+        .update(`user-search:${verifiedId}`)
+        .digest("hex");
+      await pool.query(
+        "UPDATE auth_rate_limits SET reset_at=NOW()-INTERVAL '1 second' WHERE key_hash=$1",
+        [searchLimitKeyHash],
+      );
+      const searchAfterWindowReset = await fetch(`${secondBaseUrl}/api/v1/users/search?limit=1`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      assert.strictEqual(searchAfterWindowReset.status, 200);
 
       const unauthenticatedAdminUsers = await fetch(`${baseUrl}/api/v1/admin/users`);
       assert.strictEqual(unauthenticatedAdminUsers.status, 401);
@@ -526,6 +596,14 @@ test(
         child.kill("SIGTERM");
         await Promise.race([once(child, "exit"), delay(3000)]);
       }
+      if (secondChild && secondChild.exitCode === null) {
+        secondChild.kill("SIGTERM");
+        await Promise.race([once(secondChild, "exit"), delay(3000)]);
+      }
+      const searchLimitKeyHash = createHmac("sha256", testSecret)
+        .update(`user-search:${verifiedId}`)
+        .digest("hex");
+      await pool.query("DELETE FROM auth_rate_limits WHERE key_hash=$1", [searchLimitKeyHash]);
       await pool.query("DELETE FROM audit_logs WHERE target_id = ANY($1::text[]) OR actor_id=$2", [
         [reportId, managedUserId],
         adminId,
