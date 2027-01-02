@@ -1015,7 +1015,7 @@ app.post("/api/v1/auth/login/verify-device", dbRequired, async (req, res, next) 
       await client.query("COMMIT");
       return res.status(400).json({ error: "Incorrect Opex code. Check it and try again." });
     }
-    await client.query("UPDATE auth_login_challenges SET consumed_at=NOW() WHERE id=$1", [row.id]);
+    await client.query("UPDATE auth_login_challenges SET consumed_at=NOW() WHERE id=$1", [row.challenge_id]);
     const deviceHash = createHash("sha256").update(deviceToken).digest("hex");
     await client.query(
       "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,$4,NOW()+INTERVAL '180 days') ON CONFLICT (user_id,device_token_hash) DO UPDATE SET revoked_at=NULL,expires_at=NOW()+INTERVAL '180 days',last_seen_at=NOW()",
