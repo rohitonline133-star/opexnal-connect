@@ -240,7 +240,7 @@ function LoginPage() {
         >
           Forgot password?
         </Link>
-      </div>
+      </div>}
 
       {!challengeToken && <div className="mt-auto pt-12">
         <Link
