@@ -300,7 +300,7 @@ export function AdminPage() {
       const response = await fetch(apiUrl(`/api/v1/admin/reports/${encodeURIComponent(reportId)}`), {
         method: "PATCH",
         headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ status, actionNotes: status === "actioned" ? "Content actioned by an administrator." : "Report dismissed by an administrator." }),
+        body: JSON.stringify({ status, actionNotes: status === "actioned" ? "Administrator reviewed and actioned this report." : "Report dismissed by an administrator." }),
       });
       const payload = (await response.json().catch(() => ({}))) as { error?: string };
       if (!response.ok) throw new Error(response.status === 403 ? "Administrator permission is required to review reports." : payload.error || "The report could not be updated.");
@@ -498,7 +498,7 @@ export function AdminPage() {
                   <div className="flex items-center justify-between"><Badge variant="outline" className="text-[10px] uppercase font-bold">{rep.targetType}</Badge><span className="text-[10px] text-muted-foreground">{rep.createdAt ? new Date(rep.createdAt).toLocaleString() : "Date unavailable"}</span></div>
                   <div><p className="text-xs font-bold text-foreground">{rep.targetTitle || `Target ${rep.targetId}`}</p><p className="text-[11px] text-amber-500 font-semibold mt-0.5">{rep.reason} · reported by @{rep.reportedBy}</p>{rep.details && <p className="text-[11px] text-muted-foreground mt-1">{rep.details}</p>}</div>
                   <div className="flex gap-2 pt-1">
-                    <Button size="sm" variant="destructive" disabled={reportActionId !== null} onClick={() => void handleReportAction(rep.id, "actioned")} className="flex-1 text-xs h-8 rounded-xl font-semibold">{reportActionId === rep.id ? "Saving…" : "Action report"}</Button>
+                    <Button size="sm" variant="destructive" disabled={reportActionId !== null} onClick={() => void handleReportAction(rep.id, "actioned")} className="flex-1 text-xs h-8 rounded-xl font-semibold">{reportActionId === rep.id ? "Saving…" : "Mark actioned"}</Button>
                     <Button size="sm" variant="surface" disabled={reportActionId !== null} onClick={() => void handleReportAction(rep.id, "dismissed")} className="flex-1 text-xs h-8 rounded-xl">Dismiss</Button>
                   </div>
                 </div>
