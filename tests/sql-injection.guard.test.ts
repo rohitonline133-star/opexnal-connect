@@ -13,7 +13,7 @@ test("SQL query templates never interpolate request-controlled values", async ()
       const expressions = [...sql.matchAll(/\$\{([^}]+)\}/g)].map((match) => match[1].trim());
       for (const expression of expressions) {
         assert.ok(
-          ["tables[targetType]", 'updates.join(", ")', 'updates.join(",")'].includes(expression),
+          ["tables[targetType]", 'updates.join(", ")', 'updates.join(",")', "column", "values.length"].includes(expression),
           `${file} contains an unapproved SQL template expression: ${expression}`,
         );
       }
@@ -48,4 +48,8 @@ test("dynamic SQL identifiers are selected only from fixed server-side allow-lis
   assert.match(source, /add\("location",/);
   assert.match(source, /add\("account_type",/);
   assert.match(source, /add\("show_activity_status",/);
+  assert.match(
+    source,
+    /for \(const \[inputKey, column\] of \[\s*\["allowMentionsFrom", "allow_mentions_from"\],\s*\["allowTagsFrom", "allow_tags_from"\],\s*\]\)/,
+  );
 });
