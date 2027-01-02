@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   Shield,
@@ -38,6 +38,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { apiUrl } from "@/lib/api-client";
+import { useSession } from "@/hooks/use-session";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
@@ -58,19 +60,24 @@ interface ManagedUser {
   id: string;
   username: string;
   email: string;
-  isVerified: boolean;
-  status: "active" | "suspended" | "banned";
-  role: "user" | "creator" | "admin" | "super_admin";
+  displayName: string;
+  role: string;
+  isPrivate: boolean;
+  isDeactivated: boolean;
+  emailVerified: boolean;
+  postsCount: number;
 }
 
 interface ModerationReport {
   id: string;
-  targetType: "post" | "comment" | "user";
+  targetType: "post" | "comment" | "user" | "story" | "message";
+  targetId: string;
   targetTitle: string;
   reportedBy: string;
   reason: string;
-  timestamp: string;
-  status: "pending" | "resolved" | "dismissed";
+  details: string;
+  createdAt: string;
+  status: "pending" | "reviewed" | "actioned" | "dismissed";
 }
 
 const ENGINE_STATUSES = [
@@ -200,89 +207,114 @@ const ENGINE_STATUSES = [
 export function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("matrix");
   const [userSearch, setUserSearch] = useState("");
+  const { session, loading: sessionLoading } = useSession();
+  const [users, setUsers] = useState<ManagedUser[]>([]);
+  const [reports, setReports] = useState<ModerationReport[]>([]);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [usersError, setUsersError] = useState<string | null>(null);
+  const [reportsError, setReportsError] = useState<string | null>(null);
+  const [userActionId, setUserActionId] = useState<string | null>(null);
+  const [reportActionId, setReportActionId] = useState<string | null>(null);
 
-  const [users, setUsers] = useState<ManagedUser[]>([
-    {
-      id: "u1",
-      username: "alex_creator",
-      email: "alex@opexnal.local",
-      isVerified: true,
-      status: "active",
-      role: "creator",
-    },
-    {
-      id: "u2",
-      username: "spammer_bot_99",
-      email: "bot99@throwaway.net",
-      isVerified: false,
-      status: "suspended",
-      role: "user",
-    },
-    {
-      id: "u3",
-      username: "priya_art",
-      email: "priya@gmail.com",
-      isVerified: true,
-      status: "active",
-      role: "creator",
-    },
-  ]);
+  const loadUsers = useCallback(async () => {
+    if (!session?.token) { setUsersError("Sign in again to load administrator data."); return; }
+    setUsersLoading(true);
+    setUsersError(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/admin/users"), {
+        headers: { Authorization: `Bearer ${session.token}` }, cache: "no-store",
+      });
+      const payload = (await response.json().catch(() => ({}))) as { users?: Array<Record<string, unknown>>; error?: string };
+      if (!response.ok) throw new Error(response.status === 403 ? "Administrator permission is required to view users." : response.status === 401 ? "Your session has expired. Sign in again." : payload.error || "Could not load users.");
+      if (!Array.isArray(payload.users)) throw new Error("The admin API returned an invalid user list.");
+      setUsers(payload.users.filter((item) => typeof item.id === "string" && typeof item.username === "string").map((item) => ({
+        id: String(item.id), username: String(item.username),
+        email: typeof item.email === "string" ? item.email : "",
+        displayName: typeof item.display_name === "string" ? item.display_name : String(item.username),
+        role: typeof item.role === "string" ? item.role : "user",
+        isPrivate: item.is_private === true, isDeactivated: item.is_deactivated === true,
+        emailVerified: item.email_verified === true, postsCount: Number(item.posts_count || 0),
+      })));
+    } catch (error) {
+      setUsersError(error instanceof Error ? error.message : "Could not load users. Check your connection and retry.");
+    } finally { setUsersLoading(false); }
+  }, [session?.token]);
 
-  const [reports, setReports] = useState<ModerationReport[]>([
-    {
-      id: "rep-1",
-      targetType: "post",
-      targetTitle: "Automated crypto giveaway scam link",
-      reportedBy: "@sneha_roy",
-      reason: "Spam or scam",
-      timestamp: "10 mins ago",
-      status: "pending",
-    },
-    {
-      id: "rep-2",
-      targetType: "comment",
-      targetTitle: "Harassing language on post #9410",
-      reportedBy: "@rohan_k",
-      reason: "Hate speech / Bullying",
-      timestamp: "45 mins ago",
-      status: "pending",
-    },
-  ]);
+  const loadReports = useCallback(async () => {
+    if (!session?.token) { setReportsError("Sign in again to load administrator data."); return; }
+    setReportsLoading(true);
+    setReportsError(null);
+    try {
+      const response = await fetch(apiUrl("/api/v1/admin/reports?status=pending"), {
+        headers: { Authorization: `Bearer ${session.token}` }, cache: "no-store",
+      });
+      const payload = (await response.json().catch(() => ({}))) as { reports?: Array<Record<string, unknown>>; error?: string };
+      if (!response.ok) throw new Error(response.status === 403 ? "Administrator permission is required to review reports." : response.status === 401 ? "Your session has expired. Sign in again." : payload.error || "Could not load reports.");
+      if (!Array.isArray(payload.reports)) throw new Error("The admin API returned an invalid report list.");
+      setReports(payload.reports.filter((item) => typeof item.id === "string").map((item) => ({
+        id: String(item.id),
+        targetType: ["post", "comment", "user", "story", "message"].includes(String(item.target_type)) ? String(item.target_type) as ModerationReport["targetType"] : "post",
+        targetId: typeof item.target_id === "string" ? item.target_id : "",
+        targetTitle: typeof item.target_summary === "string" ? item.target_summary : "",
+        reportedBy: typeof item.reporter_username === "string" ? item.reporter_username : "unknown",
+        reason: typeof item.reason === "string" ? item.reason : "Other",
+        details: typeof item.details === "string" ? item.details : "",
+        createdAt: typeof item.created_at === "string" ? item.created_at : "",
+        status: "pending",
+      })));
+    } catch (error) {
+      setReportsError(error instanceof Error ? error.message : "Could not load reports. Check your connection and retry.");
+    } finally { setReportsLoading(false); }
+  }, [session?.token]);
 
-  const toggleVerifyUser = (userId: string) => {
-    setUsers((prev) =>
-      prev.map((u) => {
-        if (u.id === userId) {
-          const next = !u.isVerified;
-          toast.success(next ? `@${u.username} verified` : `@${u.username} unverified`);
-          return { ...u, isVerified: next };
-        }
-        return u;
-      }),
-    );
+  useEffect(() => {
+    if (sessionLoading) return;
+    if (activeTab === "users") void loadUsers();
+    if (activeTab === "moderation") void loadReports();
+  }, [activeTab, sessionLoading, loadUsers, loadReports]);
+
+  const setUserDeactivated = async (user: ManagedUser) => {
+    if (!session?.token || userActionId) return;
+    const nextDeactivated = !user.isDeactivated;
+    setUserActionId(user.id);
+    try {
+      const response = await fetch(apiUrl(`/api/v1/admin/users/${encodeURIComponent(user.id)}/status`), {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ isDeactivated: nextDeactivated }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { user?: { is_deactivated?: boolean }; error?: string };
+      if (!response.ok) throw new Error(response.status === 403 ? "Administrator permission is required to change this account." : payload.error || "The account status could not be updated.");
+      setUsers((current) => current.map((item) => item.id === user.id ? { ...item, isDeactivated: payload.user?.is_deactivated ?? nextDeactivated } : item));
+      toast.success(nextDeactivated ? `@${user.username} deactivated` : `@${user.username} reactivated`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Account update failed. Retry when connected.");
+    } finally { setUserActionId(null); }
   };
 
-  const toggleBanUser = (userId: string) => {
-    setUsers((prev) =>
-      prev.map((u) => {
-        if (u.id === userId) {
-          const nextStatus = u.status === "banned" ? "active" : "banned";
-          toast.success(`@${u.username} status set to ${nextStatus.toUpperCase()}`);
-          return { ...u, status: nextStatus };
-        }
-        return u;
-      }),
-    );
+  const handleReportAction = async (reportId: string, status: "actioned" | "dismissed") => {
+    if (!session?.token || reportActionId) return;
+    setReportActionId(reportId);
+    try {
+      const response = await fetch(apiUrl(`/api/v1/admin/reports/${encodeURIComponent(reportId)}`), {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${session.token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ status, actionNotes: status === "actioned" ? "Content actioned by an administrator." : "Report dismissed by an administrator." }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as { error?: string };
+      if (!response.ok) throw new Error(response.status === 403 ? "Administrator permission is required to review reports." : payload.error || "The report could not be updated.");
+      setReports((current) => current.filter((report) => report.id !== reportId));
+      toast.success(status === "actioned" ? "Report action recorded." : "Report dismissed.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Report update failed. Retry when connected.");
+    } finally { setReportActionId(null); }
   };
 
-  const handleReportAction = (reportId: string, action: "removed" | "dismissed") => {
-    setReports((prev) => prev.filter((r) => r.id !== reportId));
-    toast.success(
-      action === "removed"
-        ? "Content removed and violation recorded"
-        : "Report dismissed as no violation",
-    );
-  };
+  const visibleUsers = users.filter((user) => {
+    const query = userSearch.trim().toLowerCase();
+    return !query || user.username.toLowerCase().includes(query) || user.email.toLowerCase().includes(query);
+  });
 
   return (
     <AppShell
@@ -453,132 +485,46 @@ export function AdminPage() {
         {activeTab === "moderation" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between px-1">
-              <p className="text-xs font-semibold text-muted-foreground">
-                Reported Content Queue ({reports.length})
-              </p>
+              <p className="text-xs font-semibold text-muted-foreground">Pending Reports ({reports.length})</p>
+              <Button size="sm" variant="surface" disabled={reportsLoading} onClick={() => void loadReports()}>
+                <RotateCcw className="h-3.5 w-3.5 mr-1" /> Refresh
+              </Button>
             </div>
-
-            {reports.length === 0 ? (
-              <div className="p-8 text-center bg-card border border-border rounded-3xl space-y-2">
-                <CheckCircle2 className="h-8 w-8 text-emerald-400 mx-auto" />
-                <p className="text-xs font-bold text-foreground">Queue is Clear</p>
-                <p className="text-[11px] text-muted-foreground">
-                  No pending user reports requiring moderation review.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-2.5">
-                {reports.map((rep) => (
-                  <div
-                    key={rep.id}
-                    className="p-4 bg-card border border-border rounded-2xl space-y-2.5 shadow-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <Badge variant="outline" className="text-[10px] uppercase font-bold">
-                        {rep.targetType}
-                      </Badge>
-                      <span className="text-[10px] text-muted-foreground">{rep.timestamp}</span>
-                    </div>
-
-                    <div>
-                      <p className="text-xs font-bold text-foreground">
-                        &ldquo;{rep.targetTitle}&rdquo;
-                      </p>
-                      <p className="text-[11px] text-amber-400 font-semibold mt-0.5">
-                        Flagged for: {rep.reason} (by {rep.reportedBy})
-                      </p>
-                    </div>
-
-                    <div className="flex gap-2 pt-1">
-                      <Button
-                        size="sm"
-                        variant="destructive"
-                        onClick={() => handleReportAction(rep.id, "removed")}
-                        className="flex-1 text-xs h-8 rounded-xl font-semibold"
-                      >
-                        Remove Content
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="surface"
-                        onClick={() => handleReportAction(rep.id, "dismissed")}
-                        className="flex-1 text-xs h-8 rounded-xl"
-                      >
-                        Dismiss Report
-                      </Button>
-                    </div>
+            {reportsLoading ? <div className="p-8 text-center text-xs text-muted-foreground" role="status">Loading reports…</div> :
+              reportsError ? <div className="p-5 bg-card border border-border rounded-2xl space-y-3" role="alert"><p className="text-xs text-destructive">{reportsError}</p><Button size="sm" variant="surface" onClick={() => void loadReports()}>Retry</Button></div> :
+              reports.length === 0 ? <div className="p-8 text-center bg-card border border-border rounded-3xl space-y-2"><CheckCircle2 className="h-8 w-8 text-muted-foreground mx-auto" /><p className="text-xs font-bold text-foreground">No pending reports</p><p className="text-[11px] text-muted-foreground">The server returned an empty moderation queue.</p></div> :
+              <div className="space-y-2.5">{reports.map((rep) => (
+                <div key={rep.id} className="p-4 bg-card border border-border rounded-2xl space-y-2.5 shadow-xs">
+                  <div className="flex items-center justify-between"><Badge variant="outline" className="text-[10px] uppercase font-bold">{rep.targetType}</Badge><span className="text-[10px] text-muted-foreground">{rep.createdAt ? new Date(rep.createdAt).toLocaleString() : "Date unavailable"}</span></div>
+                  <div><p className="text-xs font-bold text-foreground">{rep.targetTitle || `Target ${rep.targetId}`}</p><p className="text-[11px] text-amber-500 font-semibold mt-0.5">{rep.reason} · reported by @{rep.reportedBy}</p>{rep.details && <p className="text-[11px] text-muted-foreground mt-1">{rep.details}</p>}</div>
+                  <div className="flex gap-2 pt-1">
+                    <Button size="sm" variant="destructive" disabled={reportActionId !== null} onClick={() => void handleReportAction(rep.id, "actioned")} className="flex-1 text-xs h-8 rounded-xl font-semibold">{reportActionId === rep.id ? "Saving…" : "Action report"}</Button>
+                    <Button size="sm" variant="surface" disabled={reportActionId !== null} onClick={() => void handleReportAction(rep.id, "dismissed")} className="flex-1 text-xs h-8 rounded-xl">Dismiss</Button>
                   </div>
-                ))}
-              </div>
-            )}
+                </div>
+              ))}</div>
+            }
           </div>
         )}
 
-        {/* ============================================================== */}
-        {/* 4. USER MANAGEMENT */}
-        {/* ============================================================== */}
         {activeTab === "users" && (
           <div className="space-y-3">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Search users by @username or email..."
-                value={userSearch}
-                onChange={(e) => setUserSearch(e.target.value)}
-                className="pl-10 h-10 rounded-2xl bg-surface border-border text-xs"
-              />
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1"><Search className="absolute left-3.5 top-3 h-4 w-4 text-muted-foreground" /><Input placeholder="Search users by @username or email..." value={userSearch} onChange={(e) => setUserSearch(e.target.value)} className="pl-10 h-10 rounded-2xl bg-surface border-border text-xs" /></div>
+              <Button size="sm" variant="surface" disabled={usersLoading} onClick={() => void loadUsers()}><RotateCcw className="h-3.5 w-3.5 mr-1" /> Refresh</Button>
             </div>
-
-            <div className="space-y-2">
-              {users
-                .filter((u) => u.username.includes(userSearch) || u.email.includes(userSearch))
-                .map((user) => (
-                  <div
-                    key={user.id}
-                    className="p-3.5 bg-card border border-border rounded-2xl flex items-center justify-between shadow-xs"
-                  >
-                    <div>
-                      <div className="flex items-center gap-1.5">
-                        <p className="text-xs font-bold text-foreground">@{user.username}</p>
-                        {user.isVerified && <BadgeCheck className="h-3.5 w-3.5 text-primary" />}
-                        <Badge
-                          variant={user.status === "active" ? "default" : "destructive"}
-                          className="text-[9px] uppercase px-1.5 py-0 h-4"
-                        >
-                          {user.status}
-                        </Badge>
-                      </div>
-                      <p className="text-[11px] text-muted-foreground">{user.email}</p>
-                    </div>
-
-                    <div className="flex gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="surface"
-                        onClick={() => toggleVerifyUser(user.id)}
-                        className="h-8 px-2 rounded-xl text-[11px]"
-                      >
-                        {user.isVerified ? "Unverify" : "Verify"}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant={user.status === "banned" ? "surface" : "destructive"}
-                        onClick={() => toggleBanUser(user.id)}
-                        className="h-8 px-2 rounded-xl text-[11px]"
-                      >
-                        {user.status === "banned" ? "Unban" : "Ban"}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-            </div>
+            {usersLoading ? <div className="p-8 text-center text-xs text-muted-foreground" role="status">Loading users…</div> :
+              usersError ? <div className="p-5 bg-card border border-border rounded-2xl space-y-3" role="alert"><p className="text-xs text-destructive">{usersError}</p><Button size="sm" variant="surface" onClick={() => void loadUsers()}>Retry</Button></div> :
+              visibleUsers.length === 0 ? <div className="p-8 text-center bg-card border border-border rounded-3xl space-y-2"><Users className="h-8 w-8 text-muted-foreground mx-auto" /><p className="text-xs font-bold text-foreground">{userSearch.trim() ? "No matching users" : "No users returned"}</p><p className="text-[11px] text-muted-foreground">User records are loaded from the protected administrator API.</p></div> :
+              <div className="space-y-2">{visibleUsers.map((user) => (
+                <div key={user.id} className="p-3.5 bg-card border border-border rounded-2xl flex items-center justify-between gap-3 shadow-xs">
+                  <div className="min-w-0"><div className="flex items-center gap-1.5 flex-wrap"><p className="text-xs font-bold text-foreground">@{user.username}</p>{user.emailVerified && <BadgeCheck className="h-3.5 w-3.5 text-primary" />}<Badge variant={user.isDeactivated ? "destructive" : "default"} className="text-[9px] uppercase px-1.5 py-0 h-4">{user.isDeactivated ? "deactivated" : "active"}</Badge></div><p className="text-[11px] text-muted-foreground truncate">{user.email || "No email on record"}</p><p className="text-[10px] text-muted-foreground">{user.role} · {user.postsCount} posts{user.isPrivate ? " · private" : " · public"}</p></div>
+                  <Button size="sm" variant={user.isDeactivated ? "surface" : "destructive"} disabled={userActionId !== null} onClick={() => void setUserDeactivated(user)} className="h-8 px-2 rounded-xl text-[11px] shrink-0">{userActionId === user.id ? "Saving…" : user.isDeactivated ? "Reactivate" : "Deactivate"}</Button>
+                </div>
+              ))}</div>
+            }
           </div>
-        )}
-
-        {/* ============================================================== */}
-        {/* 5. SYSTEM HEALTH */}
-        {/* ============================================================== */}
-        {activeTab === "health" && (
+        )}{activeTab === "health" && (
           <div className="space-y-3">
             <p className="text-xs font-semibold text-muted-foreground px-1">
               Subsystem Live Telemetry
