@@ -26,10 +26,11 @@ async function claimTask() {
   try {
     await client.query("BEGIN");
     const selected = await client.query(
-      `SELECT id, task_type, instruction, attempts, max_attempts
+      `SELECT id, task_type, instruction, attempts, max_attempts, status
        FROM opexnal_builder_tasks
-       WHERE status='queued' AND available_at <= NOW()
-       ORDER BY created_at
+       WHERE (status='queued' AND available_at <= NOW())
+          OR (status='running' AND locked_at < NOW() - INTERVAL '5 minutes')
+       ORDER BY CASE WHEN status='running' THEN 0 ELSE 1 END, available_at, created_at
        LIMIT 1
        FOR UPDATE SKIP LOCKED`,
     );
@@ -48,8 +49,8 @@ async function claimTask() {
       [task.id, lockToken, workerId],
     );
     await client.query(
-      "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,'queued','running','Claimed by worker')",
-      [task.id],
+      "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,$2,'running',$3)",
+      [task.id, task.status, task.status === "running" ? "Recovered expired worker lease" : "Claimed by worker"],
     );
     await client.query("COMMIT");
     return { ...task, lockToken, attempts: task.attempts + 1 };
@@ -113,17 +114,31 @@ async function requestPlan(instruction) {
 }
 
 async function finishTask(task, result) {
-  await pool.query(
-    `UPDATE opexnal_builder_tasks
-     SET status='succeeded', result=$3::jsonb, locked_at=NULL, lock_token=NULL,
-         finished_at=NOW(), updated_at=NOW(), last_error=NULL
-     WHERE id=$1 AND lock_token=$2 AND status='running'`,
-    [task.id, task.lockToken, JSON.stringify(result)],
-  );
-  await pool.query(
-    "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,'running','succeeded','Plan generated; awaiting human review')",
-    [task.id],
-  );
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(
+      `UPDATE opexnal_builder_tasks
+       SET status='succeeded', result=$3::jsonb, locked_at=NULL, lock_token=NULL,
+           worker_id=NULL, finished_at=NOW(), updated_at=NOW(), last_error=NULL
+       WHERE id=$1 AND lock_token=$2 AND status='running'`,
+      [task.id, task.lockToken, JSON.stringify(result)],
+    );
+    if (updated.rowCount !== 1) {
+      await client.query("ROLLBACK");
+      return;
+    }
+    await client.query(
+      "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,'running','succeeded','Plan generated; awaiting human review')",
+      [task.id],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 async function failTask(task, error) {
@@ -131,20 +146,34 @@ async function failTask(task, error) {
   const permanent = error?.permanent === true || task.attempts >= task.max_attempts;
   const nextStatus = permanent ? "blocked" : "queued";
   const delaySeconds = Math.min(3600, 15 * (2 ** Math.min(task.attempts, 8)));
-  await pool.query(
-    `UPDATE opexnal_builder_tasks
-     SET status=$3, locked_at=NULL, lock_token=NULL, worker_id=NULL,
-         last_error=$4, available_at=CASE WHEN $3='queued'
-           THEN NOW() + ($5 * INTERVAL '1 second') ELSE available_at END,
-         finished_at=CASE WHEN $3='blocked' THEN NOW() ELSE NULL END,
-         updated_at=NOW()
-     WHERE id=$1 AND lock_token=$2 AND status='running'`,
-    [task.id, task.lockToken, nextStatus, message, delaySeconds],
-  );
-  await pool.query(
-    "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,'running',$2,$3)",
-    [task.id, nextStatus, message],
-  );
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const updated = await client.query(
+      `UPDATE opexnal_builder_tasks
+       SET status=$3, locked_at=NULL, lock_token=NULL, worker_id=NULL,
+           last_error=$4, available_at=CASE WHEN $3='queued'
+             THEN NOW() + ($5 * INTERVAL '1 second') ELSE available_at END,
+           finished_at=CASE WHEN $3='blocked' THEN NOW() ELSE NULL END,
+           updated_at=NOW()
+       WHERE id=$1 AND lock_token=$2 AND status='running'`,
+      [task.id, task.lockToken, nextStatus, message, delaySeconds],
+    );
+    if (updated.rowCount !== 1) {
+      await client.query("ROLLBACK");
+      return;
+    }
+    await client.query(
+      "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,'running',$2,$3)",
+      [task.id, nextStatus, message],
+    );
+    await client.query("COMMIT");
+  } catch (writeError) {
+    await client.query("ROLLBACK");
+    throw writeError;
+  } finally {
+    client.release();
+  }
   console.error("Builder task did not complete", { taskId: task.id, status: nextStatus, message });
 }
 
