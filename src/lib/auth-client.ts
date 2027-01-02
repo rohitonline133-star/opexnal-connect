@@ -204,6 +204,9 @@ class AuthClient {
   async signInWithPassword(params: { email?: string; password?: string }): Promise<{
     data: { user: AuthUser; session: AuthSession; requires2fa?: boolean } | null;
     error: Error | null;
+    requiresOtp?: boolean;
+    challengeToken?: string;
+    maskedEmail?: string;
   }> {
     const identity = params.email?.trim() || "";
     if (!identity || !params.password) {
@@ -218,6 +221,9 @@ class AuthClient {
       });
       const payload = (await response.json().catch(() => ({}))) as {
         error?: string;
+        requiresOtp?: boolean;
+        challengeToken?: string;
+        maskedEmail?: string;
         accessToken?: string;
         expiresIn?: number;
         user?: {
@@ -233,6 +239,9 @@ class AuthClient {
           data: null,
           error: new Error(payload.error || "Sign in failed."),
         };
+      }
+      if (payload.requiresOtp && typeof payload.challengeToken === "string") {
+        return { data: null, error: null, requiresOtp: true, challengeToken: payload.challengeToken, maskedEmail: payload.maskedEmail || "" };
       }
       if (
         typeof payload.accessToken !== "string" ||
