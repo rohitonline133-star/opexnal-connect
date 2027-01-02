@@ -4,6 +4,8 @@ This worker is a durable, database-backed task runner. It is intentionally revie
 - Tasks are stored in PostgreSQL, not in process memory.
 - PostgreSQL row locks with `FOR UPDATE SKIP LOCKED` prevent two workers from claiming the same task.
 - Failed tasks retry with bounded exponential backoff; missing provider configuration blocks the task instead of looping forever.
+- Worker leases expire after five minutes. A replacement worker can safely reclaim an abandoned task; the AI request itself has a two-minute timeout.
+- Task creation and status/event transitions are committed atomically.
 - The first supported task type is `ai.plan`. It generates an engineering plan only.
 - It does **not** execute generated commands, modify source files, merge pull requests, run migrations, or deploy. Those actions require a separately reviewed implementation.
 
@@ -33,7 +35,7 @@ Create a **Background Worker** linked to this repository and branch, with:
 
 Render background workers are continuously running services and do not have a free compute instance. Do not create or deploy this service until the account owner has reviewed the current price. The existing API and production database are not changed by this document.
 
-## API
+## Verification\n\nThe pull request workflow runs Node syntax checks for the API, migration runner and worker, then runs the repository test suite. A green CI run is required before review; no production migration or deployment is performed by CI.\n\n## API
 
 Admin-only routes:
 - `POST /api/v1/admin/builder/tasks` with JSON `{"instruction":"..."}`
