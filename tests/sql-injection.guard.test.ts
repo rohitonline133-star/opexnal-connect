@@ -13,7 +13,13 @@ test("SQL query templates never interpolate request-controlled values", async ()
       const expressions = [...sql.matchAll(/\$\{([^}]+)\}/g)].map((match) => match[1].trim());
       for (const expression of expressions) {
         assert.ok(
-          ["tables[targetType]", 'updates.join(", ")', 'updates.join(",")', "column", "values.length"].includes(expression),
+          [
+            "tables[targetType]",
+            'updates.join(", ")',
+            'updates.join(",")',
+            "column",
+            "values.length",
+          ].includes(expression),
           `${file} contains an unapproved SQL template expression: ${expression}`,
         );
       }
