@@ -3105,7 +3105,9 @@ app.delete("/api/v1/messages/:messageId", dbRequired, authRequired, async (req, 
 server.on("upgrade", (req, socket, head) => {
   void (async () => {
     const url = new URL(req.url || "/", "http://localhost");
-    if (shuttingDown || url.pathname !== "/ws" || !pool) throw new Error("Invalid WebSocket route.");
+    if (shuttingDown || url.pathname !== "/ws" || !pool) {
+      throw new Error("Invalid WebSocket route.");
+    }
     const rawTicket = url.searchParams.get("ticket") || "";
     if (!/^[A-Za-z0-9_-]{40,60}$/.test(rawTicket)) throw new Error("Invalid WebSocket ticket.");
     const tokenHash = createHash("sha256").update(rawTicket).digest("hex");
