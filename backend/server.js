@@ -996,12 +996,10 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
       });
     }
     if (!emailConfigured || otpPepper.length < 32)
-      return res
-        .status(503)
-        .json({
-          error:
-            "New-device verification is not configured. Login is blocked until Opex email OTP is available.",
-        });
+      return res.status(503).json({
+        error:
+          "New-device verification is not configured. Login is blocked until Opex email OTP is available.",
+      });
     if (!(await rateLimit("new-device-login:" + user.id, 5, 60 * 60 * 1000)))
       return res.status(429).json({ error: "Too many new-device login codes. Try again later." });
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
@@ -1036,11 +1034,9 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
         "UPDATE auth_login_challenges SET consumed_at=NOW() WHERE challenge_token_hash=$1",
         [challengeHash],
       );
-      return res
-        .status(503)
-        .json({
-          error: "Opex verification email could not be delivered. Login was not completed.",
-        });
+      return res.status(503).json({
+        error: "Opex verification email could not be delivered. Login was not completed.",
+      });
     }
     return res.json({
       requiresOtp: true,
