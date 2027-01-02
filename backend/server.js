@@ -46,10 +46,14 @@ const pool = databaseUrl
       max: Number(process.env.DB_POOL_MAX || 10),
     })
   : null;
-const smtpHost = process.env.SMTP_HOST || "";
-const smtpUser = process.env.SMTP_USER || "";
-const smtpPass = process.env.SMTP_PASS || "";
-const smtpFrom = process.env.SMTP_FROM || "";
+// Prefer explicitly configured SMTP. Otherwise support Gmail SMTP with a Google
+// App Password (never a normal Google account password).
+const gmailUser = (process.env.GMAIL_USER || "").trim();
+const gmailAppPassword = (process.env.GMAIL_APP_PASSWORD || "").replace(/\s/g, "");
+const smtpHost = process.env.SMTP_HOST || (gmailUser && gmailAppPassword ? "smtp.gmail.com" : "");
+const smtpUser = process.env.SMTP_USER || gmailUser;
+const smtpPass = process.env.SMTP_PASS || gmailAppPassword;
+const smtpFrom = process.env.SMTP_FROM || (gmailUser ? `Opex <${gmailUser}>` : "");
 const smtpFromAddress = smtpFrom.match(/<([^>]+)>/)?.[1] || smtpFrom;
 const smtpSender = { name: "Opex", address: smtpFromAddress };
 const otpPepper = process.env.OPEXNAL_OTP_PEPPER || process.env.OTP_PEPPER || "";
@@ -60,6 +64,7 @@ const emailTransport =
         host: smtpHost,
         port: Number(process.env.SMTP_PORT || 587),
         secure: process.env.SMTP_SECURE === "true",
+        requireTLS: process.env.SMTP_SECURE !== "true",
         auth: { user: smtpUser, pass: smtpPass },
       })
     : null;
