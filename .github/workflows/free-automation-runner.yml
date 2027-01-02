@@ -1,0 +1,57 @@
+name: Opexnal Free Automation Runner
+
+on:
+  workflow_dispatch:
+  schedule:
+    # GitHub-hosted runners are scheduled, not an always-on server.
+    - cron: "*/30 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: opexnal-free-automation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate repository health
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check backend syntax
+        run: npm run backend:check
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Write run summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Opexnal free automation run"
+            echo "- Trigger: ${{ github.event_name }}"
+            echo "- Commit: ${GITHUB_SHA}"
+            echo "- Result: ${{ job.status }}"
+            echo "- Scope: syntax, type checks, tests, and production build."
+            echo "- This workflow validates code; it does not generate features or deploy production."
+          } >> "$GITHUB_STEP_SUMMARY"
