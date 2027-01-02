@@ -151,6 +151,10 @@ test(
         "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,'CI managed-user trusted device',NOW()+INTERVAL '180 days')",
         [randomUUID(), managedUserId, trustedDeviceHash],
       );
+      await pool.query(
+        "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,'CI attacker trusted device',NOW()+INTERVAL '180 days')",
+        [randomUUID(), attackerId, trustedDeviceHash],
+      );
 
       const port = await reservePort();
       const baseUrl = `http://127.0.0.1:${port}`;
