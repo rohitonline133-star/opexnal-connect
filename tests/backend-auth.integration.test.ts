@@ -4,7 +4,7 @@ import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import pg from "pg";
 import jwt from "jsonwebtoken";
 import { hashPassword } from "../backend/password.js";
@@ -137,6 +137,13 @@ test(
         [randomUUID(), otpLockedId, otpLockedHash, randomUUID(), otpSuccessId, otpSuccessHash],
       );
 
+      const trustedDeviceToken = "a".repeat(64);
+      const trustedDeviceHash = createHash("sha256").update(trustedDeviceToken).digest("hex");
+      await pool.query(
+        "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,'CI trusted device',NOW()+INTERVAL '180 days')",
+        [randomUUID(), verifiedId, trustedDeviceHash],
+      );
+
       const port = await reservePort();
       const baseUrl = `http://127.0.0.1:${port}`;
       child = spawn(process.execPath, ["backend/server.js"], {
@@ -157,7 +164,7 @@ test(
         fetch(`${baseUrl}/api/v1/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ identity, password: suppliedPassword }),
+          body: JSON.stringify({ identity, password: suppliedPassword, deviceToken: trustedDeviceToken }),
         });
 
       const invalidPassword = await login(verifiedEmail, "Wrong-Integration-Password-2026!");
