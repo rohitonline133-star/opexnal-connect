@@ -308,53 +308,73 @@ async function builderAdminRequired(req, res, next) {
   }
 }
 
-app.post("/api/v1/admin/builder/tasks", dbRequired, authRequired, builderAdminRequired, async (req, res, next) => {
-  const instruction = typeof req.body?.instruction === "string" ? req.body.instruction.trim() : "";
-  const taskType = req.body?.taskType;
-  const allowedTaskTypes = new Set(["db.health", "queue.stats"]);
-  if (!allowedTaskTypes.has(taskType) || !instruction || instruction.length > 5000) {
-    return res.status(400).json({ error: "Choose db.health or queue.stats and provide a 1–5000 character instruction." });
-  }
-  if (!rateLimit("builder-task:" + req.user.id, 5, 60_000)) {
-    return res.status(429).json({ error: "Too many builder tasks. Try again shortly." });
-  }
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    const taskId = randomUUID();
-    const result = await client.query(
-      "INSERT INTO opexnal_builder_tasks (id,created_by,task_type,instruction) VALUES ($1,$2,$3,$4) RETURNING id,status,created_at",
-      [taskId, req.user.id, taskType, instruction],
-    );
-    await client.query(
-      "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,NULL,'queued','Created by admin')",
-      [taskId],
-    );
-    await client.query("COMMIT");
-    res.setHeader("Cache-Control", "no-store");
-    return res.status(201).json({ task: result.rows[0] });
-  } catch (error) {
-    await client.query("ROLLBACK");
-    return next(error);
-  } finally {
-    client.release();
-  }
-});
+app.post(
+  "/api/v1/admin/builder/tasks",
+  dbRequired,
+  authRequired,
+  builderAdminRequired,
+  async (req, res, next) => {
+    const instruction =
+      typeof req.body?.instruction === "string" ? req.body.instruction.trim() : "";
+    const taskType = req.body?.taskType;
+    const allowedTaskTypes = new Set(["db.health", "queue.stats"]);
+    if (!allowedTaskTypes.has(taskType) || !instruction || instruction.length > 5000) {
+      return res
+        .status(400)
+        .json({
+          error:
+            "Choose db.health or queue.stats and provide a 1–5000 character instruction.",
+        });
+    }
+    if (!rateLimit("builder-task:" + req.user.id, 5, 60_000)) {
+      return res.status(429).json({ error: "Too many builder tasks. Try again shortly." });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const taskId = randomUUID();
+      const result = await client.query(
+        "INSERT INTO opexnal_builder_tasks (id,created_by,task_type,instruction) VALUES ($1,$2,$3,$4) RETURNING id,status,created_at",
+        [taskId, req.user.id, taskType, instruction],
+      );
+      await client.query(
+        "INSERT INTO opexnal_builder_task_events (task_id,from_status,to_status,message) VALUES ($1,NULL,'queued','Created by admin')",
+        [taskId],
+      );
+      await client.query("COMMIT");
+      res.setHeader("Cache-Control", "no-store");
+      return res.status(201).json({ task: result.rows[0] });
+    } catch (error) {
+      await client.query("ROLLBACK");
+      return next(error);
+    } finally {
+      client.release();
+    }
+  },
+);
 
-app.get("/api/v1/admin/builder/tasks", dbRequired, authRequired, builderAdminRequired, async (req, res, next) => {
-  const requestedLimit = Number(req.query.limit || 20);
-  const limit = Number.isFinite(requestedLimit) ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 50) : 20;
-  try {
-    const result = await pool.query(
-      "SELECT id,task_type,status,instruction,result,attempts,max_attempts,last_error,created_at,started_at,finished_at,updated_at FROM opexnal_builder_tasks ORDER BY created_at DESC LIMIT $1",
-      [limit],
-    );
-    res.setHeader("Cache-Control", "no-store");
-    return res.json({ tasks: result.rows });
-  } catch (error) {
-    return next(error);
-  }
-});
+app.get(
+  "/api/v1/admin/builder/tasks",
+  dbRequired,
+  authRequired,
+  builderAdminRequired,
+  async (req, res, next) => {
+    const requestedLimit = Number(req.query.limit || 20);
+    const limit = Number.isFinite(requestedLimit)
+      ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 50)
+      : 20;
+    try {
+      const result = await pool.query(
+        "SELECT id,task_type,status,instruction,result,attempts,max_attempts,last_error,created_at,started_at,finished_at,updated_at FROM opexnal_builder_tasks ORDER BY created_at DESC LIMIT $1",
+        [limit],
+      );
+      res.setHeader("Cache-Control", "no-store");
+      return res.json({ tasks: result.rows });
+    } catch (error) {
+      return next(error);
+    }
+  },
+);
 
 function publicUser(row) {
   return {
