@@ -51,9 +51,14 @@ export function AuthLayout() {
           </select>
         </div>
         {isLoginPage && (
-          <div className="flex flex-col items-center justify-center gap-1 pt-5" aria-label="Opexnal official logo">
+          <div
+            className="flex flex-col items-center justify-center gap-1 pt-5"
+            aria-label="Opexnal official logo"
+          >
             <OpexnalMark className="h-[42px] w-[42px] rounded-[10px] shadow-[0_5px_14px_rgba(10,65,145,0.16)]" />
-            <span className="text-[20px] font-extrabold leading-none tracking-tight text-[#071b49]">Opexnal</span>
+            <span className="text-[20px] font-extrabold leading-none tracking-tight text-[#071b49]">
+              Opexnal
+            </span>
           </div>
         )}
         <div className="flex min-h-0 flex-1 flex-col py-7">
