@@ -19,6 +19,8 @@
 - Starting commit: `882e182c51af924885aa379990bc28cef29890f5`.
 - Implementation commit: `eeece10a5273f7e658c946f5783b1f5a77c7b432`.
 - Test commit: `ea497070473a2a9f2f58224fb0e3e38e799a4fb5`.
+- Follow-up UI copy correction: `fd771e4f8ec2b63fdd8180db6a83c612e3d85bf7` (button now says “Mark actioned”; API notes that the report review status is recorded, not that target content was deleted).
+- Continuation PR: #114, `feat/p0-admin-live-20270102` → `main`; open draft, not merged.
 - Files:
   - `src/routes/_authenticated/admin.tsx`: replaced hard-coded sample users/reports with authenticated requests to existing first-party admin endpoints; added loading, empty, error, retry, 401/403 messaging, search, action-in-progress guards, user deactivate/reactivate, report action/dismiss, and visible API-backed state.
   - `tests/admin-page-api-contract.test.ts`: regression guard that the UI uses the protected API endpoints and does not reintroduce sample records.
@@ -26,7 +28,7 @@
   - Existing server routes were reused: `GET /api/v1/admin/users`, `PATCH /api/v1/admin/users/:userId/status`, `GET /api/v1/admin/reports`, `PATCH /api/v1/admin/reports/:reportId`.
   - Existing backend handlers already enforce `authRequired` + `adminRequired`, parameterized SQL, session revocation on deactivation, and audit logging.
   - Existing `tests/backend-auth.integration.test.ts` already covers unauthenticated/regular-user denial, report review persistence/audit, self-deactivation denial, and user deactivation/session revocation. No duplicate server routes or tables were added.
-- Status: IMPLEMENTED / CI VERIFICATION PENDING. Do not mark VERIFIED: no real Android + Web two-user verification was performed in this run.
+- Status: IMPLEMENTED / CI VERIFICATION PENDING. Latest head after follow-up correction: `fd771e4f8ec2b63fdd8180db6a83c612e3d85bf7`. Do not mark VERIFIED: no real Android + Web two-user verification was performed in this run.
 
 ## Commands and verification
 - No local shell/test/build commands were available through the connected GitHub tool session.
