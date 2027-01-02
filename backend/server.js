@@ -79,7 +79,13 @@ async function sendEmail({ to, subject, text, html }) {
         Authorization: `Bearer ${resendApiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ from: /</.test(resendFrom) ? resendFrom : `Opex <${resendFrom}>`, to: [to], subject, text, html }),
+      body: JSON.stringify({
+        from: /</.test(resendFrom) ? resendFrom : `Opex <${resendFrom}>`,
+        to: [to],
+        subject,
+        text,
+        html,
+      }),
     });
     if (!response.ok) {
       throw new Error(`Transactional email provider returned HTTP ${response.status}.`);
@@ -405,7 +411,10 @@ app.post("/api/auth/recovery/request", dbRequired, async (req, res, next) => {
   const ipKey = "recovery-request:" + String(req.ip || "unknown");
   const identityKey =
     "recovery-identity:" + createHmac("sha256", jwtSecret).update(identity).digest("hex");
-  if (!(await rateLimit(ipKey, 5, 60 * 60 * 1000)) || !(await rateLimit(identityKey, 3, 60 * 60 * 1000))) {
+  if (
+    !(await rateLimit(ipKey, 5, 60 * 60 * 1000)) ||
+    !(await rateLimit(identityKey, 3, 60 * 60 * 1000))
+  ) {
     return res.status(429).json({ error: "Too many recovery requests. Try again later." });
   }
   try {
@@ -939,10 +948,19 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
     const { identity, password, deviceToken } = req.body || {};
     if (!(await rateLimit("login:" + String(req.ip || "unknown"), 10)))
       return res.status(429).json({ error: "Too many login attempts. Try again later." });
-    if (typeof identity !== "string" || typeof password !== "string" || identity.length > 254 || password.length > 128)
-      return res.status(400).json({ error: "Username, email or mobile number and password are required." });
+    if (
+      typeof identity !== "string" ||
+      typeof password !== "string" ||
+      identity.length > 254 ||
+      password.length > 128
+    )
+      return res
+        .status(400)
+        .json({ error: "Username, email or mobile number and password are required." });
     if (!(await rateLimit("login-identity:" + identity.toLowerCase(), 10)))
-      return res.status(429).json({ error: "Too many login attempts for this account. Try again later." });
+      return res
+        .status(429)
+        .json({ error: "Too many login attempts for this account. Try again later." });
     const normalizedIdentity = identity.trim().toLowerCase();
     const phoneIdentity = normalizePhone(identity);
     const result = await pool.query(
@@ -951,30 +969,51 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
     );
     const user = result.rows[0];
     if (!user || !(await verifyPassword(password, user.password_hash)))
-      return res.status(401).json({ error: "Invalid username, email or mobile number, or password." });
+      return res
+        .status(401)
+        .json({ error: "Invalid username, email or mobile number, or password." });
     if (!user.email_verified)
       return res.status(403).json({ error: "Please verify your email before signing in." });
     if (user.phone_e164 && !user.phone_verified)
       return res.status(403).json({ error: "Please verify your phone number before signing in." });
     if (!/^[a-f0-9]{64}$/i.test(deviceToken || ""))
-      return res.status(400).json({ error: "Secure device identification is unavailable. Refresh and try again." });
+      return res
+        .status(400)
+        .json({ error: "Secure device identification is unavailable. Refresh and try again." });
     const deviceHash = createHash("sha256").update(deviceToken).digest("hex");
     const trusted = await pool.query(
       "SELECT id FROM trusted_auth_devices WHERE user_id=$1 AND device_token_hash=$2 AND revoked_at IS NULL AND expires_at>NOW() LIMIT 1",
       [user.id, deviceHash],
     );
     if (trusted.rowCount) {
-      return res.json({ user: publicUser(user), accessToken: await issueToken(user, req), tokenType: "Bearer", expiresIn: 3600, emailVerified: true, trustedDevice: true });
+      return res.json({
+        user: publicUser(user),
+        accessToken: await issueToken(user, req),
+        tokenType: "Bearer",
+        expiresIn: 3600,
+        emailVerified: true,
+        trustedDevice: true,
+      });
     }
     if (!emailConfigured || otpPepper.length < 32)
-      return res.status(503).json({ error: "New-device verification is not configured. Login is blocked until Opex email OTP is available." });
+      return res
+        .status(503)
+        .json({
+          error:
+            "New-device verification is not configured. Login is blocked until Opex email OTP is available.",
+        });
     if (!(await rateLimit("new-device-login:" + user.id, 5, 60 * 60 * 1000)))
       return res.status(429).json({ error: "Too many new-device login codes. Try again later." });
     const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
     const rawChallenge = randomBytes(32).toString("base64url");
     const challengeHash = createHash("sha256").update(rawChallenge).digest("hex");
-    const otpHash = createHmac("sha256", otpPepper).update(user.id + ":" + rawChallenge + ":" + code).digest("hex");
-    await pool.query("UPDATE auth_login_challenges SET consumed_at=NOW() WHERE user_id=$1 AND consumed_at IS NULL", [user.id]);
+    const otpHash = createHmac("sha256", otpPepper)
+      .update(user.id + ":" + rawChallenge + ":" + code)
+      .digest("hex");
+    await pool.query(
+      "UPDATE auth_login_challenges SET consumed_at=NOW() WHERE user_id=$1 AND consumed_at IS NULL",
+      [user.id],
+    );
     await pool.query(
       "INSERT INTO auth_login_challenges (id,user_id,challenge_token_hash,otp_hash,expires_at) VALUES ($1,$2,$3,$4,NOW()+INTERVAL '5 minutes')",
       [randomUUID(), user.id, challengeHash, otpHash],
@@ -983,22 +1022,47 @@ app.post("/api/v1/auth/login", dbRequired, async (req, res, next) => {
       await sendEmail({
         to: user.email,
         subject: "Your Opex security code",
-        text: "Your Opexnal new-device login code is " + code + ". It expires in 5 minutes and can be used once. If this was not you, ignore this email and secure your account.",
-        html: '<div style="font-family:Arial,sans-serif;color:#101b3d"><h2>Opex</h2><p>We detected a sign-in from a new device for your Opexnal account.</p><p>Your verification code:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px">' + code + '</p><p>This code expires in 5 minutes and can be used once.</p><p>If this was not you, do not share this code and change your password.</p></div>',
+        text:
+          "Your Opexnal new-device login code is " +
+          code +
+          ". It expires in 5 minutes and can be used once. If this was not you, ignore this email and secure your account.",
+        html:
+          '<div style="font-family:Arial,sans-serif;color:#101b3d"><h2>Opex</h2><p>We detected a sign-in from a new device for your Opexnal account.</p><p>Your verification code:</p><p style="font-size:30px;font-weight:700;letter-spacing:8px">' +
+          code +
+          "</p><p>This code expires in 5 minutes and can be used once.</p><p>If this was not you, do not share this code and change your password.</p></div>",
       });
     } catch {
-      await pool.query("UPDATE auth_login_challenges SET consumed_at=NOW() WHERE challenge_token_hash=$1", [challengeHash]);
-      return res.status(503).json({ error: "Opex verification email could not be delivered. Login was not completed." });
+      await pool.query(
+        "UPDATE auth_login_challenges SET consumed_at=NOW() WHERE challenge_token_hash=$1",
+        [challengeHash],
+      );
+      return res
+        .status(503)
+        .json({
+          error: "Opex verification email could not be delivered. Login was not completed.",
+        });
     }
-    return res.json({ requiresOtp: true, challengeToken: rawChallenge, maskedEmail: user.email.replace(/^(.{1,2}).*(@.*)$/, "$1•••$2"), message: "We sent an Opex security code to your registered email." });
-  } catch (error) { next(error); }
+    return res.json({
+      requiresOtp: true,
+      challengeToken: rawChallenge,
+      maskedEmail: user.email.replace(/^(.{1,2}).*(@.*)$/, "$1•••$2"),
+      message: "We sent an Opex security code to your registered email.",
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.post("/api/v1/auth/login/verify-device", dbRequired, async (req, res, next) => {
-  const challengeToken = typeof req.body?.challengeToken === "string" ? req.body.challengeToken : "";
+  const challengeToken =
+    typeof req.body?.challengeToken === "string" ? req.body.challengeToken : "";
   const code = typeof req.body?.code === "string" ? req.body.code : "";
   const deviceToken = typeof req.body?.deviceToken === "string" ? req.body.deviceToken : "";
-  if (!/^[A-Za-z0-9_-]{40,60}$/.test(challengeToken) || !/^\d{6}$/.test(code) || !/^[a-f0-9]{64}$/i.test(deviceToken))
+  if (
+    !/^[A-Za-z0-9_-]{40,60}$/.test(challengeToken) ||
+    !/^\d{6}$/.test(code) ||
+    !/^[a-f0-9]{64}$/i.test(deviceToken)
+  )
     return res.status(400).json({ error: "Enter the 6-digit Opex code." });
   if (!(await rateLimit("device-otp:" + String(req.ip || "unknown"), 10)))
     return res.status(429).json({ error: "Too many verification attempts. Try again later." });
@@ -1010,27 +1074,62 @@ app.post("/api/v1/auth/login/verify-device", dbRequired, async (req, res, next) 
       "SELECT c.id AS challenge_id,c.user_id,c.otp_hash,u.username,u.email,u.display_name,u.avatar_url,u.created_at FROM auth_login_challenges c JOIN users u ON u.id=c.user_id WHERE c.challenge_token_hash=$1 AND c.consumed_at IS NULL AND c.expires_at>NOW() AND c.attempts<5 FOR UPDATE OF c",
       [challengeHash],
     );
-    if (!found.rowCount) { await client.query("ROLLBACK"); return res.status(400).json({ error: "This Opex code is invalid or expired. Request a new code." }); }
+    if (!found.rowCount) {
+      await client.query("ROLLBACK");
+      return res
+        .status(400)
+        .json({ error: "This Opex code is invalid or expired. Request a new code." });
+    }
     const row = found.rows[0];
-    const actual = createHmac("sha256", otpPepper).update(row.user_id + ":" + challengeToken + ":" + code).digest("hex");
+    const actual = createHmac("sha256", otpPepper)
+      .update(row.user_id + ":" + challengeToken + ":" + code)
+      .digest("hex");
     const expected = Buffer.from(row.otp_hash, "hex");
     const supplied = Buffer.from(actual, "hex");
     if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
-      await client.query("UPDATE auth_login_challenges SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=$1", [row.challenge_id]);
+      await client.query(
+        "UPDATE auth_login_challenges SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=$1",
+        [row.challenge_id],
+      );
       await client.query("COMMIT");
       return res.status(400).json({ error: "Incorrect Opex code. Check it and try again." });
     }
-    await client.query("UPDATE auth_login_challenges SET consumed_at=NOW() WHERE id=$1", [row.challenge_id]);
+    await client.query("UPDATE auth_login_challenges SET consumed_at=NOW() WHERE id=$1", [
+      row.challenge_id,
+    ]);
     const deviceHash = createHash("sha256").update(deviceToken).digest("hex");
     await client.query(
       "INSERT INTO trusted_auth_devices (id,user_id,device_token_hash,device_label,expires_at) VALUES ($1,$2,$3,$4,NOW()+INTERVAL '180 days') ON CONFLICT (user_id,device_token_hash) DO UPDATE SET revoked_at=NULL,expires_at=NOW()+INTERVAL '180 days',last_seen_at=NOW()",
-      [randomUUID(), row.user_id, deviceHash, String(req.headers["user-agent"] || "Trusted device").slice(0,160)],
+      [
+        randomUUID(),
+        row.user_id,
+        deviceHash,
+        String(req.headers["user-agent"] || "Trusted device").slice(0, 160),
+      ],
     );
     await client.query("COMMIT");
-    const user = { id: row.user_id, username: row.username, email: row.email, display_name: row.display_name, avatar_url: row.avatar_url, created_at: row.created_at };
-    return res.json({ user: publicUser(user), accessToken: await issueToken(user, req), tokenType: "Bearer", expiresIn: 3600, emailVerified: true, trustedDevice: true });
-  } catch (error) { await client.query("ROLLBACK").catch(() => {}); return next(error); }
-  finally { client.release(); }
+    const user = {
+      id: row.user_id,
+      username: row.username,
+      email: row.email,
+      display_name: row.display_name,
+      avatar_url: row.avatar_url,
+      created_at: row.created_at,
+    };
+    return res.json({
+      user: publicUser(user),
+      accessToken: await issueToken(user, req),
+      tokenType: "Bearer",
+      expiresIn: 3600,
+      emailVerified: true,
+      trustedDevice: true,
+    });
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    return next(error);
+  } finally {
+    client.release();
+  }
 });
 app.get("/api/v1/auth/me", dbRequired, authRequired, async (req, res, next) => {
   try {
