@@ -1002,7 +1002,7 @@ app.post("/api/v1/auth/login/verify-device", dbRequired, async (req, res, next) 
   try {
     await client.query("BEGIN");
     const found = await client.query(
-      "SELECT c.id,c.user_id,c.otp_hash,u.id,u.username,u.email,u.display_name,u.avatar_url,u.created_at FROM auth_login_challenges c JOIN users u ON u.id=c.user_id WHERE c.challenge_token_hash=$1 AND c.consumed_at IS NULL AND c.expires_at>NOW() AND c.attempts<5 FOR UPDATE OF c",
+      "SELECT c.id AS challenge_id,c.user_id,c.otp_hash,u.username,u.email,u.display_name,u.avatar_url,u.created_at FROM auth_login_challenges c JOIN users u ON u.id=c.user_id WHERE c.challenge_token_hash=$1 AND c.consumed_at IS NULL AND c.expires_at>NOW() AND c.attempts<5 FOR UPDATE OF c",
       [challengeHash],
     );
     if (!found.rowCount) { await client.query("ROLLBACK"); return res.status(400).json({ error: "This Opex code is invalid or expired. Request a new code." }); }
@@ -1011,7 +1011,7 @@ app.post("/api/v1/auth/login/verify-device", dbRequired, async (req, res, next) 
     const expected = Buffer.from(row.otp_hash, "hex");
     const supplied = Buffer.from(actual, "hex");
     if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied)) {
-      await client.query("UPDATE auth_login_challenges SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=$1", [row.id]);
+      await client.query("UPDATE auth_login_challenges SET attempts=attempts+1, consumed_at=CASE WHEN attempts+1>=5 THEN NOW() ELSE consumed_at END WHERE id=$1", [row.challenge_id]);
       await client.query("COMMIT");
       return res.status(400).json({ error: "Incorrect Opex code. Check it and try again." });
     }
