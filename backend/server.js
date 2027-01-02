@@ -319,12 +319,9 @@ app.post(
     const taskType = req.body?.taskType;
     const allowedTaskTypes = new Set(["db.health", "queue.stats"]);
     if (!allowedTaskTypes.has(taskType) || !instruction || instruction.length > 5000) {
-      return res
-        .status(400)
-        .json({
-          error:
-            "Choose db.health or queue.stats and provide a 1–5000 character instruction.",
-        });
+      return res.status(400).json({
+        error: "Choose db.health or queue.stats and provide a 1–5000 character instruction.",
+      });
     }
     if (!rateLimit("builder-task:" + req.user.id, 5, 60_000)) {
       return res.status(429).json({ error: "Too many builder tasks. Try again shortly." });
