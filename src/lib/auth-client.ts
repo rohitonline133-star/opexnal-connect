@@ -216,7 +216,11 @@ class AuthClient {
       const response = await fetch(apiUrl("/api/v1/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identity, password: params.password, deviceToken: getDeviceToken() }),
+        body: JSON.stringify({
+          identity,
+          password: params.password,
+          deviceToken: getDeviceToken(),
+        }),
         cache: "no-store",
       });
       const payload = (await response.json().catch(() => ({}))) as {
@@ -241,7 +245,13 @@ class AuthClient {
         };
       }
       if (payload.requiresOtp && typeof payload.challengeToken === "string") {
-        return { data: null, error: null, requiresOtp: true, challengeToken: payload.challengeToken, maskedEmail: payload.maskedEmail || "" };
+        return {
+          data: null,
+          error: null,
+          requiresOtp: true,
+          challengeToken: payload.challengeToken,
+          maskedEmail: payload.maskedEmail || "",
+        };
       }
       if (
         typeof payload.accessToken !== "string" ||
@@ -291,7 +301,10 @@ class AuthClient {
     }
   }
 
-  async verifyNewDeviceLogin(challengeToken: string, code: string): Promise<{
+  async verifyNewDeviceLogin(
+    challengeToken: string,
+    code: string,
+  ): Promise<{
     data: { user: AuthUser; session: AuthSession } | null;
     error: Error | null;
   }> {
@@ -306,18 +319,44 @@ class AuthClient {
         error?: string;
         accessToken?: string;
         expiresIn?: number;
-        user?: { id?: string; username?: string; email?: string; displayName?: string; avatarUrl?: string | null };
+        user?: {
+          id?: string;
+          username?: string;
+          email?: string;
+          displayName?: string;
+          avatarUrl?: string | null;
+        };
       };
-      if (!response.ok) return { data: null, error: new Error(payload.error || "Device verification failed.") };
-      if (typeof payload.accessToken !== "string" || payload.accessToken.length < 32 || !payload.user?.id || !payload.user.username)
-        return { data: null, error: new Error("The authentication API returned an invalid verification response.") };
+      if (!response.ok)
+        return { data: null, error: new Error(payload.error || "Device verification failed.") };
+      if (
+        typeof payload.accessToken !== "string" ||
+        payload.accessToken.length < 32 ||
+        !payload.user?.id ||
+        !payload.user.username
+      )
+        return {
+          data: null,
+          error: new Error("The authentication API returned an invalid verification response."),
+        };
       const user: AuthUser = {
-        id: payload.user.id, username: payload.user.username, email: payload.user.email || "",
+        id: payload.user.id,
+        username: payload.user.username,
+        email: payload.user.email || "",
         displayName: payload.user.displayName || payload.user.username,
         ...(payload.user.avatarUrl ? { avatarUrl: payload.user.avatarUrl } : {}),
       };
-      const expiresIn = typeof payload.expiresIn === "number" ? Math.min(Math.max(payload.expiresIn, 60), 3600) : 3600;
-      const session: AuthSession = { token: payload.accessToken, access_token: payload.accessToken, userId: user.id, user, expiresAt: Date.now() + expiresIn * 1000 };
+      const expiresIn =
+        typeof payload.expiresIn === "number"
+          ? Math.min(Math.max(payload.expiresIn, 60), 3600)
+          : 3600;
+      const session: AuthSession = {
+        token: payload.accessToken,
+        access_token: payload.accessToken,
+        userId: user.id,
+        user,
+        expiresAt: Date.now() + expiresIn * 1000,
+      };
       this.setSession(session);
       return { data: { user, session }, error: null };
     } catch {
