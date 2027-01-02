@@ -40,7 +40,10 @@ const migrations = [
     file: "backend/migrations/20261231_shared_rate_limits.sql",
   },
   { id: "20261231_jio_sim_sms_bridge", file: "backend/migrations/20261231_jio_sim_sms_bridge.sql" },
-  { id: "20270102_trusted_device_login_otp", file: "backend/migrations/20270102_trusted_device_login_otp.sql" },
+  {
+    id: "20270102_trusted_device_login_otp",
+    file: "backend/migrations/20270102_trusted_device_login_otp.sql",
+  },
 ];
 
 async function main() {
