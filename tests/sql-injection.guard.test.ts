@@ -37,13 +37,15 @@ test("dynamic SQL identifiers are selected only from fixed server-side allow-lis
 
   assert.match(
     source,
-    /const add = \(column, value\) => \{\s*values\.push\(value\);\s*updates\.push\(\`\$\{column\}=\$\$\{values\.length\}\`\);\s*\};/,
+    /const add = \(column, value\) => \{\s*values\.push\(value\);\s*updates\.push\(\x60\$\{column\}=\$\$\{values\.length\}\x60\);\s*\};/,
   );
 
   assert.match(source, /add\("display_name",/);
   assert.match(source, /add\("username",/);
   assert.match(source, /add\("is_private",/);
-  assert.match(source, /add\("caption",/);
-  assert.match(source, /add\("comments_enabled",/);
-  assert.match(source, /add\("hide_likes_count",/);
+  assert.match(source, /add\("bio",/);
+  assert.match(source, /add\("website",/);
+  assert.match(source, /add\("location",/);
+  assert.match(source, /add\("account_type",/);
+  assert.match(source, /add\("show_activity_status",/);
 });
