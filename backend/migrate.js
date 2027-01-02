@@ -35,7 +35,12 @@ const migrations = [
     file: "backend/migrations/20261202_username_case_insensitive.sql",
   },
   { id: "20261214_event_outbox", file: "backend/migrations/20261214_event_outbox.sql" },
+  {
+    id: "20261231_shared_rate_limits",
+    file: "backend/migrations/20261231_shared_rate_limits.sql",
+  },
   { id: "20261231_jio_sim_sms_bridge", file: "backend/migrations/20261231_jio_sim_sms_bridge.sql" },
+  { id: "20270102_trusted_device_login_otp", file: "backend/migrations/20270102_trusted_device_login_otp.sql" },
 ];
 
 async function main() {
