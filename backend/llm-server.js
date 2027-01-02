@@ -94,7 +94,7 @@ async function authenticate(req, res, next) {
 }
 
 app.get("/health", (_req, res) => {
-  res.json({ service: "opexnal-llm", status: "ok", modelConfigured: Boolean(modelName), provider: "private-ollama" });
+  res.json({ service: "opex-llm", status: "ok", modelConfigured: Boolean(modelName), provider: "private-ollama" });
 });
 
 app.post("/api/v1/ai/chat", authenticate, async (req, res) => {
@@ -125,7 +125,7 @@ app.post("/api/v1/ai/chat", authenticate, async (req, res) => {
     const result = await response.json();
     const answer = typeof result?.message?.content === "string" ? result.message.content.trim() : "";
     if (!answer) return res.status(503).json({ error: "Opexnal AI returned an empty response." });
-    return res.json({ answer, model: modelName, provider: "private-ollama" });
+    return res.json({ answer, model: "Opex LLM", baseModel: modelName, provider: "private-ollama" });
   } catch (error) {
     const timedOut = error?.name === "AbortError";
     return res.status(503).json({
@@ -141,7 +141,7 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: "Internal server error." });
 });
 
-const server = app.listen(port, () => console.log("Opexnal private LLM gateway listening on :" + port));
+const server = app.listen(port, () => console.log("Opex LLM private gateway listening on :" + port));
 async function shutdown() {
   server.close();
   await pool.end();
