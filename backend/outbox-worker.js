@@ -120,7 +120,7 @@ async function fail(event, error) {
   );
   console.error("Outbox delivery failed", {
     eventId: event.id,
-    attempt: event.attempts,
+    attempt: event.attempts + 1,
     error: message,
   });
 }
