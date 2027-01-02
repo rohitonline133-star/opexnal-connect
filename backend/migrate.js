@@ -36,6 +36,7 @@ const migrations = [
   },
   { id: "20261214_event_outbox", file: "backend/migrations/20261214_event_outbox.sql" },
   { id: "20261231_jio_sim_sms_bridge", file: "backend/migrations/20261231_jio_sim_sms_bridge.sql" },
+  { id: "20270102_autonomous_builder_queue", file: "backend/migrations/20270102_autonomous_builder_queue.sql" },
 ];
 
 async function main() {
