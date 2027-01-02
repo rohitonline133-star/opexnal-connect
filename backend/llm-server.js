@@ -11,10 +11,15 @@ const jwtSecret = process.env.OPEXNAL_JWT_SECRET || process.env.JWT_SECRET || ""
 const databaseUrl = process.env.DATABASE_URL || "";
 const modelBaseUrl = process.env.OPEXNAL_LLM_BASE_URL || "http://127.0.0.1:11434";
 const modelName = process.env.OPEXNAL_LLM_MODEL || "qwen3:4b";
-const modelTimeoutMs = Math.max(5000, Math.min(Number(process.env.OPEXNAL_LLM_TIMEOUT_MS || 60000), 120000));
+const modelTimeoutMs = Math.max(
+  5000,
+  Math.min(Number(process.env.OPEXNAL_LLM_TIMEOUT_MS || 60000), 120000),
+);
 const allowedOrigins = new Set(
   (process.env.OPEXNAL_LLM_CORS_ORIGINS || "https://opexnal.com,https://www.opexnal.com")
-    .split(",").map((origin) => origin.trim()).filter(Boolean),
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean),
 );
 const pool = databaseUrl
   ? new Pool({
@@ -77,7 +82,12 @@ async function authenticate(req, res, next) {
   } catch {
     return res.status(401).json({ error: "Invalid or expired access token." });
   }
-  if (!claims || typeof claims !== "object" || typeof claims.sub !== "string" || typeof claims.jti !== "string") {
+  if (
+    !claims ||
+    typeof claims !== "object" ||
+    typeof claims.sub !== "string" ||
+    typeof claims.jti !== "string"
+  ) {
     return res.status(401).json({ error: "Invalid access token." });
   }
   try {
@@ -85,7 +95,9 @@ async function authenticate(req, res, next) {
       "SELECT 1 FROM auth_sessions s JOIN users u ON u.id=s.user_id WHERE s.id=$1 AND s.user_id=$2 AND s.revoked_at IS NULL AND s.expires_at>NOW() AND u.is_deactivated=FALSE LIMIT 1",
       [claims.jti, claims.sub],
     );
-    if (!session.rowCount) return res.status(401).json({ error: "Session has been revoked or expired." });
+    if (!session.rowCount) {
+      return res.status(401).json({ error: "Session has been revoked or expired." });
+    }
     req.userId = claims.sub;
     return next();
   } catch (error) {
@@ -94,13 +106,20 @@ async function authenticate(req, res, next) {
 }
 
 app.get("/health", (_req, res) => {
-  res.json({ service: "opex-llm", status: "ok", modelConfigured: Boolean(modelName), provider: "private-ollama" });
+  res.json({
+    service: "opex-llm",
+    status: "ok",
+    modelConfigured: Boolean(modelName),
+    provider: "private-ollama",
+  });
 });
 
 app.post("/api/v1/ai/chat", authenticate, async (req, res) => {
   const validation = validateChatInput(req.body);
   if (!validation.ok) return res.status(400).json({ error: validation.error });
-  if (!allowRequest(req.userId)) return res.status(429).json({ error: "AI request limit reached. Try again in a minute." });
+  if (!allowRequest(req.userId)) {
+    return res.status(429).json({ error: "AI request limit reached. Try again in a minute." });
+  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), modelTimeoutMs);
@@ -112,10 +131,7 @@ app.post("/api/v1/ai/chat", authenticate, async (req, res) => {
       body: JSON.stringify({
         model: modelName,
         stream: false,
-        messages: [
-          { role: "system", content: buildOpexnalSystemPrompt() },
-          ...validation.messages,
-        ],
+        messages: [{ role: "system", content: buildOpexnalSystemPrompt() }, ...validation.messages],
         options: { temperature: 0.4, num_predict: 500 },
       }),
     });
@@ -125,7 +141,12 @@ app.post("/api/v1/ai/chat", authenticate, async (req, res) => {
     const result = await response.json();
     const answer = typeof result?.message?.content === "string" ? result.message.content.trim() : "";
     if (!answer) return res.status(503).json({ error: "Opexnal AI returned an empty response." });
-    return res.json({ answer, model: "Opex LLM", baseModel: modelName, provider: "private-ollama" });
+    return res.json({
+      answer,
+      model: "Opex LLM",
+      baseModel: modelName,
+      provider: "private-ollama",
+    });
   } catch (error) {
     const timedOut = error?.name === "AbortError";
     return res.status(503).json({
@@ -137,11 +158,15 @@ app.post("/api/v1/ai/chat", authenticate, async (req, res) => {
 });
 
 app.use((error, _req, res, _next) => {
-  if (error?.type === "entity.too.large") return res.status(413).json({ error: "Request body is too large." });
+  if (error?.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request body is too large." });
+  }
   res.status(500).json({ error: "Internal server error." });
 });
 
-const server = app.listen(port, () => console.log("Opex LLM private gateway listening on :" + port));
+const server = app.listen(port, () =>
+  console.log("Opex LLM private gateway listening on :" + port),
+);
 async function shutdown() {
   server.close();
   await pool.end();
