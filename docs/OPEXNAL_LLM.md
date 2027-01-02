@@ -1,6 +1,6 @@
-# Opexnal private LLM runtime
+# Opex LLM — Opexnal's private language model
 
-This is an inference gateway, not a newly trained foundation model. It connects Opexnal to a privately hosted Ollama instance running an open-weight model such as `qwen3:4b`.
+**Product/model name: Opex LLM.** This first release is a branded inference runtime, not a newly trained foundation model. It connects Opexnal to a privately hosted Ollama instance running an open-weight base model such as `qwen3:4b`. It connects Opexnal to a privately hosted Ollama instance running an open-weight model such as `qwen3:4b`.
 
 ## Components
 
@@ -29,7 +29,7 @@ The gateway verifies Opexnal JWT issuer/audience, checks the active database ses
 - `GET /health`: non-sensitive service health.
 - `POST /api/v1/ai/chat`: requires `Authorization: Bearer <Opexnal access token>`.
 - Request: `{ "messages": [{ "role": "user", "content": "..." }] }`.
-- Response: `{ "answer": "...", "model": "qwen3:4b", "provider": "private-ollama" }`.
+- Response: `{ "answer": "...", "model": "Opex LLM", "baseModel": "qwen3:4b", "provider": "private-ollama" }`.
 
 ## Limits and rollout
 
